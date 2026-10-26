@@ -5,20 +5,20 @@
     @click="$emit('click')"
   >
     <div class="flex items-center justify-between gap-2">
-      <p class="text-sm font-bold text-gray-700 dark:text-gray-300">{{ title }}</p>
+      <p class="text-[0.6875rem] font-bold uppercase tracking-wide text-black dark:text-white">{{ title }}</p>
       <span class="text-base font-semibold" :style="{ color }">{{ pctLabel }}</span>
     </div>
 
     <div class="mt-2 flex h-6 w-full overflow-hidden rounded-lg bg-gray-100 dark:bg-gray-800">
       <div
-        class="flex h-full items-center justify-center overflow-hidden text-[11px] font-medium text-white transition-all"
+        class="flex h-full items-center justify-center overflow-hidden text-[0.6875rem] font-medium text-white transition-all"
         :style="{ width: `${usedSegment}%`, backgroundColor: color }"
       >
         <span v-if="usedSegment > 18" class="truncate px-1.5">{{ formatInr(used) }}</span>
       </div>
       <div
         v-if="!overflow"
-        class="flex h-full items-center justify-center overflow-hidden text-[11px] font-medium text-gray-500 dark:text-gray-400"
+        class="flex h-full items-center justify-center overflow-hidden text-[0.6875rem] font-medium text-gray-500 dark:text-gray-400"
         :style="{ width: `${100 - usedSegment}%` }"
       >
         <span v-if="100 - usedSegment > 18" class="truncate px-1.5">{{ formatInr(remaining) }}</span>

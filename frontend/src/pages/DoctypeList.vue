@@ -312,7 +312,7 @@
       <!-- Row count, Load More and the page-size choice. -->
       <ListFooter
         v-if="showResults"
-        class="mt-3"
+        class="doctype-list-footer mt-3"
         :model-value="pageSize"
         :options="{ rowCount: allRows.length, totalCount: totalCountResource.data ?? 0, pageLengthOptions: PAGE_SIZE_OPTIONS }"
         @update:model-value="setPageSize"

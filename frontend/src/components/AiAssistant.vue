@@ -10,7 +10,7 @@
               <SparklesIcon class="h-4 w-4" />
             </span>
             <div class="min-w-0">
-              <h2 class="truncate text-sm font-semibold leading-tight text-gray-900 dark:text-gray-100">{{ botName }}</h2>
+              <h2 class="truncate text-base font-semibold leading-tight text-gray-900 dark:text-gray-100">{{ botName }}</h2>
               <p class="truncate text-xs text-gray-500 dark:text-gray-400">{{ appName }} · AI Assistant</p>
             </div>
           </div>
@@ -50,7 +50,7 @@
                 <span class="ai-assistant-starter-icon flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg">
                   <LucideIcon :name="prompt.icon" class="h-4 w-4" />
                 </span>
-                <span class="text-xs font-medium leading-snug text-gray-700 dark:text-gray-300">{{ prompt.text }}</span>
+                <span class="text-sm font-medium leading-snug text-gray-700 dark:text-gray-300">{{ prompt.text }}</span>
               </button>
             </div>
           </div>
@@ -71,7 +71,7 @@
             </span>
             <span
               v-else
-              class="ai-assistant-avatar-user flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-[11px] font-semibold"
+              class="ai-assistant-avatar-user flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-[0.6875rem] font-semibold"
             >
               {{ userInitial }}
             </span>
@@ -97,7 +97,7 @@
                 <span class="h-1.5 w-1.5 animate-bounce rounded-full bg-gray-400 [animation-delay:-0.15s]" />
                 <span class="h-1.5 w-1.5 animate-bounce rounded-full bg-gray-400" />
               </span>
-              <span class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ thinkingText }}</span>
+              <span class="text-sm font-medium text-gray-500 dark:text-gray-400">{{ thinkingText }}</span>
             </div>
           </div>
         </div>
@@ -121,7 +121,7 @@
               </template>
             </Button>
           </div>
-          <p class="mt-1.5 text-center text-[11px] font-medium text-gray-600 dark:text-gray-300">{{ botName }} can make mistakes. Verify important figures.</p>
+          <p class="mt-1.5 text-center text-[0.6875rem] font-medium text-gray-600 dark:text-gray-300">{{ botName }} can make mistakes. Verify important figures.</p>
         </div>
       </div>
     </template>

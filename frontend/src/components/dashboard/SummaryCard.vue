@@ -14,10 +14,10 @@
         <span v-if="resolvedIcon" class="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full" :class="iconBgClass">
           <LucideIcon :name="resolvedIcon" class="h-3.5 w-3.5" :class="valueClass" />
         </span>
-        <p class="pt-0.5 text-[11px] font-bold uppercase leading-snug tracking-wide text-gray-500 dark:text-gray-400">{{ label }}</p>
+        <p class="pt-0.5 text-[0.6875rem] font-bold uppercase leading-snug tracking-wide text-black dark:text-white">{{ label }}</p>
       </span>
       <p class="mt-0.5 text-base font-semibold" :class="valueClass">{{ isCount ? Math.round(value).toLocaleString('en-IN') : formatInr(value) }}</p>
-      <p class="mt-0.5 text-[10px]" :class="subtitleClass">{{ subtitle }}</p>
+      <p class="mt-0.5 text-[0.625rem]" :class="subtitleClass">{{ subtitle }}</p>
     </button>
   </Tooltip>
 </template>

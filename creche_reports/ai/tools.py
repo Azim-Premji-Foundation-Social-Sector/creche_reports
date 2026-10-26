@@ -196,7 +196,7 @@ TOOL_SCHEMAS = [
 			"parameters": {
 				"type": "object",
 				"properties": {
-					"budget_id": {"type": "string", "description": "The Creche Budget record name, e.g. BGD-0007."},
+					"budget_id": {"type": "string", "description": "The Creche Budget record's own name (e.g. BGD-0007) - NOT its budget_reference_name or grant_id. If you only have a human-readable reference/grant name, call search_records on Creche Budget first to resolve it to the real record name before calling this."},
 					"kind": {"type": "string", "enum": ["utilisation", "budget"], "description": "\"utilisation\" for what was actually spent, \"budget\" for what was planned. Defaults to utilisation."},
 					"start_date": {"type": "string", "description": "Optional, narrows the months shown."},
 					"end_date": {"type": "string", "description": "Optional, narrows the months shown."},

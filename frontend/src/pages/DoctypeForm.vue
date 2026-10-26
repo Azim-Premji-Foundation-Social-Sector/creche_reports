@@ -92,7 +92,7 @@
       </div>
     </div>
 
-    <form v-else @submit.prevent="save">
+    <form v-else class="doctype-form" @submit.prevent="save">
       <!-- Doctypes with more than one Tab Break (useFormTabs) get an actual
       tab switcher instead of every field flattening into one long scroll -
       the common case (no tabs, or just the implicit first one) skips this
@@ -159,7 +159,7 @@
         >
           <button
             type="button"
-            class="flex w-full items-center justify-between px-4 py-3 text-left text-sm font-medium text-gray-900 dark:text-gray-100"
+            class="flex w-full items-center justify-between px-4 py-3 text-left text-base font-medium text-gray-900 dark:text-gray-100"
             @click="expandedMobileTabs[idx] = !expandedMobileTabs[idx]"
           >
             {{ tab.label || 'Details' }}
@@ -207,6 +207,24 @@
     </form>
   </AppLayout>
 </template>
+
+<style>
+/* frappe-ui's own FormLabel.vue (rendered by FormControl for any field that
+doesn't explicitly pass size="md") renders its label as text-xs (0.75rem,
+12px) - one size smaller than every hand-built field label in
+DynamicField.vue/LinkField.vue, which all agree on text-sm (now 0.8125rem/
+13px globally, see index.css). A doctype whose fields mix FormControl-
+rendered fields (e.g. a plain Data/Select field falling through to
+frappe-ui's own default renderer) and this app's own DynamicField
+branches - the common case - shows sibling labels one pixel apart for no
+reason ("Budget reference name" noticeably smaller than "Partner ID"
+right next to it). Scoped to the exact label.block + text-xs combination
+FormLabel.vue emits (not a bare .text-xs, which would also catch
+deliberate fine-print/badges/meta elsewhere that should stay small). */
+.doctype-form label.block.text-xs {
+  font-size: 0.8125rem;
+}
+</style>
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch, watchEffect } from 'vue'

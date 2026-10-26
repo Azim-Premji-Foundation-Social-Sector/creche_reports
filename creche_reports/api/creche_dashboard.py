@@ -8623,7 +8623,15 @@ def get_budget_line_items(budget_id: str, start_date=None, end_date=None,
     if not budget_id: return empty
     _perm.assert_budget_permitted(budget_id)
 
-    bud_start, bud_end = frappe.db.get_value("Creche Budget", budget_id, ["start_date", "end_date"])
+    # frappe.db.get_value returns None (not a tuple of Nones) when budget_id
+    # doesn't match any Creche Budget record - unpacking it directly crashed
+    # with "TypeError: cannot unpack non-iterable NoneType object" instead of
+    # reaching the not-found case the empty-result check right below was
+    # already written to handle. Happens whenever the caller (the AI
+    # assistant, in practice) passes a budget REFERENCE NAME or some other
+    # non-existent id instead of the real Creche Budget record name.
+    budget_dates = frappe.db.get_value("Creche Budget", budget_id, ["start_date", "end_date"])
+    bud_start, bud_end = budget_dates if budget_dates else (None, None)
     bud_start = getdate(bud_start) if bud_start else None
     bud_end   = getdate(bud_end) if bud_end else None
     if not bud_start or not bud_end:
@@ -8680,7 +8688,11 @@ def get_utilisation_line_items(budget_id: str, start_date=None, end_date=None,
     if not budget_id: return empty
     _perm.assert_budget_permitted(budget_id)
 
-    bud_start, bud_end = frappe.db.get_value("Creche Budget", budget_id, ["start_date", "end_date"])
+    # See get_budget_line_items' own comment just above - frappe.db.get_value
+    # returns None (not a tuple of Nones) for a budget_id that doesn't exist,
+    # which crashed here instead of reaching the not-found case below.
+    budget_dates = frappe.db.get_value("Creche Budget", budget_id, ["start_date", "end_date"])
+    bud_start, bud_end = budget_dates if budget_dates else (None, None)
     bud_start = getdate(bud_start) if bud_start else None
     bud_end   = getdate(bud_end) if bud_end else None
     if not bud_start or not bud_end:

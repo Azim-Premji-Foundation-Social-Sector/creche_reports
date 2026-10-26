@@ -17,13 +17,108 @@ titles and chips. */
   --font-sans: InterVar, Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
 }
+/* Every Tailwind rem-based utility (text-sm, p-2, w-60, icon sizes, ...)
+resolves off the HTML element's own font-size, not body's - so scaling
+*this* one value scales the whole app's type/spacing/icon/sidebar-width
+scale together, proportionally, without touching every component that
+uses a rem class. Without this, the app renders at a fixed physical size
+everywhere (the OS browser default's 16px root), so the exact same layout
+takes up a smaller fraction of a high-resolution/low-DPI screen and a
+bigger fraction of a lower-resolution one - reported in practice as "the
+sidebar/text looks bigger on this Windows laptop than on this Linux one"
+even though the CSS itself never differed between them, only the physical
+screen did. clamp() ties the root size to viewport width so the whole UI
+occupies a more similar proportion of the window across very different
+screen sizes, while still never shrinking below 87.5% (14px, this app's
+previous fixed size - nothing gets smaller than it already was on a normal
+desktop monitor) or growing past 100% (16px - the Tailwind scale's own
+designed-for default, beyond which utilities start looking oversized
+rather than just "bigger"). 1200-1920px is this app's normal desktop
+range - outside it the clamp just holds at its nearest bound rather than
+continuing to extrapolate. */
 html {
   font-family: var(--font-sans);
+  /* --os-scale is set by an inline script in index.html, before first
+  paint, from window.devicePixelRatio - see that script's own comment for
+  why viewport width alone (the clamp() below) can't fully account for OS
+  display scaling on its own. Defaulted to 1 here so this still renders
+  sanely if that script ever didn't run (e.g. a test harness rendering this
+  stylesheet standalone, with no real browser/script execution). */
+  font-size: calc(clamp(14px, calc(10.667px + 0.2778vw), 16px) * var(--os-scale, 1));
 }
 body {
-  font-size: 14px;
   line-height: 1.45;
   font-weight: 400;
+}
+
+/* App-wide type scale, one size for everything - matches AppSidebar.vue's
+own nav list (the original 0.8125rem shrink, previously only scoped to
+.app-sidebar/.doctype-list-scroll/.doctype-form individually, one page at
+a time). frappe-ui's own components hardcode a MIX of text-sm (0.875rem)
+and text-base (1rem) depending on the component (Button/FormControl/
+Input/ListView/Tabs/Switch/MultiSelect/Dialog ...), so the app reads as
+several different, slightly-mismatched scales side by side instead of one
+consistent one - most visible switching between the sidebar (already
+0.8125rem) and literally anything else (still 0.875rem/1rem). Also covers
+.form-input/.form-textarea/.form-select, which carry their own text-base
+baked into frappe-ui's Tailwind plugin's `@apply` rather than a plain
+text-base utility class a selector on .text-base alone would catch (see
+components.js's own `.form-input, .form-textarea, .form-select { @apply
+... text-base ... }`). text-lg/text-xl/text-2xl (genuine page titles) are
+deliberately left alone.
+
+text-xs is included too, even though it's already the smallest step
+(fine-print/badges/meta) - an earlier version of this rule left it out on
+the theory that it didn't need the same treatment, but frappe-ui's
+Tailwind preset compiles .text-xs as a FLAT font-size:12px (not a rem
+value the way .text-sm/.text-base/.text-lg all are), so unlike every other
+step in the scale it never responded to the root font-size's own OS-scale-
+aware clamp() at all. On an unscaled screen (root ~16px) that flat 12px
+happens to look roughly proportionate, which is exactly why this went
+unnoticed for a while - but on a Windows laptop with 125%/150% display
+scaling (root shrinks to ~14px or less), every OTHER size tier shrinks
+to match while .text-xs elements (column headers, filter labels, badges,
+mobile nav tabs, chart legends) stay pinned at a now-oversized flat 12px
+right next to correctly-scaled 11-13px text - the exact "something still
+looks off" this rule now fixes. 0.75rem reproduces .text-xs's own original
+12px-at-16px-root ratio, just rem-based so it finally scales like
+everything else. */
+.text-sm,
+.text-base,
+.form-input,
+.form-textarea,
+.form-select {
+  font-size: 0.8125rem;
+}
+.text-xs {
+  font-size: 0.75rem;
+}
+
+/* frappe-ui's Tailwind plugin defines a SECOND, entirely separate font-size
+scale for paragraph/description text (text-p-2xs/p-xs/p-sm/p-base/p-lg/...)
+- also flat px, not rem, same root cause as .text-xs above, just missed in
+that pass since this scale's classes don't share the text-xs/text-sm/
+text-base names an app-wide search would think to check first. This app's
+own field/section "description" text (DynamicField.vue, LinkField.vue,
+FormTabSections.vue, ChildTable.vue) all use text-p-xs - frozen at a flat
+12px exactly like text-xs was, visibly bigger than the correctly-scaled
+field labels/values right next to it on a scaled-down screen. p-sm/p-base
+are included too even though this app's own source never uses them
+directly, since frappe-ui's own FormControl description slot and
+ConfirmDialog do reach them internally. Ratios mirror each tier's own
+original px-at-16px-root value (11/12/13/14 ÷ 16), same conversion already
+applied to .text-xs itself. */
+.text-p-2xs {
+  font-size: 0.6875rem;
+}
+.text-p-xs {
+  font-size: 0.75rem;
+}
+.text-p-sm {
+  font-size: 0.8125rem;
+}
+.text-p-base {
+  font-size: 0.875rem;
 }
 code,
 kbd,

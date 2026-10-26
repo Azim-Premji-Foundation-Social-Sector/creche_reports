@@ -54,15 +54,15 @@
     <table class="w-full min-w-max text-left text-sm">
       <thead class="text-xs uppercase text-gray-500 dark:text-gray-400" :class="theme.bg">
         <tr>
-          <th class="sticky left-0 z-10 min-w-[220px] px-3 py-2 font-medium" :class="theme.bg">
+          <th class="sticky left-0 z-10 min-w-[13.75rem] px-3 py-2 font-medium" :class="theme.bg">
             Expense Head
           </th>
           <template v-if="showMonths">
-            <th v-for="m in months" :key="m" class="min-w-[100px] whitespace-nowrap px-3 py-2 text-right font-medium">
+            <th v-for="m in months" :key="m" class="min-w-[6.25rem] whitespace-nowrap px-3 py-2 text-right font-medium">
               {{ m }}
             </th>
           </template>
-          <th class="min-w-[110px] whitespace-nowrap px-3 py-2 text-right font-medium" :class="theme.text">Total</th>
+          <th class="min-w-[6.875rem] whitespace-nowrap px-3 py-2 text-right font-medium" :class="theme.text">Total</th>
         </tr>
       </thead>
       <tbody class="divide-y divide-gray-100 dark:divide-gray-800">

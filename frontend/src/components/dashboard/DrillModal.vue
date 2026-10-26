@@ -38,7 +38,7 @@
           </template>
         </nav>
         <div class="flex w-full flex-wrap items-center justify-end gap-3 sm:w-auto">
-          <Switch v-model="showFullNumbers" label="Show full numbers" size="sm" />
+          <Switch v-model="showFullNumbers" label="Show full numbers" size="sm" label-classes="!font-normal" />
           <Button
             v-if="level === 2 && showsLineItems && selectedPartner?.budgets?.length > 1"
             variant="outline"
@@ -103,15 +103,15 @@
               <p class="mt-0.5 truncate text-xs text-gray-400 dark:text-gray-500">{{ statesForPartner(p) }} · {{ p.grant_ids || '—' }}</p>
               <div class="mt-2.5 grid gap-2" :class="type !== 'budget' ? 'grid-cols-3' : 'grid-cols-2'">
                 <div>
-                  <dt class="text-[11px] uppercase tracking-wide text-gray-400 dark:text-gray-500">Budget</dt>
+                  <dt class="text-[0.6875rem] uppercase tracking-wide text-gray-400 dark:text-gray-500">Budget</dt>
                   <dd class="mt-0.5 text-sm font-semibold text-blue-600 dark:text-blue-400">{{ formatInr(p.total_budget) }}</dd>
                 </div>
                 <div v-if="type !== 'budget'">
-                  <dt class="text-[11px] uppercase tracking-wide text-gray-400 dark:text-gray-500">Disbursed</dt>
+                  <dt class="text-[0.6875rem] uppercase tracking-wide text-gray-400 dark:text-gray-500">Disbursed</dt>
                   <dd class="mt-0.5 text-sm font-semibold text-cyan-600 dark:text-cyan-400">{{ formatInr(p.total_disbursement) }}</dd>
                 </div>
                 <div>
-                  <dt class="text-[11px] uppercase tracking-wide text-gray-400 dark:text-gray-500">Utilised</dt>
+                  <dt class="text-[0.6875rem] uppercase tracking-wide text-gray-400 dark:text-gray-500">Utilised</dt>
                   <dd class="mt-0.5 text-sm font-semibold text-green-600 dark:text-green-400">{{ formatInr(p.total_utilisation) }}</dd>
                 </div>
               </div>
@@ -183,15 +183,15 @@
               </p>
               <div class="mt-2.5 grid grid-cols-3 gap-2">
                 <div>
-                  <dt class="text-[11px] uppercase tracking-wide text-gray-400 dark:text-gray-500">Budget</dt>
+                  <dt class="text-[0.6875rem] uppercase tracking-wide text-gray-400 dark:text-gray-500">Budget</dt>
                   <dd class="mt-0.5 text-sm font-semibold text-blue-600 dark:text-blue-400">{{ formatInr(b.budget) }}</dd>
                 </div>
                 <div>
-                  <dt class="text-[11px] uppercase tracking-wide text-gray-400 dark:text-gray-500">Disbursed</dt>
+                  <dt class="text-[0.6875rem] uppercase tracking-wide text-gray-400 dark:text-gray-500">Disbursed</dt>
                   <dd class="mt-0.5 text-sm font-semibold text-cyan-600 dark:text-cyan-400">{{ formatInr(b.disbursement) }}</dd>
                 </div>
                 <div>
-                  <dt class="text-[11px] uppercase tracking-wide text-gray-400 dark:text-gray-500">Utilised</dt>
+                  <dt class="text-[0.6875rem] uppercase tracking-wide text-gray-400 dark:text-gray-500">Utilised</dt>
                   <dd class="mt-0.5 text-sm font-semibold text-green-600 dark:text-green-400">{{ formatInr(b.utilisation) }}</dd>
                 </div>
               </div>

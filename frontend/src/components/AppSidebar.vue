@@ -50,7 +50,7 @@
                 <Tooltip :text="appName" :disabled="!appNameTruncated" hover-delay="0.4">
                   <div ref="appNameRef" class="truncate text-sm font-medium text-ink-gray-8 leading-none">{{ appName }}</div>
                 </Tooltip>
-                <div class="mt-1 truncate text-[11px] text-ink-gray-5 leading-none">{{ session.full_name || session.user }}</div>
+                <div class="mt-1 truncate text-[0.6875rem] text-ink-gray-5 leading-none">{{ session.full_name || session.user }}</div>
               </div>
               <LucideIcon
                 name="chevron-down"
@@ -174,7 +174,7 @@
               <span class="block truncate text-sm font-medium text-ink-gray-8">
                 {{ assistantBotName }}
               </span>
-              <span class="block text-xs leading-snug text-ink-gray-5">Ask about budgets and reports</span>
+              <span class="line-clamp-2 text-xs leading-snug text-ink-gray-5">Ask about budgets and reports</span>
             </span>
             <LucideIcon v-if="!isCollapsed" name="arrow-up-right" class="h-3.5 w-3.5 flex-shrink-0 text-ink-gray-4" />
           </button>
@@ -212,46 +212,40 @@ of needing a separate change there. 17rem is what the current app name
 (13px) size - to fit on one line with zero truncation, plus a small margin
 so small cross-browser font-rendering differences can't tip it back into
 an ellipsis. Narrower than that reintroduces the truncation this header is
-specifically trying to avoid. */
-.app-sidebar .w-60 {
-  width: 17rem;
-}
-/* Windows' own display scaling (125%/150% is the common laptop default,
-vs. 100% typical on Mac/Linux) reports a smaller effective window.innerWidth
-in CSS pixels even on a physically large/high-res screen - the browser
-itself already accounts for this correctly (CSS pixels, not device
-pixels), but a FIXED 17rem sidebar then eats a visibly bigger share of
-that smaller effective viewport, squeezing the remaining content into less
-room than this app's own breakpoints (xl/2xl grids, modal widths, etc.)
-assume is available - that's what reads as "everything looks too big" on a
-scaled Windows screen, not a sizing bug specific to Windows itself. Giving
-the sidebar back some of that room on tighter viewports keeps the content
-area closer to what those breakpoints were actually designed around. Tied
-to max-width (viewport), not a sidebar-local container query - this
-version of Tailwind has no native container query support, and the
-mismatch is fundamentally about viewport vs. content width anyway, which a
-viewport media query already addresses directly. */
-@media (max-width: 1600px) {
-  .app-sidebar .w-60 {
-    width: 12rem;
-  }
-}
-@media (max-width: 1366px) {
-  .app-sidebar .w-60 {
-    width: 11rem;
-  }
-}
+specifically trying to avoid.
 
-/* frappe-ui's own SidebarItem.vue hardcodes text-sm (0.875rem) on every nav
-row's label with no size prop to configure it - this app's own nav list is
-mostly single-line doctype names (not long sentences), so a smaller size
-reads just as clearly while taking noticeably less of the now-narrower
-rail's width, matching SidebarGroupSection.vue's own sub-item/group-header
-sizing below. .nav-scroll scopes this to the actual nav rows only, not
-every other text-sm element elsewhere in the sidebar (Search/Help Desk
-labels, the Auditor card) which keep their original size. */
-.app-sidebar .nav-scroll .text-sm {
-  font-size: 0.8125rem;
+This used to also narrow further at 1600px/1366px viewport widths (to
+"give back room" on a Windows screen reporting a smaller effective width
+under its own 125%/150% display scaling), on the theory that a narrower
+sidebar beats a squeezed content area. In practice that just moved the
+truncation into the sidebar itself: at the narrower tier, several nav
+labels ("Creche Disbursement", "Budget Utilisation Report", "Utilisation
+Import Template", ...) no longer fit and were cut off mid-word - reported
+in practice as "the sidebar looks broken on Windows". Checked how Frappe's
+own desk solves the equivalent problem (frappe/public/scss/desk/
+sidebar.scss, frappe-ui's own Sidebar.vue): neither one progressively
+narrows an expanded sidebar's width at multiple breakpoints at all - they
+only ever use TWO states, a full-width expanded rail or a 48px icon-only
+one (frappe-ui's own Sidebar.vue:4, `shouldCollapse ? 'w-12' : 'w-60'`),
+auto-switched by viewport width rather than width-tiered. An icon rail
+has no "does the label fit" problem in the first place, which is the real
+reason that pattern holds up better than progressive narrowing - not a
+Windows-specific trick. autoCollapseViewport below reproduces that same
+two-state pattern at a wider threshold than frappe-ui's own built-in
+640px mobile check, instead of inventing a third/fourth width tier. */
+.app-sidebar .w-60 {
+  /* 17rem (see this block's own comment above) was measured back when the
+  root font-size was always a flat 16px. Now that index.css's html{font-
+  size} can genuinely shrink on a narrower/scaled-up screen, the same
+  17rem is a smaller absolute pixel width there too - and the branding
+  logo image (capped at a fixed max-w-[4.5rem] AT THAT SMALLER ROOT, not
+  a fixed px value) leaves proportionally less of that narrower row for
+  the app name text than it did at the original 16px measurement,
+  reintroducing the "Creche Financ..." truncation this width was
+  specifically sized to avoid. A bit of extra margin here restores that
+  safety margin across the whole scaling range instead of re-measuring a
+  separate width per root font-size. */
+  width: 18.5rem;
 }
 
 /* frappe-ui's Sidebar.vue hardcodes overflow-y-auto on its own OUTER root
@@ -271,6 +265,17 @@ elsewhere in this app. */
 }
 .app-sidebar .nav-scroll {
   overscroll-behavior: contain;
+}
+
+/* frappe-ui's own KeyboardShortcut.vue hardcodes text-[10px] (a literal
+px font-size, not a rem class) on its key-cap letters (the "K" in the
+Search row's "Mod+K" badge) - the one piece of text in this sidebar that
+stayed a fixed pixel size while everything else scaled with the root
+font-size fix in index.css. There's no dedicated class/element to target
+(frappe-ui renders plain spans, no kbd tag) so this reaches for the exact
+utility-class combination its own template emits instead. */
+.app-sidebar .font-mono.text-\[10px\] {
+  font-size: 0.625rem;
 }
 </style>
 
@@ -390,13 +395,23 @@ const route = useRoute()
 const router = useRouter()
 const collapsed = ref(false)
 
+// This used to auto-collapse to the icon-only rail below a 1300px
+// viewport width, to avoid nav labels truncating on an in-between-width
+// screen (a laptop at Windows' own 125%/150% display scaling commonly
+// reports one). Removed per explicit instruction - the sidebar should only
+// ever collapse when the user clicks the collapse control themselves,
+// never on its own. The truncation problem that auto-collapse was working
+// around is now handled differently anyway: index.css's root font-size
+// (scaled by both viewport width and devicePixelRatio) shrinks the whole
+// UI, including this sidebar's own text, on exactly those narrower/scaled
+// screens, instead of changing the layout out from under the user.
+
 // Drives the app-name Tooltip's :disabled above - only actually shows a
 // tooltip when the name is genuinely cut off by its own truncate class
 // (scrollWidth > clientWidth), not unconditionally on every hover. Checked
 // via ResizeObserver (not just once on mount) since the comparison can flip
-// either way after mount: the sidebar's own width changes at the
-// Windows-scaling breakpoints (see this file's own .w-60 media queries),
-// and collapsing/expanding the rail changes this element's width too.
+// either way after mount: collapsing/expanding the rail (including the
+// auto-collapse just above) changes this element's own width too.
 const appNameRef = ref(null)
 const appNameTruncated = ref(false)
 let appNameResizeObserver = null

@@ -7,7 +7,7 @@
   <ListSelectBanner class="selection-bar !min-w-0 max-w-[94vw]">
     <template #default="{ selections, allRowsSelected, selectAll, unselectAll }">
       <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <span class="whitespace-nowrap text-sm font-medium text-ink-gray-9">{{ selections.size }} selected</span>
+        <span class="whitespace-nowrap text-base text-ink-gray-9">{{ selections.size }} selected</span>
         <Button
           variant="ghost"
           size="sm"

@@ -2,7 +2,7 @@
   <AppLayout>
     <PageHeader description="Budgets, disbursement and utilisation across all partners.">
       <template #actions>
-        <Switch v-model="showFullNumbers" label="Show full numbers" size="sm" />
+        <Switch v-model="showFullNumbers" label="Show full numbers" size="sm" label-classes="!font-normal" />
         <Button variant="outline" size="sm" icon-left="lucide-rotate-ccw" aria-label="Clear all" @click="filtersApi.clearAll()">
           <span class="max-sm:hidden">Clear all</span>
         </Button>
@@ -59,7 +59,7 @@
               <LucideIcon :name="tile.theme.icon" class="h-4 w-4" :class="tile.theme.text" />
             </span>
             <span class="min-w-0">
-              <p class="truncate text-[11px] font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">{{ tile.label }}</p>
+              <p class="truncate text-[0.6875rem] font-medium uppercase tracking-wide text-black dark:text-white">{{ tile.label }}</p>
               <p class="mt-0.5 text-base font-semibold" :class="tile.theme.text">{{ tile.value }}</p>
             </span>
           </button>

@@ -292,7 +292,7 @@ const SUMMARY_CELL_CLASS =
 
 const SummaryCell = (props) =>
   h('div', { class: SUMMARY_CELL_CLASS }, [
-    h('p', { class: 'mb-1 text-[10px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400' }, props.label),
+    h('p', { class: 'mb-1 text-[0.625rem] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400' }, props.label),
     h(
       'p',
       { class: props.value ? 'truncate text-sm font-semibold text-gray-900 dark:text-gray-100' : 'text-xs italic text-gray-400 dark:text-gray-600' },
@@ -303,7 +303,7 @@ SummaryCell.props = ['label', 'value']
 
 const ConfirmCell = (props) =>
   h('div', { class: 'min-w-0 rounded-lg border border-gray-200 p-3 dark:border-gray-800' }, [
-    h('p', { class: 'mb-1 truncate text-[9px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400' }, props.label),
+    h('p', { class: 'mb-1 truncate text-[0.625rem] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400' }, props.label),
     h(
       'p',
       { class: props.value ? 'truncate text-sm font-semibold text-gray-900 dark:text-gray-100' : 'text-xs italic text-gray-400 dark:text-gray-600' },

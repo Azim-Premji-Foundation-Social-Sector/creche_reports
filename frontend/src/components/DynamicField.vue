@@ -232,7 +232,7 @@
     @update:model-value="$emit('update:modelValue', $event)"
   />
   <div v-else-if="controlType === 'date' || controlType === 'datetime-local'">
-    <label class="mb-1.5 block text-xs text-ink-gray-5">
+    <label class="mb-1.5 block text-sm text-gray-700 dark:text-gray-300">
       {{ field.label }}<span v-if="isRequired" class="text-red-500">*</span>
     </label>
     <component

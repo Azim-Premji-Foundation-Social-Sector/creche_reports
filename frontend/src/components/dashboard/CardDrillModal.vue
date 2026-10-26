@@ -23,7 +23,7 @@
           </template>
         </nav>
         <div class="flex flex-shrink-0 flex-wrap items-center gap-3">
-          <Switch v-model="showFullNumbers" label="Show full numbers" size="sm" />
+          <Switch v-model="showFullNumbers" label="Show full numbers" size="sm" label-classes="!font-normal" />
           <Dropdown :options="exportOptions" :button="{ variant: 'outline', iconLeft: 'lucide-download', loading: exporting, label: 'Export' }" />
         </div>
       </div>

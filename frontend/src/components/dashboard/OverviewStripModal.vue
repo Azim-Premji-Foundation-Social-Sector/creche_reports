@@ -10,7 +10,7 @@
           <span class="text-sm font-semibold" :class="statTheme.text">{{ filteredRows.length }} {{ title.toLowerCase() }}</span>
         </div>
         <div class="flex flex-wrap items-center gap-3">
-          <Switch v-model="showFullNumbers" label="Show full numbers" size="sm" />
+          <Switch v-model="showFullNumbers" label="Show full numbers" size="sm" label-classes="!font-normal" />
           <div class="w-full max-w-xs sm:w-auto">
             <TextInput v-model="searchQuery" type="text" :placeholder="searchPlaceholder">
               <template #prefix>

@@ -10,7 +10,7 @@
           <span class="font-semibold text-green-600 dark:text-green-400">{{ filteredRows.length }} qualifying partners</span>
         </div>
         <div class="flex flex-wrap items-center gap-3">
-          <Switch v-model="showFullNumbers" label="Show full numbers" size="sm" />
+          <Switch v-model="showFullNumbers" label="Show full numbers" size="sm" label-classes="!font-normal" />
           <Button variant="outline" size="sm" icon-left="lucide-download" :loading="exporting" aria-label="Export Excel" @click="handleExport('xlsx')">
             <span class="max-sm:hidden">Export Excel</span>
           </Button>

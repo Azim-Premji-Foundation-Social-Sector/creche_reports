@@ -17,7 +17,7 @@
         </div>
       </template>
       <template #actions>
-        <Switch v-model="showFullNumbers" label="Show full numbers" size="sm" />
+        <Switch v-model="showFullNumbers" label="Show full numbers" size="sm" label-classes="!font-normal" />
         <Button variant="outline" size="sm" icon-left="lucide-rotate-ccw" aria-label="Clear all" @click="reportApi.clearAll()">
           <span class="max-sm:hidden">Clear all</span>
         </Button>
@@ -173,7 +173,7 @@
 
           <div class="grid grid-cols-2 gap-px bg-gray-100 dark:bg-gray-800">
             <div v-for="col in headlineCols" :key="col.fieldname" class="bg-white px-3.5 py-2.5 dark:bg-gray-900">
-              <dt class="truncate text-[11px] uppercase tracking-wide text-gray-400 dark:text-gray-500">{{ col.label }}</dt>
+              <dt class="truncate text-[0.6875rem] uppercase tracking-wide text-gray-400 dark:text-gray-500">{{ col.label }}</dt>
               <dd class="mt-0.5 truncate text-sm font-semibold" :class="moneyValueClass(row, col)">
                 {{ formatCell(row, col) || '—' }}
               </dd>
@@ -218,7 +218,7 @@
                 :key="col.fieldname"
                 class="whitespace-nowrap px-3 py-2 font-medium"
                 :class="[alignClass(col), ci === 0 ? 'sticky left-0 z-10' : '']"
-                :style="{ minWidth: (col.width || 120) + 'px', background: '#1a4f8a' }"
+                :style="{ minWidth: (col.width || 120) / 16 + 'rem', background: '#1a4f8a' }"
               >
                 {{ col.label }}
               </th>
