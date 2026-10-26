@@ -179,7 +179,10 @@
                 </span>
               </div>
               <p class="mt-0.5 truncate text-xs text-gray-400 dark:text-gray-500">
-                {{ b.grant_id }} · {{ formatDate(b.grant_start) }} – {{ formatDate(b.grant_end) }}
+                {{ b.partner_id }} · {{ b.grant_id }} · {{ formatDate(b.grant_start) }} – {{ formatDate(b.grant_end) }}
+              </p>
+              <p class="mt-0.5 truncate text-xs text-gray-400 dark:text-gray-500">
+                {{ [b.state, b.district, b.block].filter(Boolean).join(' · ') || '—' }} · FY {{ b.financial_year || '—' }} · {{ b.no_of_creches ?? '—' }} creches · {{ b.budget_status || '—' }}
               </p>
               <div class="mt-2.5 grid grid-cols-3 gap-2">
                 <div>
@@ -202,8 +205,15 @@
             <thead class="sticky top-0 z-10 text-xs uppercase text-gray-500 dark:text-gray-400" :class="theme.bg">
               <tr>
                 <th class="px-3 py-2 font-medium">Budget Reference</th>
+                <th class="px-3 py-2 font-medium">Partner ID</th>
                 <th class="px-3 py-2 font-medium">Grant ID</th>
+                <th class="px-3 py-2 font-medium">Financial Year</th>
+                <th class="px-3 py-2 font-medium">State</th>
+                <th class="px-3 py-2 font-medium">District</th>
+                <th class="px-3 py-2 font-medium">Block</th>
+                <th class="px-3 py-2 text-right font-medium">No of Creches</th>
                 <th class="px-3 py-2 font-medium">Dates</th>
+                <th class="px-3 py-2 font-medium">Budget Status</th>
                 <th class="px-3 py-2 text-right font-medium text-blue-600 dark:text-blue-400">Budget</th>
                 <th class="px-3 py-2 text-right font-medium text-cyan-600 dark:text-cyan-400">Disbursement</th>
                 <th class="px-3 py-2 text-right font-medium text-green-600 dark:text-green-400">Utilisation</th>
@@ -212,7 +222,7 @@
             </thead>
             <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
               <tr v-if="!filteredLevel2Rows.length">
-                <td colspan="7" class="px-3 py-6 text-center text-gray-500 dark:text-gray-400">
+                <td colspan="14" class="px-3 py-6 text-center text-gray-500 dark:text-gray-400">
                   {{ level2Search.searchQuery.value ? `No results for '${level2Search.searchQuery.value}'` : 'No budgets to show.' }}
                 </td>
               </tr>
@@ -223,8 +233,15 @@
                 @click="selectBudget(b)"
               >
                 <td class="px-3 py-2 font-medium text-gray-900 dark:text-gray-100">{{ b.budget_reference_name }}</td>
+                <td class="px-3 py-2 text-gray-600 dark:text-gray-400">{{ b.partner_id || '—' }}</td>
                 <td class="px-3 py-2 text-gray-600 dark:text-gray-400">{{ b.grant_id }}</td>
+                <td class="px-3 py-2 text-gray-600 dark:text-gray-400">{{ b.financial_year || '—' }}</td>
+                <td class="px-3 py-2 text-gray-600 dark:text-gray-400">{{ b.state || '—' }}</td>
+                <td class="px-3 py-2 text-gray-600 dark:text-gray-400">{{ b.district || '—' }}</td>
+                <td class="px-3 py-2 text-gray-600 dark:text-gray-400">{{ b.block || '—' }}</td>
+                <td class="px-3 py-2 text-right text-gray-600 dark:text-gray-400">{{ b.no_of_creches ?? '—' }}</td>
                 <td class="px-3 py-2 text-gray-600 dark:text-gray-400">{{ formatDate(b.grant_start) }} – {{ formatDate(b.grant_end) }}</td>
+                <td class="px-3 py-2 text-gray-600 dark:text-gray-400">{{ b.budget_status || '—' }}</td>
                 <td class="px-3 py-2 text-right font-medium text-blue-700 dark:text-blue-400">{{ formatInr(b.budget) }}</td>
                 <td class="px-3 py-2 text-right font-medium text-cyan-700 dark:text-cyan-400">{{ formatInr(b.disbursement) }}</td>
                 <td class="px-3 py-2 text-right font-medium text-green-700 dark:text-green-400">{{ formatInr(b.utilisation) }}</td>
@@ -591,7 +608,14 @@ function handleExport(format) {
   } else if (level.value === 2 && selectedPartner.value) {
     const columns = [
       { label: 'Budget Reference', key: 'budget_reference_name', align: 'left' },
+      { label: 'Partner ID', key: 'partner_id', align: 'left' },
       { label: 'Grant ID', key: 'grant_id', align: 'left' },
+      { label: 'Financial Year', key: 'financial_year', align: 'left' },
+      { label: 'State', key: 'state', align: 'left' },
+      { label: 'District', key: 'district', align: 'left' },
+      { label: 'Block', key: 'block', align: 'left' },
+      { label: 'No of Creches', key: 'no_of_creches', align: 'right' },
+      { label: 'Budget Status', key: 'budget_status', align: 'left' },
       { label: 'Budget', key: 'budget', align: 'right' },
       { label: 'Disbursement', key: 'disbursement', align: 'right' },
       { label: 'Utilisation', key: 'utilisation', align: 'right' },

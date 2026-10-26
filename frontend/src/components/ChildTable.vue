@@ -333,6 +333,16 @@ const gridKey = ref(0)
 const listViewOptions = computed(() => ({
   selectable: canManage.value,
   showTooltip: false,
+  // Matches DoctypeList.vue's own listViewOptions (same frappe-ui ListView
+  // grid both use) - without this, frappe-ui's own flat, unscaled 40px
+  // default row height stays the only thing in a child table that doesn't
+  // shrink along with everything else (the row's own text is already
+  // app-wide-scaled via index.css), so every child table across the app
+  // read as oddly tall/padded next to the now-compact parent list it sits
+  // inside. A rem string here (not a number) passes straight through as
+  // ListRow.vue's own raw CSS height, so it scales with the root font-size
+  // instead of freezing at another flat pixel figure.
+  rowHeight: '2.25rem',
   onRowClick: (row) => openRow(rows.value.indexOf(row)),
   emptyState: { title: 'No rows yet' },
 }))

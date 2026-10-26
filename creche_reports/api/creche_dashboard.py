@@ -8100,7 +8100,7 @@ def get_partner_budget_summary(filters=None):
         "Creche Budget", filters=budget_filters,
         fields=["name","partner_id","partner_name","grant_id","budget_reference_name",
                 "state","district","block","start_date","end_date","financial_year",
-                "no_of_creches","total_budget"],
+                "no_of_creches","total_budget","budget_status"],
         order_by="partner_name asc, budget_reference_name asc",
         ignore_permissions=True,
     )
@@ -8386,9 +8386,11 @@ def get_partner_budget_summary(filters=None):
         p["budgets"].append({
             "budget_id": bid, "grant_id": budget.grant_id,
             "budget_reference_name": budget.budget_reference_name,
+            "partner_id": budget.partner_id,
             "state": budget.state, "district": budget.district, "block": budget.block,
             "grant_start": budget.start_date, "grant_end": budget.end_date,
             "financial_year": budget.financial_year, "no_of_creches": creches,
+            "budget_status": budget.budget_status,
             "budget": budget_amount, "disbursement": disbursement,
             "utilisation": utilisation, "utilised_pct": utilised_pct,
             "utilised_disbursement_pct": utilised_disbursement_pct,

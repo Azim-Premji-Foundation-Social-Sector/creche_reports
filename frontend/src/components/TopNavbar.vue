@@ -9,7 +9,7 @@
   pageTitle.value reset in router.js's beforeEach, which is what keeps this
   from going stale across navigation. -->
   <div class="flex h-[3.25rem] flex-shrink-0 items-center justify-between gap-3 border-b border-outline-gray-1 bg-surface-white px-5">
-    <Breadcrumbs class="min-w-0" :items="breadcrumbItems" />
+    <Breadcrumbs class="app-breadcrumbs min-w-0" :items="breadcrumbItems" />
     <Button
       variant="ghost"
       :icon="theme === 'dark' ? 'lucide-moon' : 'lucide-sun'"
@@ -20,6 +20,25 @@
     />
   </div>
 </template>
+
+<style>
+/* frappe-ui's own Breadcrumbs.vue hardcodes text-lg on every crumb with no
+size prop to override - text-lg/xl/2xl were deliberately left out of
+index.css's app-wide 0.8125rem shrink (kept for genuine page titles), but
+once everything ELSE in the app shrank to match the sidebar's compact
+scale, the breadcrumb trail at the very top of every page stood out as
+now-disproportionately large next to it. Scoped to .app-breadcrumbs (this
+component's own usage only) rather than widening the global .text-lg
+exclusion, so an intentional, still-bigger page heading elsewhere in the
+app isn't accidentally shrunk too. Plain unscoped <style>, not scoped +
+:deep() - matches AppSidebar.vue's own documented workaround for a Vue/
+Vite minifier bug that drops that exact combination from some production
+builds. */
+.app-breadcrumbs a,
+.app-breadcrumbs button {
+  font-size: 0.8125rem;
+}
+</style>
 
 <script setup>
 import { computed } from 'vue'

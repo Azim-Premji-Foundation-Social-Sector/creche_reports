@@ -68,6 +68,7 @@ after_migrate = [
 	"creche_reports.ai.seed_guide.seed_guide",
 	"creche_reports.api.sidebar.ensure_global_search_doctypes",
 	"creche_reports.api.sidebar.ensure_default_sidebar_items",
+	"creche_reports.api.sidebar.sync_desktop_icon_logo",
 	"creche_reports.api.keyboard_shortcuts.ensure_default_keyboard_shortcuts",
 	"creche_reports.api.data_import_setup.ensure_data_import_permissions",
 ]
@@ -83,7 +84,7 @@ add_to_apps_screen = [
 	{
 		"name": "creche_reports",
 		"logo": "/assets/creche_reports/images/creche_reports_logo.svg",
-		"title": "Creche Finance Reports",
+		"title": "Creche Finance MIS",
 		"route": "/creche-reports",
 	}
 ]

@@ -175,18 +175,30 @@ const columns = computed(() => {
       return [
         { label: 'Budget Reference', key: 'budget_reference_name' },
         { label: 'Partner', key: 'partner_name' },
+        { label: 'Partner ID', key: 'partner_id' },
         { label: 'Grant ID', key: 'grant_id' },
+        { label: 'Financial Year', key: 'financial_year' },
+        { label: 'State', key: 'state' },
+        { label: 'District', key: 'district' },
+        { label: 'Block', key: 'block' },
+        { label: 'No of Creches', key: 'no_of_creches', align: 'right' },
         { label: 'Start Date', key: 'start_date' },
         { label: 'End Date', key: 'end_date' },
+        { label: 'Budget Status', key: 'budget_status' },
         { label: 'Budget', key: 'budget', align: 'right' },
       ]
     case 'creches':
       return [
         { label: 'Budget Reference', key: 'budget_reference_name' },
         { label: 'Partner', key: 'partner_name' },
+        { label: 'Partner ID', key: 'partner_id' },
+        { label: 'Financial Year', key: 'financial_year' },
         { label: 'State', key: 'state' },
+        { label: 'District', key: 'district' },
+        { label: 'Block', key: 'block' },
         { label: 'Start Date', key: 'start_date' },
         { label: 'End Date', key: 'end_date' },
+        { label: 'Budget Status', key: 'budget_status' },
         { label: 'Approved Creches', key: 'no_of_creches', align: 'right' },
       ]
     case 'states':
@@ -224,9 +236,16 @@ const rows = computed(() => {
       return allBudgets().map((b) => ({
         budget_reference_name: b.budget_reference_name,
         partner_name: b.partner_name,
+        partner_id: b.partner_id,
         grant_id: b.grant_id,
+        financial_year: b.financial_year,
+        state: b.state,
+        district: b.district,
+        block: b.block,
+        no_of_creches: b.no_of_creches,
         start_date: formatDate(b.grant_start),
         end_date: formatDate(b.grant_end),
+        budget_status: b.budget_status,
         budget: formatInr(b.budget),
       }))
     case 'creches':
@@ -235,9 +254,14 @@ const rows = computed(() => {
         .map((b) => ({
           budget_reference_name: b.budget_reference_name,
           partner_name: b.partner_name,
+          partner_id: b.partner_id,
+          financial_year: b.financial_year,
           state: b.state,
+          district: b.district,
+          block: b.block,
           start_date: formatDate(b.grant_start),
           end_date: formatDate(b.grant_end),
+          budget_status: b.budget_status,
           no_of_creches: b.no_of_creches,
         }))
     case 'states':

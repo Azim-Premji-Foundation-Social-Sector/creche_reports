@@ -85,19 +85,33 @@
           <thead class="sticky top-0 z-10 text-xs uppercase text-gray-500 dark:text-gray-400" :class="theme.bg">
             <tr>
               <th class="px-3 py-2 font-medium">Budget Reference</th>
+              <th class="px-3 py-2 font-medium">Partner ID</th>
               <th class="px-3 py-2 font-medium">Grant ID</th>
+              <th class="px-3 py-2 font-medium">Financial Year</th>
+              <th class="px-3 py-2 font-medium">State</th>
+              <th class="px-3 py-2 font-medium">District</th>
+              <th class="px-3 py-2 font-medium">Block</th>
+              <th class="px-3 py-2 text-right font-medium">No of Creches</th>
+              <th class="px-3 py-2 font-medium">Budget Status</th>
               <th class="px-3 py-2 text-right font-medium">{{ cardLabel }}</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
             <tr v-if="!filteredBudgetRows.length">
-              <td colspan="3" class="px-3 py-6 text-center text-gray-500 dark:text-gray-400">
+              <td colspan="10" class="px-3 py-6 text-center text-gray-500 dark:text-gray-400">
                 {{ budgetSearch.searchQuery.value ? `No results for '${budgetSearch.searchQuery.value}'` : 'No budgets to show.' }}
               </td>
             </tr>
             <tr v-for="row in filteredBudgetRows" :key="row.budget.budget_id" class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
               <td class="px-3 py-2 font-medium text-gray-900 dark:text-gray-100">{{ row.budget.budget_reference_name }}</td>
+              <td class="px-3 py-2 text-gray-600 dark:text-gray-400">{{ row.budget.partner_id || '—' }}</td>
               <td class="px-3 py-2 text-gray-600 dark:text-gray-400">{{ row.budget.grant_id }}</td>
+              <td class="px-3 py-2 text-gray-600 dark:text-gray-400">{{ row.budget.financial_year || '—' }}</td>
+              <td class="px-3 py-2 text-gray-600 dark:text-gray-400">{{ row.budget.state || '—' }}</td>
+              <td class="px-3 py-2 text-gray-600 dark:text-gray-400">{{ row.budget.district || '—' }}</td>
+              <td class="px-3 py-2 text-gray-600 dark:text-gray-400">{{ row.budget.block || '—' }}</td>
+              <td class="px-3 py-2 text-right text-gray-600 dark:text-gray-400">{{ row.budget.no_of_creches ?? '—' }}</td>
+              <td class="px-3 py-2 text-gray-600 dark:text-gray-400">{{ row.budget.budget_status || '—' }}</td>
               <td class="px-3 py-2 text-right font-medium" :class="amountColorClass(row.value, metricTone)">
                 {{ formatInr(row.value) }}
               </td>
@@ -266,12 +280,26 @@ function handleExport(format) {
   } else {
     const columns = [
       { label: 'Budget Reference', key: 'budget_reference_name', align: 'left' },
+      { label: 'Partner ID', key: 'partner_id', align: 'left' },
       { label: 'Grant ID', key: 'grant_id', align: 'left' },
+      { label: 'Financial Year', key: 'financial_year', align: 'left' },
+      { label: 'State', key: 'state', align: 'left' },
+      { label: 'District', key: 'district', align: 'left' },
+      { label: 'Block', key: 'block', align: 'left' },
+      { label: 'No of Creches', key: 'no_of_creches', align: 'right' },
+      { label: 'Budget Status', key: 'budget_status', align: 'left' },
       { label: cardLabel.value, key: 'value', align: 'right' },
     ]
     const rows = filteredBudgetRows.value.map((r) => ({
       budget_reference_name: r.budget.budget_reference_name,
+      partner_id: r.budget.partner_id,
       grant_id: r.budget.grant_id,
+      financial_year: r.budget.financial_year,
+      state: r.budget.state,
+      district: r.budget.district,
+      block: r.budget.block,
+      no_of_creches: r.budget.no_of_creches,
+      budget_status: r.budget.budget_status,
       value: r.value,
     }))
     exportTable(`${cardLabel.value} — ${selectedPartner.value.partner_name}`, columns, rows, format)

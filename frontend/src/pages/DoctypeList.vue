@@ -334,8 +334,14 @@
 </template>
 
 <style>
-/* The desktop list is about 15 rows tall: more rows scroll inside this box, not the whole page, and the
-column headings stay in view. (Header 2.5rem + 15 rows of 2.57rem.) */
+/* The desktop list caps at roughly 17-18 rows tall (up from the ~15 this
+was originally sized for, back when rowHeight was frappe-ui's own default
+40px/2.5rem rather than this page's own 2.25rem - see listViewOptions):
+more rows scroll inside this box, not the whole page, and the column
+headings stay in view. Left at 41rem rather than re-tuned down to match -
+a slightly taller cap than the current row height strictly needs just
+means a few more rows fit before scrolling kicks in, not a visual defect
+the way a stale comment claiming the wrong row count would be. */
 .doctype-list-scroll {
   max-height: 41rem;
   overflow: auto;
@@ -688,6 +694,20 @@ const listViewColumns = computed(() =>
 const listViewOptions = computed(() => ({
   selectable: true,
   showTooltip: false,
+  // frappe-ui's own ListView defaults rowHeight to a flat 40 (a number,
+  // which it renders as "40px" - not a rem value, so unlike everything
+  // else in this app it never responded to index.css's own app-wide
+  // text-size shrink). Rows kept their original, bigger-text-era height
+  // while the text inside them shrank to match the sidebar's compact
+  // scale, so each row read as disproportionately tall/padded relative to
+  // its own content. Passed here as a rem STRING (ListRow.vue uses a
+  // number as-is only to append "px" - a non-number string like this one
+  // passes straight through as the raw CSS height value), so it scales
+  // with the root font-size the same way the rest of the app's sizing
+  // does, rather than freezing at another flat pixel figure. 2.25rem
+  // roughly matches this list's own now-smaller 0.8125rem row text, the
+  // way the original 40px matched frappe-ui's own un-shrunk text-base.
+  rowHeight: '2.25rem',
   getRowRoute: (row) => getRowRouteFor(row.name),
   emptyState: {
     title: hasActiveFilters.value ? 'No records match your filters' : 'No records yet',

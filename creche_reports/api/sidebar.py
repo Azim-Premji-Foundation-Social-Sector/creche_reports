@@ -7,6 +7,8 @@ OR one of the handful of built-in Vue pages that aren't doctype-backed
 (`page_route`, see CUSTOM_PAGES below) - never both.
 """
 
+import io
+
 import frappe
 
 # Slugs for the 6 doctypes this app shipped with BEFORE the generic
@@ -377,3 +379,99 @@ def ensure_default_sidebar_items():
 		doc.sequence_id = sequence_id
 		doc.enabled = 1
 		doc.insert(ignore_permissions=True)
+
+
+def sync_desktop_icon_logo():
+	"""Called from hooks.py's after_migrate. hooks.py's own
+	add_to_apps_screen entry (what Frappe's create_desktop_icons_from_
+	installed_apps() reads the FIRST time it creates this app's Desktop
+	Icon) is a static dict with a hardcoded logo path - there's no hook
+	Frappe calls to resolve that logo dynamically, so it can only ever be
+	whatever placeholder asset was bundled with the app at install time,
+	never the branding an admin actually configures afterwards on App
+	Setting (the same image AppSidebar.vue's own branding header already
+	shows). Keeping the Desktop Icon's own logo_url in sync here - on
+	every migrate, not just once - means it follows whatever logo is
+	currently configured, including picking up a later change, rather
+	than freezing at whatever was true at install time. A record is
+	identified by its app field (set by Frappe's own icon-creation code,
+	see hooks.py's add_to_apps_screen comment) rather than by name/label,
+	since the label itself just reflects this app's own app_title and
+	isn't guaranteed stable if that's ever renamed.
+
+	The desk's own desktop-icon tile is a square slot - App Setting's own
+	logo is whatever aspect ratio an admin uploaded (this app's own
+	default, the Azim Premji Foundation wordmark, is a wide rectangle:
+	icon mark + "Azim Premji Foundation" text side by side), so using it
+	as-is there stretches/crops it oddly compared to every other app's
+	clean square icon. Padding it onto a square transparent canvas first
+	(not cropping) keeps the whole logo intact and readable regardless of
+	its own shape - safe to do unattended for whatever an admin uploads
+	later, unlike a tighter crop tuned to one specific logo's own layout.
+	"""
+	app_logo = frappe.db.get_value("App Setting", "App Setting", "app_logo")
+	if not app_logo:
+		return
+	icon_name = frappe.db.get_value("Desktop Icon", {"app": "creche_reports", "icon_type": "App"})
+	if not icon_name:
+		return
+
+	squared_url = _get_or_build_squared_logo(app_logo)
+	if not squared_url:
+		return
+	if frappe.db.get_value("Desktop Icon", icon_name, "logo_url") == squared_url:
+		return
+	frappe.db.set_value("Desktop Icon", icon_name, "logo_url", squared_url)
+	frappe.cache.delete_key("desktop_icons")
+	frappe.cache.delete_key("bootinfo")
+
+
+def _get_or_build_squared_logo(source_file_url):
+	"""Pads source_file_url (an App Setting.app_logo-style site file URL)
+	onto a square transparent canvas, saves it as its own File, and
+	returns the new file's URL - or the ORIGINAL url unchanged if Pillow
+	isn't available or the source can't be read/already-square, so a
+	broken/missing image never breaks the desktop icon entirely. Named
+	deterministically off the source file's own docname so re-running
+	this on an unchanged logo finds and reuses the same squared File
+	instead of accumulating a new one on every migrate.
+	"""
+	try:
+		from PIL import Image
+	except ImportError:
+		return source_file_url
+
+	source_file = frappe.db.get_value("File", {"file_url": source_file_url}, ["name", "is_private"], as_dict=True)
+	if not source_file:
+		return source_file_url
+
+	squared_name = f"{source_file.name}-squared.png"
+	existing = frappe.db.get_value("File", {"file_name": squared_name}, "file_url")
+	if existing:
+		return existing
+
+	try:
+		source_doc = frappe.get_doc("File", source_file.name)
+		with open(source_doc.get_full_path(), "rb") as f:
+			img = Image.open(f)
+			img.load()
+		img = img.convert("RGBA")
+		w, h = img.size
+		if w == h:
+			return source_file_url
+		size = max(w, h)
+		canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+		canvas.paste(img, ((size - w) // 2, (size - h) // 2), img)
+		buf = io.BytesIO()
+		canvas.save(buf, format="PNG")
+		new_file = frappe.get_doc({
+			"doctype": "File",
+			"file_name": squared_name,
+			"is_private": source_file.is_private or 0,
+			"content": buf.getvalue(),
+		})
+		new_file.save(ignore_permissions=True)
+		return new_file.file_url
+	except Exception:
+		frappe.log_error(title="Failed to square desktop icon logo")
+		return source_file_url
