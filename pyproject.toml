@@ -14,7 +14,7 @@ dependencies = [
 ]
 
 [build-system]
-requires = ["flit_core >=3.4,<4"]
+requires = ["flit_core >=3.4,<5"]
 build-backend = "flit_core.buildapi"
 
 # Frappe versions this app is compatible with (required by Frappe Cloud to add the app to a bench)
