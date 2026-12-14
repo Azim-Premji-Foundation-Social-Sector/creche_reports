@@ -9,7 +9,7 @@ readme = "README.md"
 dynamic = ["version"]
 dependencies = [
     # "frappe~=16.0.0" # Installed and managed by bench.
-    "xmltodict==0.13.0",
+    "xmltodict==1.0.6",
     "XlsxWriter==3.2.0"
 ]
 
