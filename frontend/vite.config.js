@@ -10,7 +10,7 @@ export default defineConfig({
     frappeui({
       frontendRoute: '/creche-reports',
       // no source maps in the shipped build
-      buildConfig: { sourcemap: false },
+      buildConfig: { sourcemap: false, indexHtmlPath: '../creche_reports/www/creche-reports.html' },
     }),
     vue(),
     Components({
