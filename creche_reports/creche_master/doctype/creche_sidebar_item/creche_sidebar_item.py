@@ -5,8 +5,38 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
+# Identity/access and framework-configuration doctypes that can never be a
+# sidebar link - they'd be confusing or unsafe to expose as ordinary nav items.
+ALWAYS_BLOCKED = {
+	"User",
+	"Role",
+	"Has Role",
+	"DocType",
+	"DocField",
+	"DocPerm",
+	"Custom Field",
+	"Custom DocPerm",
+	"User Permission",
+	"Role Permission for Page and Report",
+	"System Settings",
+	"Email Account",
+	"Email Domain",
+	"OAuth Client",
+	"OAuth Bearer Token",
+	"API Request Log",
+	"Access Log",
+	"Error Log",
+	"Activity Log",
+	"Version",
+	"Patch Log",
+	"Scheduled Job Type",
+	"Server Script",
+	"Client Script",
+	"App Setting",
+}
 
-class SidebarItem(Document):
+
+class CrecheSidebarItem(Document):
 	# begin: auto-generated types
 	# This code is auto-generated. Do not modify anything in this block.
 
@@ -14,6 +44,7 @@ class SidebarItem(Document):
 
 	if TYPE_CHECKING:
 		from frappe.types import DF
+
 		from creche_reports.creche_child.doctype.sidebar_item_child.sidebar_item_child import SidebarItemChild
 
 		allowed_roles: DF.TableMultiSelect[DF.HasRole]
@@ -30,20 +61,14 @@ class SidebarItem(Document):
 	# end: auto-generated types
 
 	def validate(self):
-		# Imported inside the method, not at module load time: this doctype's
-		# own cache-busting hooks (on_update/on_trash below) are imported BY
-		# api/sidebar.py's SIDEBAR_ITEMS_CACHE_KEY usage, so a module-level
-		# import here would create an import cycle between the two files.
-		from creche_reports.ai.data_service import ALWAYS_BLOCKED
-
 		if self.is_group:
 			if self.target_doctype or self.page_route:
-				frappe.throw(
-					_("A Group has no link of its own, it's a header for Group Items List below.")
-				)
+				frappe.throw(_("A Group has no link of its own, it's a header for Group Items List below."))
 			if not self.group_items:
 				frappe.throw(
-					_("A Group must contain at least one item in Group Items List - an empty group is just clutter.")
+					_(
+						"A Group must contain at least one item in Group Items List - an empty group is just clutter."
+					)
 				)
 		else:
 			if self.target_doctype and self.page_route:
@@ -60,16 +85,12 @@ class SidebarItem(Document):
 		# form page now (see api/sidebar.py's _slug_for_doctype) - this is no
 		# longer limited to a fixed 6-doctype set, same as janadhikara's own
 		# App Module Setting lets an admin point at any doctype. Still refuses
-		# the handful this app's own AI assistant also refuses to touch
-		# (identity/access doctypes, framework configuration, the assistant's
-		# own guardrails) - those would be confusing or actively unsafe to
+		# the identity/access and framework-configuration doctypes - those would be confusing or actively unsafe to
 		# expose as an ordinary nav link too, not just to the assistant.
 		if not target_doctype:
 			return
 		if target_doctype in always_blocked:
-			frappe.throw(
-				_("{0} can't be linked to from the sidebar.").format(frappe.bold(target_doctype))
-			)
+			frappe.throw(_("{0} can't be linked to from the sidebar.").format(frappe.bold(target_doctype)))
 
 	def _validate_sequence_id(self):
 		# Two top-level items tied on the same Sequence ID don't error - they
@@ -78,7 +99,7 @@ class SidebarItem(Document):
 		# only changed one of the two. Catching the collision here instead
 		# makes the actual cause visible immediately, at save time.
 		clashing = frappe.get_all(
-			"Sidebar Item",
+			"Creche Sidebar Item",
 			filters={"sequence_id": self.sequence_id, "name": ["!=", self.name or ""]},
 			fields=["name"],
 			limit=1,
@@ -95,21 +116,21 @@ class SidebarItem(Document):
 		for row in self.group_items or []:
 			if row.target_doctype and row.page_route:
 				frappe.throw(
-					_("Group Items List row {0}: pick either a Target Doctype or a Page, not both.").format(row.idx)
+					_("Group Items List row {0}: pick either a Target Doctype or a Page, not both.").format(
+						row.idx
+					)
 				)
 			if not row.target_doctype and not row.page_route:
-				frappe.throw(
-					_("Group Items List row {0}: pick a Target Doctype or a Page.").format(row.idx)
-				)
+				frappe.throw(_("Group Items List row {0}: pick a Target Doctype or a Page.").format(row.idx))
 			self._validate_target_doctype(row.target_doctype, always_blocked)
 			# Unique within THIS group's own children only - a different
 			# group's children are an independent list, so the same number
 			# reused there is not a collision.
 			if row.sequence_id in seen_sequence_ids:
 				frappe.throw(
-					_("Group Items List rows {0} and {1} both use Sequence ID {2} - pick different numbers.").format(
-						seen_sequence_ids[row.sequence_id], row.idx, row.sequence_id
-					)
+					_(
+						"Group Items List rows {0} and {1} both use Sequence ID {2} - pick different numbers."
+					).format(seen_sequence_ids[row.sequence_id], row.idx, row.sequence_id)
 				)
 			seen_sequence_ids[row.sequence_id] = row.idx
 
