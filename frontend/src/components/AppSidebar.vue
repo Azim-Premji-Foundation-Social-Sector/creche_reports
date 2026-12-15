@@ -1,43 +1,71 @@
 <template>
-  <div class="app-sidebar flex h-full flex-shrink-0">
-    <Sidebar v-model:collapsed="collapsed" :disable-collapse="embedded">
-      <!-- frappe-ui's own SidebarHeader hardcodes a 32x32 square logo slot -
+	<div
+		class="app-sidebar relative flex h-full flex-shrink-0"
+		:style="embedded ? undefined : { '--sidebar-w': width + 'px' }"
+	>
+		<!-- Drag handle on the right edge: drag, arrow keys or double-click
+    (reset) to size the expanded rail between MIN_W and MAX_W. Hidden when
+    collapsed to the icon rail or inside the mobile drawer. -->
+		<div
+			v-if="!embedded && !collapsed"
+			class="sidebar-resizer"
+			:class="{ dragging }"
+			role="separator"
+			aria-orientation="vertical"
+			aria-label="Resize sidebar"
+			tabindex="0"
+			:aria-valuemin="MIN_W"
+			:aria-valuemax="MAX_W"
+			:aria-valuenow="width"
+			@pointerdown.prevent="startDrag"
+			@dblclick="setWidth(DEFAULT_W)"
+			@keydown.left.prevent="setWidth(width - 16)"
+			@keydown.right.prevent="setWidth(width + 16)"
+		/>
+		<Sidebar v-model:collapsed="collapsed" :disable-collapse="embedded">
+			<!-- frappe-ui's own SidebarHeader hardcodes a 32x32 square logo slot -
       too small/square for the Azim Premji Foundation wordmark (icon + full
       "Azim Premji Foundation" text), so this replaces it entirely with a
       wider layout that still keeps the same dropdown-menu behavior. -->
-      <template #header>
-        <Dropdown :options="menuItems" placement="left">
-          <template #default="{ open }">
-            <button
-              type="button"
-              class="flex h-12 w-full items-center gap-2 rounded-md px-2 py-2 duration-300 ease-in-out"
-              :class="open ? 'bg-surface-white shadow-sm' : 'hover:bg-surface-gray-3'"
-            >
-              <!-- The full wordmark (icon + "Azim Premji Foundation" text)
+			<template #header>
+				<Dropdown :options="menuItems" placement="left">
+					<template #default="{ open }">
+						<button
+							type="button"
+							class="flex h-12 w-full items-center gap-2 rounded-md px-2 py-2 duration-300 ease-in-out"
+							:class="
+								open ? 'bg-surface-white shadow-sm' : 'hover:bg-surface-gray-3'
+							"
+						>
+							<!-- The full wordmark (icon + "Azim Premji Foundation" text)
               only reads properly at a wide aspect ratio - collapsed to the
               12px rail there's no honest way to show it, so collapsed falls
               back to the same initial-letter mark used when no logo is
               configured at all, rather than showing an unreadable sliver of
               a squeezed-down wordmark. -->
-              <img
-                v-if="appLogo && !collapsed"
-                :src="appLogo"
-                class="h-8 max-w-[4.5rem] flex-shrink-0 object-contain object-left"
-                alt="App logo"
-                @click.stop="goHome"
-              />
-              <span
-                v-else
-                class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded bg-surface-gray-4 text-ink-gray-7"
-                @click.stop="goHome"
-              >
-                {{ appName.charAt(0).toUpperCase() }}
-              </span>
-              <div
-                class="flex flex-1 flex-col truncate text-left duration-300 ease-in-out"
-                :class="collapsed ? 'ml-0 w-0 overflow-hidden opacity-0' : 'ml-1 w-auto opacity-100'"
-              >
-                <!-- The app's own name, distinct from the account row below
+							<img
+								v-if="appLogo && !collapsed"
+								:src="appLogo"
+								class="h-8 max-w-[4.5rem] flex-shrink-0 object-contain object-left"
+								alt="App logo"
+								@click.stop="goHome"
+							/>
+							<span
+								v-else
+								class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded bg-surface-gray-4 text-ink-gray-7"
+								@click.stop="goHome"
+							>
+								{{ appName.charAt(0).toUpperCase() }}
+							</span>
+							<div
+								class="flex flex-1 flex-col truncate text-left duration-300 ease-in-out"
+								:class="
+									collapsed
+										? 'ml-0 w-0 overflow-hidden opacity-0'
+										: 'ml-1 w-auto opacity-100'
+								"
+							>
+								<!-- The app's own name, distinct from the account row below
                 it (the signed-in user) - the branding button shows both,
                 same as it did before the header was widened for the
                 wordmark logo. Single line, truncated with an ellipsis if it
@@ -47,21 +75,38 @@
                 be. The Tooltip (disabled unless actually truncated, same
                 convention frappe-ui's own SidebarItem uses for its nav
                 labels) still surfaces the full name on hover/long-press. -->
-                <Tooltip :text="appName" :disabled="!appNameTruncated" hover-delay="0.4">
-                  <div ref="appNameRef" class="truncate text-sm font-medium text-ink-gray-8 leading-none">{{ appName }}</div>
-                </Tooltip>
-                <div class="mt-1 truncate text-[0.6875rem] text-ink-gray-5 leading-none">{{ session.full_name || session.user }}</div>
-              </div>
-              <LucideIcon
-                name="chevron-down"
-                class="h-4 w-4 flex-shrink-0 text-ink-gray-7 duration-300 ease-in-out"
-                :class="collapsed ? 'ml-0 w-0 overflow-hidden opacity-0' : 'ml-1 w-auto opacity-100'"
-              />
-            </button>
-          </template>
-        </Dropdown>
+								<Tooltip
+									:text="appName"
+									:disabled="!appNameTruncated"
+									hover-delay="0.4"
+								>
+									<div
+										ref="appNameRef"
+										class="truncate text-sm font-medium text-ink-gray-8 leading-none"
+									>
+										{{ appName }}
+									</div>
+								</Tooltip>
+								<div
+									class="mt-1 truncate text-[0.6875rem] text-ink-gray-5 leading-none"
+								>
+									{{ session.full_name || session.user }}
+								</div>
+							</div>
+							<LucideIcon
+								name="chevron-down"
+								class="h-4 w-4 flex-shrink-0 text-ink-gray-7 duration-300 ease-in-out"
+								:class="
+									collapsed
+										? 'ml-0 w-0 overflow-hidden opacity-0'
+										: 'ml-1 w-auto opacity-100'
+								"
+							/>
+						</button>
+					</template>
+				</Dropdown>
 
-        <!-- Search / Help Desk / Notifications, same shape as Frappe Cloud's
+				<!-- Search / Help Desk / Notifications, same shape as Frappe Cloud's
         and Helpdesk's own sidebars: a couple of fixed utility rows right
         under the branding button, a divider, then the doctype-driven nav
         below. Collapsed to the 12px rail there's no room for an inline
@@ -69,46 +114,46 @@
         an unusable half-cut text field. This button no longer manages its
         own dropdown/results - it just opens the one shared CommandPalette
         (mounted once in AppLayout.vue), same as MobileNav's search tab. -->
-        <template v-if="!collapsed">
-          <div class="relative mt-2 flex flex-col gap-0.5">
-            <button
-              type="button"
-              class="flex h-7 w-full items-center gap-2 rounded px-2 py-1 text-ink-gray-6 hover:bg-surface-gray-2"
-              @click="openCommandPalette"
-            >
-              <LucideIcon name="search" class="size-4 flex-shrink-0" />
-              <span class="flex-1 truncate text-left text-sm">Search</span>
-              <KeyboardShortcut combo="Mod+K" bg />
-            </button>
+				<template v-if="!collapsed">
+					<div class="relative mt-2 flex flex-col gap-0.5">
+						<button
+							type="button"
+							class="sidebar-row hover:bg-surface-gray-2"
+							@click="openCommandPalette"
+						>
+							<LucideIcon name="search" class="size-4 flex-shrink-0" />
+							<span class="flex-1 truncate text-left text-sm">Search</span>
+							<KeyboardShortcut combo="Mod+K" bg />
+						</button>
 
-            <!-- A real <a> rather than SidebarItem's own :on-click +
+						<!-- A real <a> rather than SidebarItem's own :on-click +
             window.open() - some browsers' popup blockers can swallow a
             window.open() call made from inside a Vue click handler (it
             isn't always recognized as "the direct result of a user
             gesture" the way a native anchor's own navigation always is),
             which was silently no-opping this link. An anchor sidesteps
             that entirely. -->
-            <a
-              v-if="helpDeskUrl"
-              :href="helpDeskUrl"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="flex h-7 w-full items-center gap-2 rounded px-2 py-1 text-ink-gray-6 hover:bg-surface-gray-2"
-            >
-              <LucideIcon :name="'life-buoy'" class="size-4 flex-shrink-0" />
-              <span class="flex-1 truncate text-left text-sm">Help Desk</span>
-            </a>
-            <SidebarItem
-              label="Notifications"
-              :icon="navIcon('bell')"
-              :on-click="() => window.open('/app/notification-log', '_self')"
-            />
-          </div>
+						<a
+							v-if="helpDeskUrl"
+							:href="helpDeskUrl"
+							target="_blank"
+							rel="noopener noreferrer"
+							class="sidebar-row hover:bg-surface-gray-2"
+						>
+							<LucideIcon :name="'life-buoy'" class="size-4 flex-shrink-0" />
+							<span class="flex-1 truncate text-left text-sm">Help Desk</span>
+						</a>
+						<SidebarItem
+							label="Notifications"
+							:icon="navIcon('bell')"
+							:on-click="() => window.open('/app/notification-log', '_self')"
+						/>
+					</div>
 
-          <hr class="my-2 border-t border-outline-gray-1" />
-        </template>
+					<hr class="my-2 border-t border-outline-gray-1" />
+				</template>
 
-        <!-- One interleaved list, in sequence_id order (see navEntries'
+				<!-- One interleaved list, in sequence_id order (see navEntries'
         own comment for why leaves and groups used to never share an
         order at all) - everything renders inside #header now (the only
         slot Sidebar.vue places before its own :sections loop, which this
@@ -129,63 +174,38 @@
         put - see this file's own <style> block for the fix (caps the
         outer root's own overflow, makes this div the one scrollable
         area). -->
-        <div class="nav-scroll min-h-0 flex-1 overflow-y-auto">
-          <template v-for="entry in navEntries" :key="entry.label">
-            <SidebarItem
-              v-if="entry.kind === 'leaf'"
-              :label="entry.label"
-              :icon="entry.icon"
-              :to="entry.to"
-              :is-active="entry.isActive"
-            />
-            <SidebarGroupSection
-              v-else
-              :label="entry.label"
-              :icon="entry.icon"
-              :items="entry.items"
-              :first-item="entry.items[0]"
-              :is-sidebar-collapsed="sidebarCollapsed"
-            />
-          </template>
-        </div>
-      </template>
+				<div class="nav-scroll flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto">
+					<template v-for="entry in navEntries" :key="entry.label">
+						<SidebarItem
+							v-if="entry.kind === 'leaf'"
+							:label="entry.label"
+							:icon="entry.icon"
+							:to="entry.to"
+							:is-active="entry.isActive"
+						/>
+						<SidebarGroupSection
+							v-else
+							:label="entry.label"
+							:icon="entry.icon"
+							:items="entry.items"
+							:first-item="entry.items[0]"
+							:is-sidebar-collapsed="sidebarCollapsed"
+						/>
+					</template>
+				</div>
+			</template>
 
-      <template #footer-items="{ isCollapsed }">
-        <!-- Same divider the header uses to separate search/Help Desk/
-        Notifications from the nav list below it (line ~152) - without one
-        here, the footer's own mt-auto bottom-pinning (frappe-ui's
-        Sidebar.vue) leaves a visually unexplained gap between the last nav
-        item and this card on any screen taller than the nav list itself,
-        reading as a rendering glitch rather than an intentional "pinned to
-        the bottom" section. -->
-        <hr class="mb-2 border-t border-outline-gray-1" />
-        <Tooltip :text="`Ask ${assistantBotName}`" :disabled="!isCollapsed">
-          <button
-            v-if="assistantConfigResource.data?.enabled"
-            type="button"
-            class="assistant-card relative flex w-full items-center gap-2 overflow-hidden rounded-lg border border-outline-gray-1 bg-surface-gray-1 px-2 py-1.5 text-left hover:bg-surface-gray-2"
-            :class="{ 'justify-center': isCollapsed }"
-            @click="toggleAssistant"
-          >
-            <span class="assistant-badge flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg text-white shadow-sm" :style="{ background: `linear-gradient(135deg, ${accentColor}, ${shade(accentColor, -30)})` }">
-              <SparklesIcon class="h-3.5 w-3.5" />
-            </span>
-            <span v-if="!isCollapsed" class="min-w-0 flex-1">
-              <span class="block truncate text-sm font-medium text-ink-gray-8">
-                {{ assistantBotName }}
-              </span>
-              <span class="line-clamp-2 text-xs leading-snug text-ink-gray-5">Ask about budgets and reports</span>
-            </span>
-            <LucideIcon v-if="!isCollapsed" name="arrow-up-right" class="h-3.5 w-3.5 flex-shrink-0 text-ink-gray-4" />
-          </button>
-        </Tooltip>
-        <div v-if="!isCollapsed" class="mt-1 flex items-center justify-center gap-1.5 px-2 text-xs text-ink-gray-4">
-          <span class="truncate">{{ appName }}</span>
-          <span v-if="appVersion">· {{ appVersion }}</span>
-        </div>
-      </template>
-    </Sidebar>
-  </div>
+			<template #footer-items="{ isCollapsed }">
+				<div
+					v-if="!isCollapsed"
+					class="mt-1 flex items-center justify-center gap-1.5 px-2 text-xs text-ink-gray-4"
+				>
+					<span class="truncate">{{ appName }}</span>
+					<span v-if="appVersion">· {{ appVersion }}</span>
+				</div>
+			</template>
+		</Sidebar>
+	</div>
 </template>
 
 <style>
@@ -234,7 +254,7 @@ Windows-specific trick. autoCollapseViewport below reproduces that same
 two-state pattern at a wider threshold than frappe-ui's own built-in
 640px mobile check, instead of inventing a third/fourth width tier. */
 .app-sidebar .w-60 {
-  /* 17rem (see this block's own comment above) was measured back when the
+	/* 17rem (see this block's own comment above) was measured back when the
   root font-size was always a flat 16px. Now that index.css's html{font-
   size} can genuinely shrink on a narrower/scaled-up screen, the same
   17rem is a smaller absolute pixel width there too - and the branding
@@ -245,7 +265,48 @@ two-state pattern at a wider threshold than frappe-ui's own built-in
   specifically sized to avoid. A bit of extra margin here restores that
   safety margin across the whole scaling range instead of re-measuring a
   separate width per root font-size. */
-  width: 18.5rem;
+	width: var(--sidebar-w, 18.5rem);
+}
+
+/* User-resizable width: the handle straddles the sidebar's right edge. */
+.app-sidebar .sidebar-resizer {
+	position: absolute;
+	top: 0;
+	right: -3px;
+	z-index: 20;
+	width: 6px;
+	height: 100%;
+	cursor: col-resize;
+	touch-action: none;
+}
+.app-sidebar .sidebar-resizer::after {
+	content: "";
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 2px;
+	width: 2px;
+	background: transparent;
+	transition: background-color 0.15s;
+}
+.app-sidebar .sidebar-resizer:hover::after,
+.app-sidebar .sidebar-resizer:focus-visible::after,
+.app-sidebar .sidebar-resizer.dragging::after {
+	background: var(--outline-gray-4, #c7c7c7);
+}
+
+/* Standard row for every sidebar entry (utility rows, leaves, group
+headers, sub-items): 28px tall, text-sm, 16px icon. */
+.app-sidebar .sidebar-row {
+	display: flex;
+	height: 1.75rem;
+	width: 100%;
+	align-items: center;
+	gap: 0.5rem;
+	border-radius: 0.25rem;
+	padding: 0 0.5rem;
+	font-size: 0.875rem;
+	color: var(--ink-gray-6, #525252);
 }
 
 /* frappe-ui's Sidebar.vue hardcodes overflow-y-auto on its own OUTER root
@@ -261,10 +322,10 @@ be the one scrollable area reproduces the same outer-clip/inner-scroll
 pattern already used for the dashboard drill-down modals and dialogs
 elsewhere in this app. */
 .app-sidebar .flex-col.overflow-y-auto {
-  overflow: hidden;
+	overflow: hidden;
 }
 .app-sidebar .nav-scroll {
-  overscroll-behavior: contain;
+	overscroll-behavior: contain;
 }
 
 /* frappe-ui's own KeyboardShortcut.vue hardcodes text-[10px] (a literal
@@ -275,125 +336,78 @@ font-size fix in index.css. There's no dedicated class/element to target
 (frappe-ui renders plain spans, no kbd tag) so this reaches for the exact
 utility-class combination its own template emits instead. */
 .app-sidebar .font-mono.text-\[10px\] {
-  font-size: 0.625rem;
+	font-size: 0.625rem;
 }
-</style>
-
-<style scoped>
-
-/* The assistant row reads as a real card (border + fill) rather than a
-plain hover-only row like the other sidebar items - a soft glow sweeps
-behind it on a loop via ::before (under the icon/text, which get
-position:relative + z-index above it) so the whole card reads as
-"alive," not just the small icon badge. */
-.assistant-card {
-  animation: assistant-card-glow 3.2s ease-in-out infinite;
-}
-.assistant-card::before {
-  content: '';
-  position: absolute;
-  inset: -40% -10%;
-  background: radial-gradient(circle, rgba(99, 102, 241, 0.35), transparent 70%);
-  animation: assistant-card-sweep 3.2s ease-in-out infinite;
-  pointer-events: none;
-}
-.assistant-card > * {
-  position: relative;
-  z-index: 1;
-}
-
-@keyframes assistant-card-glow {
-  0%, 100% {
-    box-shadow: 0 0 0 0 rgba(99, 102, 241, 0);
-  }
-  50% {
-    box-shadow: 0 0 12px 1px rgba(99, 102, 241, 0.25);
-  }
-}
-
-@keyframes assistant-card-sweep {
-  0%, 100% {
-    transform: translateX(-20%);
-    opacity: 0.5;
-  }
-  50% {
-    transform: translateX(20%);
-    opacity: 1;
-  }
-}
-
-/* A breathing glow, not a literal on/off blink - a hard blink reads as an
-alert/error state on something that's just inviting a tap. */
-.assistant-badge {
-  position: relative;
-  animation: assistant-badge-breathe 2.4s ease-in-out infinite;
-}
-.assistant-badge::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: inherit;
-  animation: assistant-badge-ping 2.4s ease-out infinite;
-  pointer-events: none;
-}
-
-@keyframes assistant-badge-breathe {
-  0%, 100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.08);
-  }
-}
-
-@keyframes assistant-badge-ping {
-  0% {
-    opacity: 0.35;
-    transform: scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.7);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .assistant-card,
-  .assistant-card::before,
-  .assistant-badge,
-  .assistant-badge::after {
-    animation: none;
-  }
-}
-
 </style>
 
 <script setup>
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { breakpointsTailwind, useBreakpoints } from '@vueuse/core'
-import { Dropdown, KeyboardShortcut, Sidebar, SidebarItem, Tooltip } from 'frappe-ui'
-import LucideIcon from '@/components/LucideIcon.vue'
-import SparklesIcon from '@/components/SparklesIcon.vue'
-import SidebarGroupSection from '@/components/SidebarGroupSection.vue'
-import navIcon from '@/components/navIcon'
-import { session, logoutResource } from '@/data/session'
-import { assistantConfigResource, toggleAssistant } from '@/data/aiAssistant'
-import { appName, appLogo, appVersion, accentColor, helpDeskUrl } from '@/data/branding'
-import { openCommandPalette } from '@/data/commandPalette'
-import { sidebarItemsResource } from '@/data/sidebarItems'
+import { computed, onBeforeUnmount, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { breakpointsTailwind, useBreakpoints } from "@vueuse/core";
+import { Dropdown, KeyboardShortcut, Sidebar, SidebarItem, Tooltip } from "frappe-ui";
+import LucideIcon from "@/components/LucideIcon.vue";
+import SidebarGroupSection from "@/components/SidebarGroupSection.vue";
+import navIcon from "@/components/navIcon";
+import { session, logoutResource } from "@/data/session";
+import { appName, appLogo, appVersion, helpDeskUrl } from "@/data/branding";
+import { openCommandPalette } from "@/data/commandPalette";
+import { sidebarItemsResource } from "@/data/sidebarItems";
 
 const props = defineProps({
-  // Rendered inside MobileNav's drawer rather than as the persistent
-  // desktop rail: no collapse toggle (there's no room to re-expand it
-  // without the desktop rail's own click target).
-  embedded: { type: Boolean, default: false },
-})
+	// Rendered inside MobileNav's drawer rather than as the persistent
+	// desktop rail: no collapse toggle (there's no room to re-expand it
+	// without the desktop rail's own click target).
+	embedded: { type: Boolean, default: false },
+});
 
-const route = useRoute()
-const router = useRouter()
-const collapsed = ref(false)
+const route = useRoute();
+const router = useRouter();
+const collapsed = ref(false);
+
+// ── Resizable width ──
+const MIN_W = 240;
+const MAX_W = 420;
+const DEFAULT_W = 296;
+const STORAGE_KEY = "creche-sidebar-width";
+const clampW = (w) => Math.min(MAX_W, Math.max(MIN_W, Math.round(w)));
+function loadWidth() {
+	try {
+		const v = Number(localStorage.getItem(STORAGE_KEY));
+		return v ? clampW(v) : DEFAULT_W;
+	} catch {
+		return DEFAULT_W;
+	}
+}
+const width = ref(loadWidth());
+const dragging = ref(false);
+function setWidth(w) {
+	width.value = clampW(w);
+	try {
+		localStorage.setItem(STORAGE_KEY, String(width.value));
+	} catch {}
+}
+function startDrag(e) {
+	const startX = e.clientX;
+	const startW = width.value;
+	dragging.value = true;
+	const prevCursor = document.body.style.cursor;
+	const prevSelect = document.body.style.userSelect;
+	document.body.style.cursor = "col-resize";
+	document.body.style.userSelect = "none";
+	const move = (ev) => {
+		width.value = clampW(startW + ev.clientX - startX);
+	};
+	const up = () => {
+		dragging.value = false;
+		document.body.style.cursor = prevCursor;
+		document.body.style.userSelect = prevSelect;
+		window.removeEventListener("pointermove", move);
+		window.removeEventListener("pointerup", up);
+		setWidth(width.value);
+	};
+	window.addEventListener("pointermove", move);
+	window.addEventListener("pointerup", up);
+}
 
 // This used to auto-collapse to the icon-only rail below a 1300px
 // viewport width, to avoid nav labels truncating on an in-between-width
@@ -412,20 +426,20 @@ const collapsed = ref(false)
 // via ResizeObserver (not just once on mount) since the comparison can flip
 // either way after mount: collapsing/expanding the rail (including the
 // auto-collapse just above) changes this element's own width too.
-const appNameRef = ref(null)
-const appNameTruncated = ref(false)
-let appNameResizeObserver = null
+const appNameRef = ref(null);
+const appNameTruncated = ref(false);
+let appNameResizeObserver = null;
 watch(appNameRef, (el) => {
-  appNameResizeObserver?.disconnect()
-  if (!el) return
-  const check = () => {
-    appNameTruncated.value = el.scrollWidth > el.clientWidth
-  }
-  appNameResizeObserver = new ResizeObserver(check)
-  appNameResizeObserver.observe(el)
-  check()
-})
-onBeforeUnmount(() => appNameResizeObserver?.disconnect())
+	appNameResizeObserver?.disconnect();
+	if (!el) return;
+	const check = () => {
+		appNameTruncated.value = el.scrollWidth > el.clientWidth;
+	};
+	appNameResizeObserver = new ResizeObserver(check);
+	appNameResizeObserver.observe(el);
+	check();
+});
+onBeforeUnmount(() => appNameResizeObserver?.disconnect());
 
 // frappe-ui's own Sidebar.vue computes this same thing internally as
 // `shouldCollapse` ((isCollapsed || isMobile) && !disableCollapse) and
@@ -439,30 +453,17 @@ onBeforeUnmount(() => appNameResizeObserver?.disconnect())
 // stay false while the rail is actually icon-only - recomputed the same
 // way here and passed down explicitly as a prop instead of relying on
 // inject for this component's own group sections.
-const breakpoints = useBreakpoints(breakpointsTailwind)
-const isMobileViewport = breakpoints.smaller('sm')
-const sidebarCollapsed = computed(() => (collapsed.value || isMobileViewport.value) && !props.embedded)
-
-const assistantBotName = computed(() => assistantConfigResource.data?.bot_name || 'Assistant')
+const breakpoints = useBreakpoints(breakpointsTailwind);
+const isMobileViewport = breakpoints.smaller("sm");
+const sidebarCollapsed = computed(
+	() => (collapsed.value || isMobileViewport.value) && !props.embedded
+);
 
 // Clicking the logo (not the rest of the header button) goes to the
 // Dashboard instead of opening the account menu - @click.stop on the img/
 // fallback span keeps this separate from the button's own Dropdown trigger.
 function goHome() {
-  router.push({ name: 'Dashboard' })
-}
-
-// Same small hex-shade helper duplicated in Login.vue/branding.js - used
-// here for the assistant card's icon tile gradient (a darker variant of the
-// app's own accent color), not worth promoting to a shared export for one
-// line of math reused in a couple of places.
-function shade(hex, percent) {
-  const clean = hex.replace('#', '')
-  const num = parseInt(clean.length === 3 ? clean.replace(/(.)/g, '$1$1') : clean, 16)
-  const r = Math.max(0, Math.min(255, ((num >> 16) & 0xff) + percent))
-  const g = Math.max(0, Math.min(255, ((num >> 8) & 0xff) + percent))
-  const b = Math.max(0, Math.min(255, (num & 0xff) + percent))
-  return `rgb(${r}, ${g}, ${b})`
+	router.push({ name: "Dashboard" });
 }
 
 // Note: frappe-ui's Dropdown menu items only take the fast Lucide CSS-class
@@ -471,17 +472,17 @@ function shade(hex, percent) {
 // internal (feather-icons-based) FeatherIcon, which this app no longer
 // wants to render from.
 const menuItems = [
-  {
-    label: 'Go to Desk',
-    icon: 'lucide-grid',
-    onClick: () => window.open('/app', '_self'),
-  },
-  {
-    label: 'Logout',
-    icon: 'lucide-log-out',
-    onClick: () => logoutResource.submit(),
-  },
-]
+	{
+		label: "Go to Desk",
+		icon: "lucide-grid",
+		onClick: () => window.open("/app", "_self"),
+	},
+	{
+		label: "Logout",
+		icon: "lucide-log-out",
+		onClick: () => logoutResource.submit(),
+	},
+];
 
 // get_sidebar_items() leaves have `doctype: null` for a built-in page (set
 // via Sidebar Item's own Page select, see api/sidebar.py's CUSTOM_PAGES) -
@@ -493,11 +494,11 @@ const menuItems = [
 // shared map in this app - see api/sidebar.py's own comment on
 // ROUTE_BY_DOCTYPE).
 const NAMED_ROUTE_BY_SLUG = {
-  dashboard: 'Dashboard',
-  'budget-import-template': 'BudgetImportTemplate',
-  'utilisation-import-template': 'UtilisationImportTemplate',
-  'budget-utilisation-report': 'BudgetUtilisationReport',
-}
+	dashboard: "Dashboard",
+	"budget-import-template": "BudgetImportTemplate",
+	"utilisation-import-template": "UtilisationImportTemplate",
+	"budget-utilisation-report": "BudgetUtilisationReport",
+};
 
 // Turn a plain nav entry into the shape SidebarItem/SidebarGroupSection need
 // (resolved `to` route + `isActive`) - sidebarItemsResource's API-driven
@@ -505,13 +506,17 @@ const NAMED_ROUTE_BY_SLUG = {
 // its API-driven page_route-backed leaves (`{ label, icon, route }` too, but
 // the slug resolves to a named route via NAMED_ROUTE_BY_SLUG instead).
 function toNavItem(entry) {
-  const namedRoute = entry.namedRoute || NAMED_ROUTE_BY_SLUG[entry.route]
-  return {
-    label: entry.label,
-    icon: navIcon(entry.icon || 'file-text'),
-    to: namedRoute ? { name: namedRoute } : { name: 'DoctypeList', params: { doctypeRoute: entry.route } },
-    isActive: namedRoute ? route.name === namedRoute : route.params.doctypeRoute === entry.route,
-  }
+	const namedRoute = entry.namedRoute || NAMED_ROUTE_BY_SLUG[entry.route];
+	return {
+		label: entry.label,
+		icon: navIcon(entry.icon || "file-text"),
+		to: namedRoute
+			? { name: namedRoute }
+			: { name: "DoctypeList", params: { doctypeRoute: entry.route } },
+		isActive: namedRoute
+			? route.name === namedRoute
+			: route.params.doctypeRoute === entry.route,
+	};
 }
 
 // ── FIX ──
@@ -532,10 +537,15 @@ function toNavItem(entry) {
 // groups can now actually interleave in whatever order their sequence_id
 // puts them in.
 const navEntries = computed(() =>
-  (sidebarItemsResource.data || []).map((item) =>
-    item.is_group
-      ? { kind: 'group', label: item.label, icon: item.icon, items: item.children.map(toNavItem) }
-      : { kind: 'leaf', ...toNavItem(item) },
-  ),
-)
+	(sidebarItemsResource.data || []).map((item) =>
+		item.is_group
+			? {
+					kind: "group",
+					label: item.label,
+					icon: item.icon,
+					items: item.children.map(toNavItem),
+			  }
+			: { kind: "leaf", ...toNavItem(item) }
+	)
+);
 </script>

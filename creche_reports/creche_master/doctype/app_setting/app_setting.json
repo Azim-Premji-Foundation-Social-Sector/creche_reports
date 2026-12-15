@@ -17,18 +17,7 @@
   "section_break_login",
   "login_headline",
   "column_break_section_break_login_x",
-  "login_description",
-  "section_break_ai",
-  "ai_assistant_enabled",
-  "ai_allowed_roles",
-  "ai_bot_name",
-  "ai_daily_message_limit",
-  "ai_max_concurrent_jobs",
-  "ai_max_rows_per_request",
-  "column_break_ai",
-  "ai_api_base_url",
-  "ai_model",
-  "ai_api_key"
+  "login_description"
  ],
  "fields": [
   {
@@ -114,83 +103,6 @@
    "fieldname": "login_description",
    "fieldtype": "Small Text",
    "label": "Login Description"
-  },
-  {
-   "collapsible": 1,
-   "fieldname": "section_break_ai",
-   "fieldtype": "Section Break",
-   "label": "AI Assistant"
-  },
-  {
-   "default": "0",
-   "description": "Turns the floating AI assistant on or off for every user of the app.",
-   "fieldname": "ai_assistant_enabled",
-   "fieldtype": "Check",
-   "label": "Enable AI Assistant"
-  },
-  {
-   "description": "Only users with at least one of these roles see the assistant and can use it. Leave empty to allow every logged-in user (once enabled above).",
-   "fieldname": "ai_allowed_roles",
-   "fieldtype": "Table MultiSelect",
-   "label": "Allowed Roles",
-   "options": "Has Role"
-  },
-  {
-   "default": "Assistant",
-   "description": "Shown as the chat panel's title and greeting.",
-   "fieldname": "ai_bot_name",
-   "fieldtype": "Data",
-   "label": "Assistant Name"
-  },
-  {
-   "default": "50",
-   "description": "Maximum number of assistant messages a single user can send per day. Protects against unexpected API costs.",
-   "fieldname": "ai_daily_message_limit",
-   "fieldtype": "Int",
-   "label": "Daily Message Limit Per User",
-   "non_negative": 1
-  },
-  {
-   "default": "2",
-   "description": "Maximum number of assistant requests allowed to run at the same time, site-wide. This server runs the background worker shared across every site on the bench, so this cap keeps the AI assistant from starving other sites of worker capacity. Keep this low (2-3).",
-   "fieldname": "ai_max_concurrent_jobs",
-   "fieldtype": "Int",
-   "label": "Max Concurrent Assistant Jobs",
-   "non_negative": 1
-  },
-  {
-   "default": "500",
-   "description": "Maximum rows the assistant can return in one search/list/count request, regardless of role or permissions - still only ever the rows the signed-in user is permitted to see. A ceiling against one reply trying to hold an unexpectedly huge result, not a target: raise it if this app's own data genuinely needs more rows per answer, but very high values cost more per message and may exceed what the model can reliably reason over in one turn.",
-   "fieldname": "ai_max_rows_per_request",
-   "fieldtype": "Int",
-   "label": "Max Rows Per Assistant Request",
-   "non_negative": 1
-  },
-  {
-   "fieldname": "column_break_ai",
-   "fieldtype": "Column Break"
-  },
-  {
-   "default": "https://openrouter.ai/api/v1",
-   "description": "OpenAI-compatible chat completions endpoint, e.g. https://openrouter.ai/api/v1",
-   "fieldname": "ai_api_base_url",
-   "fieldtype": "Data",
-   "label": "API Base URL",
-   "mandatory_depends_on": "eval:doc.ai_assistant_enabled"
-  },
-  {
-   "default": "google/gemini-3.1-flash-lite",
-   "description": "Model name as the provider lists it, e.g. google/gemini-3.1-flash-lite on OpenRouter.",
-   "fieldname": "ai_model",
-   "fieldtype": "Data",
-   "label": "Model",
-   "mandatory_depends_on": "eval:doc.ai_assistant_enabled"
-  },
-  {
-   "description": "Stored encrypted, never sent to the browser. Leave blank for providers that don't require a key (e.g. local Ollama).",
-   "fieldname": "ai_api_key",
-   "fieldtype": "Password",
-   "label": "API Key"
   }
  ],
  "index_web_pages_for_search": 1,

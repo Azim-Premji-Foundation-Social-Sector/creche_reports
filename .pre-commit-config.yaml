@@ -1,4 +1,6 @@
-exclude: 'node_modules|.git'
+# creche_reports/public/frontend/ and www/creche-reports.html are Vite build output
+# (frontend/vite.config.js); lint the sources in frontend/ instead.
+exclude: 'node_modules|.git|^creche_reports/public/frontend/|^creche_reports/www/creche-reports\.html$'
 default_stages: [pre-commit]
 fail_fast: false
 

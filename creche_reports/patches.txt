@@ -1,6 +1,8 @@
 [pre_model_sync]
 # Patches added in this section will be executed before doctypes are migrated
 # Read docs to understand patches: https://docs.frappe.io/framework/user/en/database-migrations
+creche_reports.patches.rename_sidebar_item_to_creche_sidebar_item
 
 [post_model_sync]
 # Patches added in this section will be executed after doctypes are migrated
+creche_reports.patches.remove_ai_assistant

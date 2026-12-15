@@ -56,10 +56,10 @@ def _configured_target_doctypes():
 	code change. Not user- or role-filtered (unlike get_sidebar_items()) -
 	callers needing that (global_search) apply frappe.has_permission
 	themselves per-hit, same as before this was dynamic."""
-	top_level = frappe.get_all("Sidebar Item", filters={"enabled": 1}, pluck="target_doctype")
+	top_level = frappe.get_all("Creche Sidebar Item", filters={"enabled": 1}, pluck="target_doctype")
 	nested = frappe.get_all(
 		"Sidebar Item Child",
-		filters={"enabled": 1, "parenttype": "Sidebar Item", "parentfield": "group_items"},
+		filters={"enabled": 1, "parenttype": "Creche Sidebar Item", "parentfield": "group_items"},
 		pluck="target_doctype",
 	)
 	return {d for d in (*top_level, *nested) if d}
@@ -117,10 +117,18 @@ def get_routable_doctypes():
 # Allowed Roles like any other) instead of staying hardcoded.
 CUSTOM_PAGES = {
 	"Budget Import Template": {"route": "budget-import-template", "permission_doctype": "Creche Budget"},
-	"Utilisation Import Template": {"route": "utilisation-import-template", "permission_doctype": "Creche utilisation"},
+	"Utilisation Import Template": {
+		"route": "utilisation-import-template",
+		"permission_doctype": "Creche utilisation",
+	},
 	"Budget Utilisation Report": {
 		"route": "budget-utilisation-report",
-		"permission_roles": {"System Manager", "Creche Finance Head", "Creche Finance SPOCS", "Creche Finance PFO"},
+		"permission_roles": {
+			"System Manager",
+			"Creche Finance Head",
+			"Creche Finance SPOCS",
+			"Creche Finance PFO",
+		},
 	},
 	"Dashboard": {"route": "dashboard"},
 }
@@ -143,7 +151,7 @@ def ensure_global_search_doctypes():
 
 
 @frappe.whitelist()
-def global_search(query, limit=10):
+def global_search(query: str | None = None, limit: int = 10):
 	"""Backs the sidebar's search box - Frappe's own global search
 	(frappe.utils.global_search.search), the same full-text index behind
 	desk's awesome bar, already permission-scoped to what the signed-in user
@@ -165,12 +173,14 @@ def global_search(query, limit=10):
 	for hit in hits:
 		if hit["doctype"] not in route_by_doctype:
 			continue
-		out.append({
-			"doctype": hit["doctype"],
-			"name": hit["name"],
-			"title": hit.get("title") or hit["name"],
-			"route": route_by_doctype[hit["doctype"]],
-		})
+		out.append(
+			{
+				"doctype": hit["doctype"],
+				"name": hit["name"],
+				"title": hit.get("title") or hit["name"],
+				"route": route_by_doctype[hit["doctype"]],
+			}
+		)
 		if len(out) >= limit:
 			break
 	return out
@@ -242,7 +252,7 @@ def _leaf_readable(target_doctype, page_route, user):
 @frappe.whitelist()
 def get_sidebar_items():
 	"""Returns the signed-in user's own sidebar nav list, built from the
-	"Sidebar Item" doctype: each enabled, role-permitted top-level row,
+	"Creche Sidebar Item" doctype: each enabled, role-permitted top-level row,
 	sorted by sequence_id, as either a plain leaf (`is_group: false`) or a
 	group (`is_group: true`) whose `children` are that group's own
 	`group_items` rows, independently filtered by their OWN enabled/
@@ -274,7 +284,7 @@ def get_sidebar_items():
 	user_roles = frappe.get_roles(user)
 
 	rows = frappe.get_all(
-		"Sidebar Item",
+		"Creche Sidebar Item",
 		filters={"enabled": 1},
 		fields=["name", "item_name", "is_group", "sequence_id", "target_doctype", "page_route", "icon"],
 		order_by="sequence_id asc, item_name asc",
@@ -285,7 +295,7 @@ def get_sidebar_items():
 		if not _user_can_see(
 			frappe.get_all(
 				"Has Role",
-				filters={"parent": row.name, "parenttype": "Sidebar Item"},
+				filters={"parent": row.name, "parenttype": "Creche Sidebar Item"},
 				pluck="role",
 			),
 			user_roles,
@@ -297,7 +307,12 @@ def get_sidebar_items():
 			children = []
 			child_rows = frappe.get_all(
 				"Sidebar Item Child",
-				filters={"parent": row.name, "parenttype": "Sidebar Item", "parentfield": "group_items", "enabled": 1},
+				filters={
+					"parent": row.name,
+					"parenttype": "Creche Sidebar Item",
+					"parentfield": "group_items",
+					"enabled": 1,
+				},
 				fields=["name", "item_name", "target_doctype", "page_route", "icon", "sequence_id", "role"],
 				order_by="sequence_id asc, item_name asc",
 			)
@@ -308,17 +323,21 @@ def get_sidebar_items():
 					continue
 				if not _leaf_readable(child.target_doctype, child.page_route, user):
 					continue
-				children.append(_leaf_shape(child.item_name, child.target_doctype, child.icon, child.page_route))
+				children.append(
+					_leaf_shape(child.item_name, child.target_doctype, child.icon, child.page_route)
+				)
 
 			if not children:
 				continue
 
-			result.append({
-				"is_group": True,
-				"label": row.item_name,
-				"icon": row.icon or DEFAULT_ICON,
-				"children": children,
-			})
+			result.append(
+				{
+					"is_group": True,
+					"label": row.item_name,
+					"icon": row.icon or DEFAULT_ICON,
+					"children": children,
+				}
+			)
 		else:
 			if not _leaf_readable(row.target_doctype, row.page_route, user):
 				continue
@@ -359,18 +378,16 @@ def ensure_default_sidebar_items():
 		("Creche Partners", "Creche Partners", "briefcase", 50),
 	]
 	existing_top_level = set(
-		frappe.get_all("Sidebar Item", filters={"is_group": 0}, pluck="target_doctype")
+		frappe.get_all("Creche Sidebar Item", filters={"is_group": 0}, pluck="target_doctype")
 	)
-	existing_nested = set(
-		frappe.get_all("Sidebar Item Child", pluck="target_doctype")
-	)
+	existing_nested = set(frappe.get_all("Sidebar Item Child", pluck="target_doctype"))
 	already_represented = existing_top_level | existing_nested
 	for item_name, target_doctype, icon, sequence_id in defaults:
 		if target_doctype in already_represented:
 			continue
-		if frappe.db.exists("Sidebar Item", item_name):
+		if frappe.db.exists("Creche Sidebar Item", item_name):
 			continue
-		doc = frappe.new_doc("Sidebar Item")
+		doc = frappe.new_doc("Creche Sidebar Item")
 		doc.item_name = item_name
 		doc.is_group = 0
 		doc.link_type = "Doctype"
@@ -379,6 +396,22 @@ def ensure_default_sidebar_items():
 		doc.sequence_id = sequence_id
 		doc.enabled = 1
 		doc.insert(ignore_permissions=True)
+
+
+def hide_other_desktop_icons():
+	"""after_migrate: the /desk home screen should show only this app's own
+	icon (which opens the Vue app). Every other Desktop Icon - Framework and
+	its children, the per-role Finance Head/PFO/SPOCS sidebars - is hidden,
+	not deleted: Frappe re-seeds standard icons on migrate, so a delete
+	would not stick, while `hidden` is what its own seeding code uses too.
+	Desk itself stays reachable by URL (/desk/<doctype>) for System Manager."""
+	own = frappe.db.get_value("Desktop Icon", {"app": "creche_reports", "icon_type": "App"})
+	if not own:
+		return
+	frappe.db.sql("update `tabDesktop Icon` set hidden = 1 where name != %s and hidden = 0", own)
+	frappe.db.set_value("Desktop Icon", own, "hidden", 0)
+	frappe.cache.delete_key("desktop_icons")
+	frappe.cache.delete_key("bootinfo")
 
 
 def sync_desktop_icon_logo():
@@ -441,7 +474,9 @@ def _get_or_build_squared_logo(source_file_url):
 	except ImportError:
 		return source_file_url
 
-	source_file = frappe.db.get_value("File", {"file_url": source_file_url}, ["name", "is_private"], as_dict=True)
+	source_file = frappe.db.get_value(
+		"File", {"file_url": source_file_url}, ["name", "is_private"], as_dict=True
+	)
 	if not source_file:
 		return source_file_url
 
@@ -464,12 +499,14 @@ def _get_or_build_squared_logo(source_file_url):
 		canvas.paste(img, ((size - w) // 2, (size - h) // 2), img)
 		buf = io.BytesIO()
 		canvas.save(buf, format="PNG")
-		new_file = frappe.get_doc({
-			"doctype": "File",
-			"file_name": squared_name,
-			"is_private": source_file.is_private or 0,
-			"content": buf.getvalue(),
-		})
+		new_file = frappe.get_doc(
+			{
+				"doctype": "File",
+				"file_name": squared_name,
+				"is_private": source_file.is_private or 0,
+				"content": buf.getvalue(),
+			}
+		)
 		new_file.save(ignore_permissions=True)
 		return new_file.file_url
 	except Exception:
