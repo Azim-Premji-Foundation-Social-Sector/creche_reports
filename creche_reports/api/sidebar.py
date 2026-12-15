@@ -151,7 +151,7 @@ def ensure_global_search_doctypes():
 
 
 @frappe.whitelist()
-def global_search(query, limit=10):
+def global_search(query: str | None = None, limit: int = 10):
 	"""Backs the sidebar's search box - Frappe's own global search
 	(frappe.utils.global_search.search), the same full-text index behind
 	desk's awesome bar, already permission-scoped to what the signed-in user
