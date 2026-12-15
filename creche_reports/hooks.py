@@ -8,70 +8,37 @@ app_license = "mit"
 # Apps
 # ------------------
 doc_events = {
-    "Creche Budget": {
-        "after_insert":
-            "creche_reports.events.send_import_email"
-    },
-    # "Creche utilisation": {
-    #     "after_insert":
-    #         "creche_reports.events.send_utilisation_import_email"
-    # }
-    "DocType": {
-        "after_insert": "creche_reports.ai.policy.on_doctype_created"
-    },
+	"Creche Budget": {"after_insert": "creche_reports.events.send_import_email"},
+	# "Creche utilisation": {
+	#     "after_insert":
+	#         "creche_reports.events.send_utilisation_import_email"
+	# }
 }
 scheduler_events = {
-    "daily": [
-        "creche_reports.api.scheduler.send_utilisation_reminders",
-        "creche_reports.api.scheduler.send_month_end_utilisation_reminders"
-    ]
+	"daily": [
+		"creche_reports.api.scheduler.send_utilisation_reminders",
+		"creche_reports.api.scheduler.send_month_end_utilisation_reminders",
+	]
 }
 
-# AI Data Policy: seed_policies() creates the handful of doctypes this app
-# ships pre-enabled for the assistant (policy.py's own SEED) - without this
-# wired in, a site only gets those via a manual one-off script run (which is
-# how local dev first got them; a fresh or separately-deployed site, like
-# production, never did, leaving every policy disabled and the assistant
-# blind to all data until someone noticed and ran it by hand - see git
-# history/session notes for this exact bug). ensure_policies() then gives
-# every OTHER doctype in this app's own modules a (disabled by default)
-# policy, so a new doctype never starts visible to the assistant by accident
-# - see creche_reports/ai/policy.py. Order matters: seed_policies() first, so
-# its 8 real doctypes land enabled before ensure_policies() would otherwise
-# also give unseeded ones its own disabled default (never touches an
-# existing policy either way, but the explicit order keeps the intent clear).
-#
 # Global Search: rebuilds Global Search Settings' allow-list from every
 # installed app's global_search_doctypes hook (see this file's own, below) -
 # without this, declaring the hook alone wouldn't actually enable search for
 # these doctypes on a fresh install until an admin manually clicked "Reset"
 # on the Global Search Settings desk page - see api/sidebar.py's own comment.
-#
-# seed_guide: the assistant's own behaviour guide (AI Guide Section/
-# Instruction - see ai/assistant.py's _load_guide and ai/seed_guide.py's own
-# docstring) previously existed only by hand-typing it into one site's
-# database, the same gap seed_policies already exists to close for AI Data
-# Policy records just above - a separately-deployed site never got either
-# without someone noticing and running it manually.
-#
-# widen_narrow_policies: one-time fix for every policy seeded before
-# max_rows became admin-configurable (App Setting.ai_max_rows_per_request) -
-# those were all created with a flat max_rows=20, which is what actually
-# caused the assistant to wrongly tell users it could only show "smaller
-# groups" of results even though nothing about their role/permissions
-# limited them that far. Safe to run on every migrate indefinitely: it only
-# ever touches a policy still sitting at that exact old default.
 after_migrate = [
-	"creche_reports.ai.policy.seed_policies",
-	"creche_reports.ai.policy.ensure_policies",
-	"creche_reports.ai.policy.widen_narrow_policies",
-	"creche_reports.ai.seed_guide.seed_guide",
 	"creche_reports.api.sidebar.ensure_global_search_doctypes",
 	"creche_reports.api.sidebar.ensure_default_sidebar_items",
 	"creche_reports.api.sidebar.sync_desktop_icon_logo",
+	"creche_reports.api.sidebar.hide_other_desktop_icons",
 	"creche_reports.api.keyboard_shortcuts.ensure_default_keyboard_shortcuts",
 	"creche_reports.api.data_import_setup.ensure_data_import_permissions",
+	"creche_reports.api.partner_access.ensure_partner_access",
 ]
+# Frappe Flow (frappe.flow, v16.60+): agents this app ships. See flow_agents.py -
+# "Creche Reader" is read-only, and is what the Vue app's assistant panel uses.
+flow_agents = ["creche_reports.flow_agents.get_agents"]
+
 # required_apps = []
 
 # Each item in the list will be shown as an app in the apps page
@@ -133,6 +100,10 @@ app_include_js = "/assets/creche_reports/js/response_crypto.js?v=4"
 website_route_rules = [
 	{"from_route": "/creche-reports/<path:app_path>", "to_route": "creche-reports"},
 ]
+
+# Adds csrf_token / site_name / socketio_port to the page's boot data (a page
+# module's own get_context cannot - Frappe overwrites context.boot after it).
+update_website_context = ["creche_reports.website_context.update_website_context"]
 
 # Global Search
 # -------------
@@ -230,6 +201,11 @@ home_page = "creche-reports"
 # has_permission = {
 # 	"Event": "frappe.desk.doctype.event.event.has_permission",
 # }
+has_permission = {
+	"Creche Budget": "creche_reports.api.partner_access.has_permission",
+	"Creche Disbursement": "creche_reports.api.partner_access.has_permission",
+	"Creche utilisation": "creche_reports.api.partner_access.has_permission",
+}
 
 # Document Events
 # ---------------
@@ -355,4 +331,3 @@ require_type_annotated_api_methods = True
 # ------------
 # List of apps whose translatable strings should be excluded from this app's translations.
 # ignore_translatable_strings_from = []
-

@@ -398,6 +398,22 @@ def ensure_default_sidebar_items():
 		doc.insert(ignore_permissions=True)
 
 
+def hide_other_desktop_icons():
+	"""after_migrate: the /desk home screen should show only this app's own
+	icon (which opens the Vue app). Every other Desktop Icon - Framework and
+	its children, the per-role Finance Head/PFO/SPOCS sidebars - is hidden,
+	not deleted: Frappe re-seeds standard icons on migrate, so a delete
+	would not stick, while `hidden` is what its own seeding code uses too.
+	Desk itself stays reachable by URL (/desk/<doctype>) for System Manager."""
+	own = frappe.db.get_value("Desktop Icon", {"app": "creche_reports", "icon_type": "App"})
+	if not own:
+		return
+	frappe.db.sql("update `tabDesktop Icon` set hidden = 1 where name != %s and hidden = 0", own)
+	frappe.db.set_value("Desktop Icon", own, "hidden", 0)
+	frappe.cache.delete_key("desktop_icons")
+	frappe.cache.delete_key("bootinfo")
+
+
 def sync_desktop_icon_logo():
 	"""Called from hooks.py's after_migrate. hooks.py's own
 	add_to_apps_screen entry (what Frappe's create_desktop_icons_from_

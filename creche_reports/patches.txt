@@ -5,3 +5,4 @@ creche_reports.patches.rename_sidebar_item_to_creche_sidebar_item
 
 [post_model_sync]
 # Patches added in this section will be executed after doctypes are migrated
+creche_reports.patches.remove_ai_assistant

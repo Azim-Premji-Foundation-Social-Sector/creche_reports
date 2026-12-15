@@ -8,8 +8,6 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
-    AiAssistant: typeof import('./src/components/AiAssistant.vue')['default']
-    AiBlocks: typeof import('./src/components/AiBlocks.vue')['default']
     AppSidebar: typeof import('./src/components/AppSidebar.vue')['default']
     CardDrillModal: typeof import('./src/components/dashboard/CardDrillModal.vue')['default']
     ChildTable: typeof import('./src/components/ChildTable.vue')['default']
@@ -38,7 +36,6 @@ declare module 'vue' {
     Skeleton: typeof import('./src/components/Skeleton.vue')['default']
     SortControl: typeof import('./src/components/SortControl.vue')['default']
     SortEditor: typeof import('./src/components/SortEditor.vue')['default']
-    SparklesIcon: typeof import('./src/components/SparklesIcon.vue')['default']
     SplitBarCard: typeof import('./src/components/dashboard/SplitBarCard.vue')['default']
     SummaryCard: typeof import('./src/components/dashboard/SummaryCard.vue')['default']
     TableMultiSelectField: typeof import('./src/components/TableMultiSelectField.vue')['default']

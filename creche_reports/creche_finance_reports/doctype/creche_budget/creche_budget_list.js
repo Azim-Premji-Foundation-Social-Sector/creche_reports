@@ -1,9 +1,13 @@
 frappe.listview_settings["Creche Budget"] = {
 	onload: function (listview) {
+		creche_default_active_filter(listview, "budget_status");
 		listview.page.add_action_item(__("Export Excel"), function () {
 			const names = listview.get_checked_items().map((d) => d.name);
 			if (!names.length) {
-				frappe.show_alert({ message: __("Select at least one record"), indicator: "orange" }, 3);
+				frappe.show_alert(
+					{ message: __("Select at least one record"), indicator: "orange" },
+					3
+				);
 				return;
 			}
 			creche_budget_export_excel(names);
@@ -31,7 +35,10 @@ function creche_budget_export_excel(names) {
 		.then(function (res) {
 			if (!res.ok) {
 				return res.json().then(function (err) {
-					var msg = err && err.exception ? err.exception : "Server error while generating Excel.";
+					var msg =
+						err && err.exception
+							? err.exception
+							: "Server error while generating Excel.";
 					frappe.show_alert({ message: msg, indicator: "red" }, 5);
 				});
 			}
@@ -49,11 +56,36 @@ function creche_budget_export_excel(names) {
 					URL.revokeObjectURL(url);
 					a.remove();
 				}, 1000);
-				frappe.show_alert({ message: __("Excel downloaded successfully."), indicator: "green" }, 3);
+				frappe.show_alert(
+					{ message: __("Excel downloaded successfully."), indicator: "green" },
+					3
+				);
 			});
 		})
 		.catch(function (err) {
 			console.error(err);
-			frappe.show_alert({ message: __("Failed to generate Excel. Check console for details."), indicator: "red" }, 5);
+			frappe.show_alert(
+				{
+					message: __("Failed to generate Excel. Check console for details."),
+					indicator: "red",
+				},
+				5
+			);
 		});
+}
+
+// Partner users (Creche Partner role, not Finance Head/System Manager) open
+// this list on Active budgets only; they can still change the filter to see
+// Closed ones (read-only for them - see api/partner_access.py).
+function creche_default_active_filter(listview, fieldname) {
+	const is_partner =
+		frappe.user.has_role("Creche Partner") &&
+		!frappe.user.has_role("System Manager") &&
+		!frappe.user.has_role("Creche Finance Head");
+	if (!is_partner || Object.keys(frappe.route_options || {}).length) return;
+	setTimeout(function () {
+		if (!listview.filter_area.filter_list.get_filters().length) {
+			listview.filter_area.add([[listview.doctype, fieldname, "=", "Active"]]);
+		}
+	}, 0);
 }
