@@ -7,10 +7,11 @@
 	<AppLayout>
 		<div class="space-y-4 pb-10">
 			<!-- Every filter is one field of one size, in reading order - Start, End,
-			the six facets - then Clear and the display controls. Phone: the fields
-			scroll in one edge-bled row, controls below. Tablet: an auto-fill grid
-			(as many equal columns as fit). lg: five to a row (5 + 3 fields); xl: six
-			(6 + 2). The controls always take the last two cells of the last row. -->
+			then the seven facets (LEVELS order) - then Clear and the display
+			controls. Phone: the fields scroll in one edge-bled row, controls below.
+			Tablet: an auto-fill grid (as many equal columns as fit). lg: five to a
+			row (5 + 4 fields, controls on a third row); xl: six (6 + 3). The
+			controls always take the last two cells of the last row. -->
 			<div
 				class="flex flex-col gap-3 sm:grid sm:grid-cols-[repeat(auto-fill,minmax(168px,1fr))] sm:gap-2 lg:grid-cols-5 xl:grid-cols-6"
 			>
@@ -37,9 +38,11 @@
 								@click="togglePopover"
 							>
 								<span class="shrink-0 text-ink-gray-5">{{ f.label }}</span>
-								<span class="min-w-0 flex-1 truncate text-right text-ink-gray-8">{{
-									displayLabel || "—"
-								}}</span>
+								<span
+									class="min-w-0 flex-1 truncate text-right"
+									:class="displayLabel ? 'text-ink-gray-8' : 'text-ink-gray-5'"
+									>{{ displayLabel || (f.key === "start" ? "All" : "—") }}</span
+								>
 								<span
 									class="lucide-calendar size-4 shrink-0 text-ink-gray-5"
 									aria-hidden="true"
@@ -270,8 +273,9 @@ import { routeSlugForDoctype } from "@/data/doctypeRoutes";
 
 const router = useRouter();
 
-// The date range, as in the old dashboard. Empty = the server's default (this
-// financial year so far); the server echoes back the range it used.
+// The date range, as in the old dashboard. Start is NOT set by default (user's
+// request): empty = from the earliest budget the user can see, and it stays
+// blank on screen. End defaults to the end of this month (echoed back).
 const DATE_FIELDS = [
 	{ key: "start", label: "Start" },
 	{ key: "end", label: "End" },
@@ -289,7 +293,8 @@ const home = useCall({
 const data = computed(() => home.data || null);
 
 function setDate(key, v) {
-	if (!v || v === range[key]) return;
+	// Start can be cleared (back to "All"); End always has a date.
+	if ((!v && key !== "start") || v === range[key]) return;
 	range[key] = v;
 	// Keep the range the right way round.
 	if (range.start && range.end && range.start > range.end) {
@@ -322,7 +327,6 @@ const period = reactive({ from: 0, thru: 0 });
 
 watch(data, (d, old) => {
 	if (!d) return;
-	range.start = d.start_date;
 	range.end = d.end_date;
 	period.from = 0;
 	period.thru = Math.max(0, d.months.length - 1);

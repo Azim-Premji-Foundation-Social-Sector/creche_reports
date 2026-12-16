@@ -66,23 +66,45 @@
 			</template>
 			<template #body-main>
 				<div class="w-72 p-2">
-					<div class="flex items-center justify-between px-1 pb-2">
+					<div class="px-1 pb-2">
 						<span class="type-card-title">{{ label }}</span>
-						<Button
-							variant="ghost"
-							size="sm"
-							:disabled="!selected.size"
-							@click="$emit('update:selected', new Set())"
-						>
-							Clear
-						</Button>
 					</div>
 					<TextInput
 						v-model="q"
 						size="sm"
 						:placeholder="`Search ${label.toLowerCase()}…`"
 					/>
-					<div class="mt-2 max-h-72 overflow-y-auto">
+					<!-- Select all and Clear share one row (user's request). Select all
+					acts on what the search shows (all options when there is no search)
+					and is ticked when every shown option is chosen. -->
+					<div class="mt-2 flex items-center gap-2 border-b border-outline-gray-1 pb-1">
+						<label
+							v-if="filtered.length > 1"
+							class="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-base hover:bg-surface-gray-2"
+						>
+							<Checkbox :model-value="allShown" @update:model-value="toggleAll" />
+							<span class="min-w-0 flex-1 truncate">{{
+								q.trim() ? "Select all matching" : "Select all"
+							}}</span>
+						</label>
+						<span v-else class="flex-1" />
+						<!-- A plain button, not frappe-ui's Button, so Clear has the
+						same text size and weight as Select all and the options. -->
+						<button
+							type="button"
+							class="shrink-0 rounded px-2 py-1.5 text-base outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3"
+							:class="
+								selected.size
+									? 'text-ink-gray-8 hover:bg-surface-gray-2'
+									: 'cursor-default text-ink-gray-4'
+							"
+							:disabled="!selected.size"
+							@click="$emit('update:selected', new Set())"
+						>
+							Clear
+						</button>
+					</div>
+					<div class="mt-1 max-h-72 overflow-y-auto">
 						<label
 							v-for="o in filtered"
 							:key="String(o.v)"
@@ -107,7 +129,7 @@
 
 <script setup>
 import { computed, ref } from "vue";
-import { Button, Checkbox, Popover, TextInput } from "frappe-ui";
+import { Checkbox, Popover, TextInput } from "frappe-ui";
 
 const props = defineProps({
 	label: { type: String, required: true },
@@ -124,6 +146,19 @@ const filtered = computed(() => {
 	const s = q.value.trim().toLowerCase();
 	return s ? props.options.filter((o) => String(o.v).toLowerCase().includes(s)) : props.options;
 });
+
+const allShown = computed(
+	() => filtered.value.length > 0 && filtered.value.every((o) => props.selected.has(o.v))
+);
+function toggleAll() {
+	const next = new Set(props.selected);
+	const all = allShown.value;
+	for (const o of filtered.value) {
+		if (all) next.delete(o.v);
+		else next.add(o.v);
+	}
+	emit("update:selected", next);
+}
 
 function toggle(v) {
 	const next = new Set(props.selected);
