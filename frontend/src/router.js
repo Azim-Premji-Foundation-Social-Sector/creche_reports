@@ -24,7 +24,8 @@ const routes = [
 	{
 		path: "/dashboard",
 		name: "Dashboard",
-		component: () => import("@/pages/Dashboard.vue"),
+		// The Explore-style Home (modelled on Budget MIS's Home page).
+		component: () => import("@/pages/Home.vue"),
 	},
 	{
 		path: "/budget-utilisation-report",
