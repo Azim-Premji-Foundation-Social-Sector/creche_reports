@@ -5,32 +5,43 @@
 	<!-- Phone: each row is a card - name and report status on top, utilised as
 	the headline with its share and a bar, the other figures in a two-column
 	grid - and the Total closes the list as a grey summary card. -->
-	<ul class="space-y-2 sm:hidden">
+	<!-- `cards` keeps the card list at every width (used where the table would
+	be squeezed, e.g. beside the map in HomeGeoDialog), two to a row from sm. -->
+	<!-- In `cards` mode every card is the same size (auto-rows-fr + h-full) and
+	the text is a step larger: on desktop the phone sizes read too small. -->
+	<ul :class="cards ? 'grid auto-rows-fr gap-2 sm:grid-cols-2' : 'space-y-2 sm:hidden'">
 		<li
+			:class="cards ? 'h-full' : ''"
 			v-for="r in [...shownRows, ...(total ? [{ ...total, isTotal: true }] : [])]"
 			:key="r.isTotal ? '__total' : String(r.v)"
 		>
 			<component
 				:is="clickable && !r.isTotal ? 'button' : 'div'"
 				:type="clickable && !r.isTotal ? 'button' : undefined"
-				class="block w-full rounded-lg border p-3 text-left"
-				:class="
+				class="block w-full rounded-lg border text-left"
+				:class="[
+					cards ? 'h-full px-3 py-2.5' : 'p-3',
 					r.isTotal
 						? 'border-outline-gray-2 bg-surface-gray-1'
 						: clickable
 						? 'border-outline-gray-2 bg-surface-white transition-colors active:bg-surface-gray-1'
-						: 'border-outline-gray-2 bg-surface-white'
-				"
+						: 'border-outline-gray-2 bg-surface-white',
+				]"
 				@click="clickable && !r.isTotal && $emit('open', r)"
 			>
 				<div class="flex items-start gap-2">
 					<div class="min-w-0 flex-1">
-						<div class="truncate font-medium text-ink-gray-9" :title="String(r.label)">
+						<div
+							class="truncate font-medium text-ink-gray-9"
+							:class="cards ? 'text-[1.0625rem]' : ''"
+							:title="String(r.label)"
+						>
 							{{ r.isTotal ? "Total" : r.label }}
 						</div>
 						<div
 							v-if="r.sub && !r.isTotal"
-							class="mt-0.5 truncate text-sm text-ink-gray-5"
+							class="mt-0.5 truncate text-ink-gray-5"
+							:class="cards ? 'text-base' : 'text-sm'"
 						>
 							{{ r.sub }}
 						</div>
@@ -48,7 +59,7 @@
 					/>
 				</div>
 
-				<div class="mt-3 flex items-end justify-between gap-3">
+				<div class="flex items-end justify-between gap-3" :class="cards ? 'mt-2' : 'mt-3'">
 					<div class="min-w-0">
 						<div class="type-card-title !text-ink-gray-5">Utilised</div>
 						<div class="flex items-baseline gap-2">
@@ -64,7 +75,11 @@
 						<span class="font-semibold tabular-nums" :class="heroTone(r)">{{
 							pctLabel(...hero.get(r))
 						}}</span>
-						<span class="ml-1 text-sm text-ink-gray-5">{{ hero.of }}</span>
+						<span
+							class="ml-1 text-ink-gray-5"
+							:class="cards ? 'text-base' : 'text-sm'"
+							>{{ hero.of }}</span
+						>
 					</div>
 					<div v-else-if="hasCum" class="pb-0.5 text-right text-base">
 						<span class="font-semibold tabular-nums text-ink-gray-8">{{
@@ -73,7 +88,11 @@
 						<span class="ml-1 text-sm text-ink-gray-5">so far this year</span>
 					</div>
 				</div>
-				<div v-if="hero" class="mt-2 h-1.5 rounded-full bg-surface-gray-2">
+				<div
+					v-if="hero"
+					class="h-1.5 rounded-full bg-surface-gray-2"
+					:class="cards ? 'mt-1.5' : 'mt-2'"
+				>
 					<div
 						class="h-1.5 rounded-full"
 						:class="heroOver(r) ? 'bg-red-400' : 'bg-blue-400'"
@@ -83,14 +102,24 @@
 
 				<dl
 					v-if="cardCols.length"
-					class="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5 border-t border-outline-gray-1 pt-3"
+					class="grid grid-cols-2 gap-x-4 border-t border-outline-gray-1"
+					:class="cards ? 'mt-2 gap-y-1.5 pt-2' : 'mt-3 gap-y-2.5 pt-3'"
 				>
 					<div v-for="c in cardCols" :key="c.key" class="min-w-0">
-						<dt class="truncate text-sm text-ink-gray-5">{{ c.label }}</dt>
-						<dd class="mt-0.5 truncate text-base tabular-nums text-ink-gray-8">
+						<dt
+							class="truncate text-ink-gray-5"
+							:class="cards ? 'text-base' : 'text-sm'"
+						>
+							{{ c.label }}
+						</dt>
+						<dd
+							class="mt-0.5 truncate tabular-nums text-ink-gray-8"
+							:class="cards ? 'text-[1.0625rem]' : 'text-base'"
+						>
 							<CellValue :col="c" :row="r" :max="0" total /><span
 								v-if="c.key === 'bank' && r.gap != null && Math.abs(r.gap) >= 1"
-								class="ml-1 text-sm text-ink-red-4"
+								class="ml-1 text-ink-red-4"
+								:class="cards ? 'text-base' : 'text-sm'"
 								>{{ r.gap > 0 ? "+" : "−" }}{{ money(Math.abs(r.gap)) }} gap</span
 							>
 						</dd>
@@ -100,7 +129,10 @@
 		</li>
 	</ul>
 
-	<div class="overflow-x-auto rounded-lg border border-outline-gray-2 max-sm:hidden">
+	<div
+		v-if="!cards"
+		class="overflow-x-auto rounded-lg border border-outline-gray-2 max-sm:hidden"
+	>
 		<table class="w-full min-w-[720px] text-base">
 			<thead class="bg-surface-gray-1">
 				<tr>
@@ -189,6 +221,8 @@ const props = defineProps({
 	share: { type: Boolean, default: false },
 	// A partner's own view says "Received" for what the finance team disbursed.
 	partner: { type: Boolean, default: false },
+	// Cards instead of the table at every width.
+	cards: { type: Boolean, default: false },
 });
 defineEmits(["open"]);
 
