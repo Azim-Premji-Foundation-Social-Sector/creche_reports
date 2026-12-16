@@ -11,7 +11,8 @@ import { formatInr } from "@/composables/useDashboardFormat";
 export const FACETS = {
 	month: { label: "Month", plural: "Months" },
 	partner: { label: "Partner", plural: "Partners" },
-	budget: { label: "Budget", plural: "Budgets" },
+	budget: { label: "Budget reference", plural: "Budget references" },
+	grant: { label: "Grant ID", plural: "Grant IDs" },
 	state: { label: "State", plural: "States" },
 	district: { label: "District", plural: "Districts" },
 	block: { label: "Block", plural: "Blocks" },
@@ -19,12 +20,13 @@ export const FACETS = {
 	status: { label: "Budget status", plural: "Budget status" },
 };
 
-// Cards across the top, in order (Months is the separate period card).
+// Cards across the top, in order (after the Start/End date fields).
 // Expense heads stay a breakdown (record popups, line items) but not a card.
-export const LEVELS = ["partner", "budget", "state", "district", "block", "status"];
+export const LEVELS = ["status", "partner", "budget", "grant", "state", "district", "block"];
 // Every facet a record can be broken down by, in "next level" order.
 export const BREAKDOWNS = [
 	"budget",
+	"grant",
 	"block",
 	"month",
 	"head",
@@ -66,6 +68,7 @@ export function buildRecords(data) {
 			ut,
 			partner: bud.partner,
 			budget: bud.ref,
+			grant: bud.grant || "",
 			state: bud.state,
 			district: bud.district,
 			block: bud.block,
@@ -84,6 +87,7 @@ function budgetFacet(bud, k) {
 	return {
 		partner: bud.partner,
 		budget: bud.ref,
+		grant: bud.grant || "",
 		state: bud.state,
 		district: bud.district,
 		block: bud.block,
@@ -107,7 +111,7 @@ export function inPeriod(m, period) {
 
 // Whether a budget passes the budget-level selections (partner ... block).
 export function budgetMatches(bud, sel, extra) {
-	for (const k of ["partner", "budget", "state", "district", "block", "status"]) {
+	for (const k of ["partner", "budget", "grant", "state", "district", "block", "status"]) {
 		const s = sel[k];
 		if (s?.size && !s.has(budgetFacet(bud, k))) return false;
 	}

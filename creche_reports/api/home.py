@@ -1,7 +1,7 @@
 """Data for the Home page (the Explore view, modelled on Budget MIS's Home).
 
-One call returns everything the page needs for a date range (default: the
-current financial year) as compact rows, and the browser aggregates them for whatever the user lists, filters
+One call returns everything the page needs for a date range (default: from
+the earliest budget the user can see to the end of this month) as compact rows, and the browser aggregates them for whatever the user lists, filters
 or drills into - no round trip per click, same as Budget MIS's Explore tab.
 
 Scoping is the same as the old dashboard (creche_dashboard.py): every Creche
@@ -70,17 +70,38 @@ MAX_MONTHS = 120
 SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 
+def _earliest_start(end: date) -> date:
+	"""Default start when none is chosen: the first month of the earliest budget
+	the user can see that starts by `end`, at most MAX_MONTHS back (the current
+	financial year's 1 April if there is none)."""
+	floor = date(end.year - MAX_MONTHS // 12, end.month, 1) + timedelta(days=32)
+	floor = floor.replace(day=1)
+	filters = perm.apply_budget_id_scope({"start_date": ["<=", end]}, column="name")
+	first = None
+	if filters.get("name") != ["in", ["__none__"]]:
+		first = frappe.get_all(
+			"Creche Budget",
+			filters=filters,
+			pluck="start_date",
+			order_by="start_date asc",
+			limit=1,
+			ignore_permissions=True,
+		)
+	if not first or not first[0]:
+		return min(_month_bounds(_current_fy(getdate(nowdate())), 0)[0], end)
+	return max(getdate(first[0]).replace(day=1), floor)
+
+
 def _range(start_date, end_date) -> tuple[date, date]:
-	"""The requested range. Defaults to the current financial year so far:
-	1 April through the end of this month."""
+	"""The requested range. End defaults to the end of this month; with no
+	start, the range starts at the earliest budget the user can see."""
 	today = getdate(nowdate())
-	fy = _current_fy(today)
-	start = getdate(start_date) if start_date else _month_bounds(fy, 0)[0]
 	end = (
 		getdate(end_date)
 		if end_date
 		else date(today.year, today.month, calendar.monthrange(today.year, today.month)[1])
 	)
+	start = getdate(start_date) if start_date else _earliest_start(end)
 	if end < start:
 		start, end = end, start
 	if _count_months(start, end) > MAX_MONTHS:
