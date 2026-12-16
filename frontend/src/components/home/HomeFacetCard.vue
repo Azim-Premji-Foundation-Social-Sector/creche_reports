@@ -1,7 +1,8 @@
 <template>
 	<!-- A perspective card (Budget MIS Home): the name lists this facet in the
 	table below; the right half filters by it. A facet with a single value
-	has nothing to list, so its name is dimmed and does nothing. -->
+	has nothing to list, so its name is dimmed and does nothing. With
+	`listable` off (no table to list into) the name opens the filter too. -->
 	<div
 		class="flex h-9 min-w-0 overflow-hidden rounded border text-base transition-[background-color,border-color,box-shadow] duration-150 sm:h-7"
 		:class="
@@ -16,19 +17,21 @@
 			:class="
 				active
 					? 'font-medium text-ink-gray-9'
-					: count > 1
+					: !listable || count > 1
 					? 'text-ink-gray-7 hover:text-ink-gray-9'
 					: 'cursor-default text-ink-gray-4'
 			"
 			:title="
-				active
+				!listable
+					? `Filter by ${label.toLowerCase()}`
+					: active
 					? 'Listed below'
 					: count > 1
 					? `Show ${label.toLowerCase()}`
 					: 'Only one: nothing to list'
 			"
-			:aria-pressed="active"
-			@click="!active && count > 1 && $emit('list')"
+			:aria-pressed="listable ? active : undefined"
+			@click="!listable ? (open = true) : !active && count > 1 && $emit('list')"
 		>
 			<span class="truncate">{{ label }}</span>
 		</button>
@@ -137,6 +140,7 @@ const props = defineProps({
 	selected: { type: Set, required: true },
 	active: { type: Boolean, default: false },
 	count: { type: Number, default: 0 },
+	listable: { type: Boolean, default: true },
 });
 const emit = defineEmits(["list", "update:selected"]);
 

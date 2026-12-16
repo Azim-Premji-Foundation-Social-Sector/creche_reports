@@ -179,6 +179,7 @@ def get_home_data(start_date: str | None = None, end_date: str | None = None) ->
 			"block",
 			"no_of_creches",
 			"budget_status",
+			"financial_year",
 			"start_date",
 			"end_date",
 			"total_budget",
@@ -310,6 +311,11 @@ def get_home_data(start_date: str | None = None, end_date: str | None = None) ->
 			"block": b.block or "",
 			"creches": int(b.no_of_creches or 0),
 			"status": b.budget_status or "",
+			# For the Operational overview popup (budget list, its export).
+			"fy": b.financial_year or "",
+			"start": str(b.start_date or ""),
+			"end": str(b.end_date or ""),
+			"total": flt(b.total_budget),
 		}
 		for b in budgets
 	]

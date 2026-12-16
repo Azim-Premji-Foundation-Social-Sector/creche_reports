@@ -231,6 +231,17 @@ export function groupRows(recs, k, ctx) {
 	return rows;
 }
 
+// Per-state summary for the India map (shading + hover card): groupRows'
+// figures by state plus how many partners work there.
+export function stateDetails(recs, ctx) {
+	const partners = {};
+	for (const r of recs) if (r.state) (partners[r.state] ||= new Set()).add(r.partner);
+	const out = {};
+	for (const r of groupRows(recs, "state", ctx))
+		if (r.v) out[r.v] = { ...r, partners: partners[r.v]?.size || 0 };
+	return out;
+}
+
 function subLabel(rs, k, ctx) {
 	const buds = [...new Set(rs.map((r) => r.b))].map((b) => ctx.data.budgets[b]);
 	const one = (f) => {

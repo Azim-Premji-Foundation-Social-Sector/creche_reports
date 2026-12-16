@@ -15,15 +15,16 @@
 			v-for="(t, i) in tiles"
 			:key="t.label"
 			:type="canOpen(t) ? 'button' : undefined"
-			class="group flex min-w-0 flex-col gap-1 bg-surface-white px-4 py-3 text-left"
+			class="group flex min-w-0 flex-col bg-surface-white text-left"
 			:style="
 				i === tiles.length - 1 && lastSpan > 1 ? { gridColumn: `span ${lastSpan}` } : null
 			"
-			:class="
+			:class="[
+				compact ? 'gap-0.5 px-3 py-2' : 'gap-1 px-4 py-3',
 				canOpen(t)
 					? 'cursor-pointer outline-none hover:bg-surface-gray-1 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-400'
-					: ''
-			"
+					: '',
+			]"
 			:title="canOpen(t) ? `See what makes up ${t.label.toLowerCase()}` : undefined"
 			@click="canOpen(t) && $emit('open', t.key)"
 		>
@@ -36,9 +37,14 @@
 				/>
 			</div>
 			<div class="flex items-baseline gap-1.5 whitespace-nowrap">
-				<span class="type-metric" :class="t.tone === 'red' ? '!text-ink-red-4' : ''">{{
-					t.value
-				}}</span>
+				<span
+					class="type-metric"
+					:class="[
+						t.tone === 'red' ? '!text-ink-red-4' : '',
+						compact ? '!text-[1rem]' : '',
+					]"
+					>{{ t.value }}</span
+				>
 				<span
 					v-if="t.pct"
 					class="text-base font-semibold"
@@ -61,6 +67,8 @@ const props = defineProps({
 	tiles: { type: Array, required: true },
 	// Tile keys that open a drill-down when clicked.
 	clickable: { type: Array, default: () => [] },
+	// Tighter padding and a smaller number (the Operational overview strip).
+	compact: { type: Boolean, default: false },
 });
 defineEmits(["open"]);
 

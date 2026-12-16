@@ -1,8 +1,7 @@
 <template>
 	<!-- Home: the Explore view, modelled on Budget MIS's Home. Cards across the
-	top choose what the table lists (their name) and filter it (their right
-	half); the figure strip sums the current selection; rows open a record
-	with its own breakdown. The same page serves partners and the finance
+	top filter the page; the figure strip sums the current selection; below,
+	the India map (click a state = its drill-down) beside month by month. The same page serves partners and the finance
 	team: the API returns only the budgets the user may see. -->
 	<AppLayout>
 		<div class="space-y-4 pb-10">
@@ -58,9 +57,8 @@
 							:label="FACETS[k].plural"
 							:options="optionsFor(k)"
 							:selected="sel[k]"
-							:active="level === k"
 							:count="counts[k]"
-							@list="setLevel(k)"
+							:listable="false"
 							@update:selected="(s) => (sel[k] = s)"
 						/>
 					</template>
@@ -153,67 +151,82 @@
 				</div>
 
 				<template v-else>
-					<HomeFigures
-						:tiles="tiles"
-						:clickable="METRICS"
-						@open="(k) => ((metric = k), (metricOpen = true))"
-					/>
+					<section class="space-y-2">
+						<h2 class="type-section-title">Operational overview</h2>
+						<HomeOverview
+							:counts="counts"
+							:budgets="sum.budgets"
+							:creches="sum.creches"
+							@open="openOverview"
+						/>
+					</section>
 
 					<section class="space-y-2">
-						<div class="flex flex-wrap items-center gap-3 pt-2">
-							<h2 class="type-section-title">{{ FACETS[level].plural }}</h2>
-							<Badge
-								v-if="attention"
-								theme="red"
-								variant="subtle"
-								:label="`${attention} need attention`"
-							/>
-							<div
-								v-if="level !== 'month'"
-								class="-mx-4 w-[calc(100%+2rem)] overflow-x-auto px-4 sm:mx-0 sm:ml-auto sm:w-auto sm:max-w-full sm:px-0"
-							>
-								<TabButtons v-model="sort" :buttons="sortButtons" />
+						<h2 class="type-section-title">Financial overview</h2>
+						<HomeFigures
+							:tiles="tiles"
+							:clickable="METRICS"
+							@open="(k) => ((metric = k), (metricOpen = true))"
+						/>
+					</section>
+
+					<!-- One row (user's request, replacing the partner table): the India
+					map shaded by state, and month by month - a chart (cash position by
+					default, or each month's figures) with the table one switch away
+					(the table is the chart's accessible view). Stacked below lg. -->
+					<div class="grid gap-4 pt-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+						<section class="flex min-w-0 flex-col gap-2">
+							<div class="flex min-h-7 flex-wrap items-center gap-3">
+								<h2 class="type-section-title">States</h2>
+								<TabButtons v-model="shade" class="ml-auto" :buttons="shades" />
 							</div>
-						</div>
-						<HomeTable
-							:level="level"
-							:rows="rows"
-							:partner="data.is_partner"
-							:total="total"
-							@open="(r) => openRecord(level, r)"
-						/>
-					</section>
-
-					<!-- The chosen dates as a chart - cash position (default) or each
-					month's figures - with the table one switch away (the table is the
-					chart's accessible view). When months are already listed above,
-					the switch offers only the two charts. -->
-					<section class="space-y-2">
-						<div class="flex flex-wrap items-center gap-3 pt-2">
-							<h2 class="type-section-title">Month by month · {{ rangeText }}</h2>
-							<TabButtons
-								v-model="monthView"
-								class="ml-auto"
-								:buttons="monthViews"
-							/>
-						</div>
-						<HomeMonthChart
-							v-if="level === 'month' || monthView !== 'table'"
-							:rows="monthRows"
-							:data="data"
-							:partner="data.is_partner"
-							:mode="monthView === 'monthly' ? 'monthly' : 'cash'"
-							@open="(r) => openRecord('month', r)"
-						/>
-						<HomeTable
-							v-else
-							level="month"
-							:rows="monthRows"
-							:partner="data.is_partner"
-							:total="monthTotal"
-							@open="(r) => openRecord('month', r)"
-						/>
-					</section>
+							<div
+								class="h-[380px] rounded-lg border border-outline-gray-2 p-3 lg:h-auto lg:min-h-[380px] lg:flex-1"
+							>
+								<HomeIndiaMap
+									:values="mapValues"
+									:label="shadeLabel"
+									:format="money"
+									:details="mapDetails"
+									:metric="shade"
+									:disb-label="data.is_partner ? 'Received' : 'Disbursed'"
+									@select="openState"
+								/>
+							</div>
+						</section>
+						<section class="flex min-w-0 flex-col gap-2">
+							<div class="flex min-h-7 flex-wrap items-center gap-3">
+								<h2 class="type-section-title">
+									Month by month · {{ rangeText }}
+								</h2>
+								<TabButtons
+									v-model="monthView"
+									class="ml-auto"
+									:buttons="MONTH_VIEWS"
+								/>
+							</div>
+							<div
+								class="min-w-0 flex-1 rounded-lg border border-outline-gray-2 p-3"
+							>
+								<HomeMonthChart
+									v-if="monthView !== 'table'"
+									:rows="monthRows"
+									:data="data"
+									:partner="data.is_partner"
+									:mode="monthView === 'monthly' ? 'monthly' : 'cash'"
+									@open="(r) => openRecord('month', r)"
+								/>
+								<HomeTable
+									v-else
+									level="month"
+									:rows="monthRows"
+									:partner="data.is_partner"
+									:total="monthTotal"
+									@open="(r) => openRecord('month', r)"
+								/>
+							</div>
+						</section>
+					</div>
 				</template>
 			</template>
 		</div>
@@ -225,6 +238,25 @@
 			:records="filtered"
 			:ctx="ctx"
 			:partner-view="data.is_partner"
+		/>
+		<!-- The old dashboard's strip popup, fed the current selection. Keyed by
+		stat: it picks its search fields once, at setup. -->
+		<HomeGeoDialog
+			v-model="geoOpen"
+			:start="geoStart"
+			:focus="geoFocus"
+			:initial-shade="geoShade"
+			:records="filtered"
+			:ctx="ctx"
+			:partner-view="!!data?.is_partner"
+			@filter="filterTo"
+		/>
+		<OverviewStripModal
+			v-if="overviewStat"
+			:key="overviewStat"
+			v-model="overviewOpen"
+			:stat="overviewStat"
+			:partners="overviewPartners"
 		/>
 		<HomeMetricDialog
 			v-if="data"
@@ -241,14 +273,18 @@
 <script setup>
 import { computed, reactive, ref, watch } from "vue";
 import { useRouter } from "vue-router";
-import { Badge, Button, ErrorMessage, DatePicker, Switch, TabButtons, useCall } from "frappe-ui";
+import { Button, ErrorMessage, DatePicker, Switch, TabButtons, useCall } from "frappe-ui";
 import AppLayout from "@/layouts/AppLayout.vue";
 import Skeleton from "@/components/Skeleton.vue";
 import SkeletonTable from "@/components/SkeletonTable.vue";
 import HomeFacetCard from "@/components/home/HomeFacetCard.vue";
+import HomeOverview from "@/components/home/HomeOverview.vue";
+import HomeGeoDialog from "@/components/home/HomeGeoDialog.vue";
+import OverviewStripModal from "@/components/dashboard/OverviewStripModal.vue";
 import HomeFigures from "@/components/home/HomeFigures.vue";
 import HomeTable from "@/components/home/HomeTable.vue";
 import HomeMonthChart from "@/components/home/HomeMonthChart.vue";
+import HomeIndiaMap from "@/components/home/HomeIndiaMap.vue";
 import HomeRecordDialog from "@/components/home/HomeRecordDialog.vue";
 import HomeMetricDialog from "@/components/home/HomeMetricDialog.vue";
 import {
@@ -265,7 +301,7 @@ import {
 	monthLabel,
 	nextDue,
 	rangeLabel,
-	sortRows,
+	stateDetails,
 	summarise,
 } from "@/composables/useHomeExplore";
 import { formatDate, showFullNumbers } from "@/composables/useDashboardFormat";
@@ -309,18 +345,14 @@ const rangeText = computed(() =>
 
 // --- selection ------------------------------------------------------------
 const sel = reactive(Object.fromEntries(LEVELS.map((k) => [k, new Set()])));
-const level = ref("partner");
-const sort = ref("largest");
+// The list (table) is the default view (user's request); the charts are a
+// switch away.
 const MONTH_VIEWS = [
+	{ label: "List", value: "table" },
 	{ label: "Cash position", value: "cash" },
 	{ label: "Monthly", value: "monthly" },
-	{ label: "Table", value: "table" },
 ];
-const monthView = ref("cash");
-// The table is already the main list when months are listed above.
-const monthViews = computed(() =>
-	level.value === "month" ? MONTH_VIEWS.filter((v) => v.value !== "table") : MONTH_VIEWS
-);
+const monthView = ref("table");
 // Every month the API returns is inside the chosen dates, so the period is
 // always all of them (the dialogs and helpers still take a { from, thru }).
 const period = reactive({ from: 0, thru: 0 });
@@ -330,21 +362,11 @@ watch(data, (d, old) => {
 	range.end = d.end_date;
 	period.from = 0;
 	period.thru = Math.max(0, d.months.length - 1);
-	// A partner sees one partner: start them on something that splits.
-	if (!old && d.is_partner) level.value = pickLevel(["block", "budget", "month"]);
-	else if (!old) level.value = pickLevel(["partner", "state", "budget", "block", "month"]);
 });
-
-function pickLevel(order) {
-	return order.find((k) => k === "month" || counts.value[k] > 1) || "month";
-}
 
 const anyChosen = computed(() => LEVELS.some((k) => sel[k].size));
 function clearAll() {
 	for (const k of LEVELS) sel[k] = new Set();
-}
-function setLevel(k) {
-	level.value = k;
 }
 
 // --- records --------------------------------------------------------------
@@ -383,27 +405,25 @@ const counts = computed(() =>
 const sum = computed(() => summarise(filtered.value, ctx.value));
 const tiles = computed(() => figureTiles(sum.value, money, { partner: data.value?.is_partner }));
 
-// --- tables ---------------------------------------------------------------
-const sortButtons = computed(() => [
-	{ label: "Largest", value: "largest" },
-	{ label: "Most utilised", value: "most" },
-	{ label: "Least utilised", value: "least" },
-	...(level.value === "head" ? [] : [{ label: "Bank gap", value: "gap" }]),
-	{ label: "A–Z", value: "az" },
+// --- map ------------------------------------------------------------------
+const shade = ref("ap");
+const shades = computed(() => [
+	{ label: "Approved", value: "ap" },
+	{ label: data.value?.is_partner ? "Received" : "Disbursed", value: "di" },
+	{ label: "Utilised", value: "ut" },
 ]);
-const rows = computed(() =>
-	withCumulative(
-		sortRows(groupRows(filtered.value, level.value, ctx.value), sort.value, level.value)
-	)
+const shadeLabel = computed(() => shades.value.find((s) => s.value === shade.value)?.label);
+const mapDetails = computed(() => stateDetails(filtered.value, ctx.value));
+const mapValues = computed(() =>
+	Object.fromEntries(Object.entries(mapDetails.value).map(([k, d]) => [k, d[shade.value]]))
 );
-const total = computed(() => ({ ...sum.value, cum: sum.value.ut }));
-const attention = computed(() =>
-	level.value === "head" || level.value === "month"
-		? 0
-		: rows.value.filter(
-				(r) => r.late || (r.gap != null && Math.abs(r.gap) >= 1) || r.ut > r.di + 1
-		  ).length
-);
+// A click on a state opens the geography drill-down already inside it.
+function openState(name) {
+	geoStart.value = "state";
+	geoFocus.value = name;
+	geoShade.value = shade.value;
+	geoOpen.value = true;
+}
 
 // Month by month: every month of the chosen dates, under the same filters.
 const monthRows = computed(() =>
@@ -431,6 +451,66 @@ function openRecord(k, r) {
 // --- figure drill-down ----------------------------------------------------
 // Clicking a figure tile opens what makes it up for the current selection.
 const METRICS = ["ap", "di", "ut", "yet", "exp", "bank"];
+// --- operational overview popup -------------------------------------------
+const overviewStat = ref("");
+const overviewOpen = ref(false);
+// Working states / Districts / Blocks open the Home-style geography
+// drill-down (map + table); the other tiles the old strip's list popup.
+const GEO = { states: "state", districts: "district", blocks: "block" };
+const geoOpen = ref(false);
+const geoStart = ref("state");
+const geoFocus = ref("");
+const geoShade = ref("ap");
+function openOverview(stat) {
+	if (GEO[stat]) {
+		geoStart.value = GEO[stat];
+		geoFocus.value = "";
+		geoShade.value = "ap";
+		geoOpen.value = true;
+		return;
+	}
+	overviewStat.value = stat;
+	overviewOpen.value = true;
+}
+// "Filter dashboard" in the drill-down: its path becomes the page's filters.
+function filterTo(path) {
+	for (const p of path) sel[p.k] = new Set([p.v]);
+}
+// The budgets behind the current selection, grouped by partner in the shape
+// OverviewStripModal was written for (the old dashboard's partner summary).
+const overviewPartners = computed(() => {
+	const d = data.value;
+	if (!d?.budgets) return [];
+	const byPartner = new Map();
+	for (const i of new Set(filtered.value.map((r) => r.b))) {
+		const b = d.budgets[i];
+		const key = b.partner_id || b.partner;
+		if (!byPartner.has(key))
+			byPartner.set(key, {
+				partner_id: b.partner_id,
+				partner_name: b.partner,
+				total_budget: 0,
+				budgets: [],
+			});
+		const p = byPartner.get(key);
+		p.total_budget += b.total;
+		p.budgets.push({
+			budget_reference_name: b.ref,
+			grant_id: b.grant,
+			financial_year: b.fy,
+			state: b.state,
+			district: b.district,
+			block: b.block,
+			no_of_creches: b.creches,
+			grant_start: b.start,
+			grant_end: b.end,
+			budget_status: b.status,
+			budget: b.total,
+		});
+	}
+	return [...byPartner.values()].sort((a, b) => a.partner_name.localeCompare(b.partner_name));
+});
+
 const metric = ref("");
 const metricOpen = ref(false);
 const filterScope = computed(() =>
