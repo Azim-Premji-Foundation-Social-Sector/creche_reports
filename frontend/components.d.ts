@@ -52,6 +52,7 @@ declare module 'vue' {
     SkeletonTable: typeof import('./src/components/SkeletonTable.vue')['default']
     SortControl: typeof import('./src/components/SortControl.vue')['default']
     SortEditor: typeof import('./src/components/SortEditor.vue')['default']
+    SortHeader: typeof import('./src/components/SortHeader.vue')['default']
     SplitBarCard: typeof import('./src/components/dashboard/SplitBarCard.vue')['default']
     SummaryCard: typeof import('./src/components/dashboard/SummaryCard.vue')['default']
     TableMultiSelectField: typeof import('./src/components/TableMultiSelectField.vue')['default']

@@ -205,8 +205,15 @@
 									:buttons="MONTH_VIEWS"
 								/>
 							</div>
+							<!-- The charts sit in a bordered box; the list is its own bordered
+							table, so it gets no second box around it (user's request). -->
 							<div
-								class="min-w-0 flex-1 rounded-lg border border-outline-gray-2 p-3"
+								class="min-w-0 flex-1"
+								:class="
+									monthView !== 'table'
+										? 'rounded-lg border border-outline-gray-2 p-3'
+										: ''
+								"
 							>
 								<HomeMonthChart
 									v-if="monthView !== 'table'"
@@ -219,6 +226,7 @@
 								<HomeTable
 									v-else
 									level="month"
+									equal
 									:rows="monthRows"
 									:partner="data.is_partner"
 									:total="monthTotal"
