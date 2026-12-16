@@ -114,7 +114,10 @@
         an unusable half-cut text field. This button no longer manages its
         own dropdown/results - it just opens the one shared CommandPalette
         (mounted once in AppLayout.vue), same as MobileNav's search tab. -->
-				<template v-if="!collapsed">
+				<!-- Desktop puts Search / Help Desk / Notifications in the top bar
+        (TopNavbar.vue), like Budget MIS, so the sidebar is navigation only;
+        the mobile drawer has no top bar, so it keeps them here. -->
+				<template v-if="embedded && !collapsed">
 					<div class="relative mt-2 flex flex-col gap-0.5">
 						<button
 							type="button"
@@ -153,28 +156,15 @@
 					<hr class="my-2 border-t border-outline-gray-1" />
 				</template>
 
-				<!-- One interleaved list, in sequence_id order (see navEntries'
-        own comment for why leaves and groups used to never share an
-        order at all) - everything renders inside #header now (the only
-        slot Sidebar.vue places before its own :sections loop, which this
-        app no longer uses for its nav at all), picking SidebarItem or
-        SidebarGroupSection per entry's own `kind`. Groups still need
-        SidebarGroupSection specifically (not frappe-ui's own
-        SidebarSection) since a plain SidebarSection's header can't also
-        navigate on click - see that component's own comment.
+				<!-- One list in sequence_id order, leaves and groups interleaved
+        (see navEntries). Each group is a Budget MIS-style labelled section
+        (heading + its items, always open) rather than a collapsible tree;
+        on the collapsed icon rail the heading becomes a thin divider.
 
-        Wrapped in its own scroll container (nav-scroll, styled below) -
-        frappe-ui's Sidebar.vue puts overflow-y-auto on its OUTER root div,
-        which wraps the branding button/search/help-desk block above AND
-        the footer-items/Collapse row below this nav list, all as one
-        scrolling unit. A long enough nav list (several groups expanded)
-        then scrolls the WHOLE sidebar together, carrying the branding
-        header and the Auditor/Collapse footer out of view with it, instead
-        of just these nav rows scrolling while the chrome around them stays
-        put - see this file's own <style> block for the fix (caps the
-        outer root's own overflow, makes this div the one scrollable
-        area). -->
-				<div class="nav-scroll flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto">
+        This div is the only scrolling area (see the <style> block): frappe-
+        ui's Sidebar.vue would otherwise scroll the header and footer away
+        together with a long nav list. -->
+				<div class="nav-scroll mt-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto">
 					<template v-for="entry in navEntries" :key="entry.label">
 						<SidebarItem
 							v-if="entry.kind === 'leaf'"
@@ -183,19 +173,62 @@
 							:to="entry.to"
 							:is-active="entry.isActive"
 						/>
-						<SidebarGroupSection
-							v-else
-							:label="entry.label"
-							:icon="entry.icon"
-							:items="entry.items"
-							:first-item="entry.items[0]"
-							:is-sidebar-collapsed="sidebarCollapsed"
-						/>
+						<section v-else class="sidebar-section" :aria-label="entry.label">
+							<h3
+								v-if="!sidebarCollapsed"
+								class="sidebar-section-label"
+								:title="entry.label"
+							>
+								{{ entry.label }}
+							</h3>
+							<hr v-else class="mx-2 my-2 border-t border-outline-gray-2" />
+							<SidebarItem
+								v-for="item in entry.items"
+								:key="item.label"
+								:label="item.label"
+								:icon="item.icon"
+								:to="item.to"
+								:is-active="item.isActive"
+							/>
+						</section>
 					</template>
 				</div>
 			</template>
 
 			<template #footer-items="{ isCollapsed }">
+				<!-- Profile row: only in the mobile drawer. On desktop the profile
+        lives in TopNavbar's profile menu (ProfileMenu.vue). -->
+				<Dropdown
+					v-if="embedded"
+					:options="profileMenu"
+					placement="left"
+					side="top"
+					:offset="8"
+				>
+					<template #default="{ open }">
+						<button
+							type="button"
+							class="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left hover:bg-surface-gray-3"
+							:class="{ 'justify-center': isCollapsed, 'bg-surface-gray-3': open }"
+							aria-label="Account menu"
+						>
+							<Avatar
+								:image="session.user_image"
+								:label="session.full_name || session.user"
+								size="sm"
+								shape="square"
+							/>
+							<span v-if="!isCollapsed" class="min-w-0 flex-1">
+								<span class="block truncate text-sm font-medium text-ink-gray-7">
+									{{ session.full_name || session.user }}
+								</span>
+								<span class="block truncate text-xs text-ink-gray-5">
+									{{ session.user }}
+								</span>
+							</span>
+						</button>
+					</template>
+				</Dropdown>
 				<div
 					v-if="!isCollapsed"
 					class="mt-1 flex items-center justify-center gap-1.5 px-2 text-xs text-ink-gray-4"
@@ -216,7 +249,7 @@ scoped+:deep() output for this exact rule, and it IS present in an
 unminified dev build, but esbuild's CSS minifier drops it in the real
 production build - something about the pairing of a plain class selector
 before :deep() in THIS file specifically wasn't surviving minification,
-unlike the same pattern in SidebarGroupSection.vue, which compiles/minifies
+unlike the same pattern in other components, which compiles/minifies
 fine). An unscoped class selector reaches into child component markup
 without any :deep() wrapper needed at all, sidestepping the bug entirely
 rather than continuing to chase its root cause in the Vue/Vite toolchain.
@@ -328,6 +361,25 @@ elsewhere in this app. */
 	overscroll-behavior: contain;
 }
 
+/* Group headings (Budget MIS-style sections). */
+.app-sidebar .sidebar-section {
+	display: flex;
+	flex-direction: column;
+	gap: 0.125rem;
+	margin-top: 0.625rem;
+}
+.app-sidebar .sidebar-section-label {
+	overflow: hidden;
+	padding: 0.25rem 0.5rem;
+	font-size: 0.6875rem;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--ink-gray-5, #7c7c7c);
+}
+
 /* frappe-ui's own KeyboardShortcut.vue hardcodes text-[10px] (a literal
 px font-size, not a rem class) on its key-cap letters (the "K" in the
 Search row's "Mod+K" badge) - the one piece of text in this sidebar that
@@ -342,16 +394,15 @@ utility-class combination its own template emits instead. */
 
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { useRouter } from "vue-router";
 import { breakpointsTailwind, useBreakpoints } from "@vueuse/core";
-import { Dropdown, KeyboardShortcut, Sidebar, SidebarItem, Tooltip } from "frappe-ui";
+import { Avatar, Dropdown, KeyboardShortcut, Sidebar, SidebarItem, Tooltip } from "frappe-ui";
 import LucideIcon from "@/components/LucideIcon.vue";
-import SidebarGroupSection from "@/components/SidebarGroupSection.vue";
 import navIcon from "@/components/navIcon";
 import { session, logoutResource } from "@/data/session";
 import { appName, appLogo, appVersion, helpDeskUrl } from "@/data/branding";
 import { openCommandPalette } from "@/data/commandPalette";
-import { sidebarItemsResource } from "@/data/sidebarItems";
+import { useNavEntries } from "@/composables/useNavEntries";
 
 const props = defineProps({
 	// Rendered inside MobileNav's drawer rather than as the persistent
@@ -360,7 +411,6 @@ const props = defineProps({
 	embedded: { type: Boolean, default: false },
 });
 
-const route = useRoute();
 const router = useRouter();
 const collapsed = ref(false);
 
@@ -446,7 +496,7 @@ onBeforeUnmount(() => appNameResizeObserver?.disconnect());
 // provides only the raw v-model `isCollapsed` ref under the
 // 'isSidebarCollapsed' injection key - NOT this derived value. A naive
 // `inject('isSidebarCollapsed')` (as SidebarSection.vue itself does, and as
-// an earlier version of this app's own SidebarGroupSection.vue copied)
+// an earlier group-section component of this app copied)
 // misses the isMobile/disableCollapse auto-collapse case entirely: on a
 // narrow desktop window the rail visually shrinks to w-12 via isMobile
 // without the user ever toggling `collapsed`, so that injected value would
@@ -484,68 +534,22 @@ const menuItems = [
 	},
 ];
 
-// get_sidebar_items() leaves have `doctype: null` for a built-in page (set
-// via Sidebar Item's own Page select, see api/sidebar.py's CUSTOM_PAGES) -
-// router.js has a dedicated named route for each of these, not the generic
-// :doctypeRoute path a doctype-backed leaf uses, so this maps the route
-// slug the backend already resolved (budget-import-template, etc.) to the
-// matching named Vue route. Kept in sync with useGlobalSearch.js's own copy
-// (duplicated rather than imported, same reasoning as every other small
-// shared map in this app - see api/sidebar.py's own comment on
-// ROUTE_BY_DOCTYPE).
-const NAMED_ROUTE_BY_SLUG = {
-	dashboard: "Dashboard",
-	"budget-import-template": "BudgetImportTemplate",
-	"utilisation-import-template": "UtilisationImportTemplate",
-	"budget-utilisation-report": "BudgetUtilisationReport",
-};
+const profileMenu = [
+	{ label: "Reload", icon: "lucide-refresh-cw", onClick: () => window.location.reload() },
+	{
+		label: "Go to Desk",
+		icon: "lucide-layout-grid",
+		onClick: () => window.open("/app", "_self"),
+	},
+	{ label: "Logout", icon: "lucide-log-out", onClick: () => logoutResource.submit() },
+];
 
-// Turn a plain nav entry into the shape SidebarItem/SidebarGroupSection need
-// (resolved `to` route + `isActive`) - sidebarItemsResource's API-driven
-// doctype-backed leaves (`{ label, icon, route }`, a :doctypeRoute slug) and
-// its API-driven page_route-backed leaves (`{ label, icon, route }` too, but
-// the slug resolves to a named route via NAMED_ROUTE_BY_SLUG instead).
-function toNavItem(entry) {
-	const namedRoute = entry.namedRoute || NAMED_ROUTE_BY_SLUG[entry.route];
-	return {
-		label: entry.label,
-		icon: navIcon(entry.icon || "file-text"),
-		to: namedRoute
-			? { name: namedRoute }
-			: { name: "DoctypeList", params: { doctypeRoute: entry.route } },
-		isActive: namedRoute
-			? route.name === namedRoute
-			: route.params.doctypeRoute === entry.route,
-	};
-}
-
-// ── FIX ──
-// Top-level leaf items (Dashboard, etc.) and groups (Home, Creche Partners,
-// etc.) used to render through two entirely separate mechanisms - leaves via
-// frappe-ui's own :sections prop (rendered by Sidebar.vue AFTER its #header
-// slot, unconditionally), groups via SidebarGroupSection inside #header
-// (rendered BEFORE :sections, since a plain SidebarSection's header can't
-// also navigate on click - see that component's own comment). That split
-// meant every group always rendered before every leaf, regardless of each
-// one's own sequence_id from the Sidebar Item doctype - an admin reordering
-// Dashboard to sequence_id 1 would never actually move it above any group,
-// since leaves and groups were never part of the same ordered list to begin
-// with. navEntries below is ONE list, in the API's own order (which already
-// reflects sequence_id - see get_sidebar_items' own order_by), each tagged
-// `kind: 'leaf' | 'group'` so the template can pick SidebarItem vs
-// SidebarGroupSection per entry while walking a single v-for - leaves and
-// groups can now actually interleave in whatever order their sequence_id
-// puts them in.
-const navEntries = computed(() =>
-	(sidebarItemsResource.data || []).map((item) =>
-		item.is_group
-			? {
-					kind: "group",
-					label: item.label,
-					icon: item.icon,
-					items: item.children.map(toNavItem),
-			  }
-			: { kind: "leaf", ...toNavItem(item) }
-	)
-);
+// Inside a module (desktop) the sidebar lists only that module's items, as in
+// Budget MIS; the mobile drawer (embedded) has no Modules menu to switch with,
+// so it keeps the whole list.
+const { navEntries: allEntries, activeModule } = useNavEntries();
+const navEntries = computed(() => {
+	if (props.embedded) return allEntries.value;
+	return activeModule.value ? [activeModule.value] : [];
+});
 </script>

@@ -9,25 +9,117 @@
   pageTitle.value reset in router.js's beforeEach, which is what keeps this
   from going stale across navigation. -->
 	<div
-		class="flex h-[3.25rem] flex-shrink-0 items-center justify-between gap-3 border-b border-outline-gray-1 bg-surface-white px-5"
+		class="relative z-10 flex h-[3.25rem] flex-shrink-0 items-center justify-between gap-3 border-b border-outline-gray-1 bg-surface-white px-5"
 	>
-		<Breadcrumbs class="app-breadcrumbs min-w-0" :items="breadcrumbItems" />
-		<div class="flex flex-shrink-0 items-center gap-2">
-			<!-- Opens Flow's own chat panel; only shown when Frappe loaded Flow's
-      launcher for this user (see data/flow.js). Ctrl/Cmd+I toggles it too. -->
+		<div class="flex min-w-0 flex-1 items-center gap-2 self-stretch">
+			<!-- Logo and app name: a plain link to the Dashboard. While the
+      sidebar is open this block is exactly as wide as it, with the sidebar's
+      edge line carried up through the bar, so the breadcrumbs start on the
+      page content's left edge (see .brand-cell below). -->
+			<div
+				class="flex h-full flex-shrink-0 items-center"
+				:class="{ 'brand-cell': !sidebarCollapsed }"
+				:style="
+					sidebarCollapsed ? undefined : { width: `calc(${sidebarWidth}px - 1.25rem)` }
+				"
+			>
+				<RouterLink
+					:to="{ name: 'Dashboard' }"
+					class="flex min-w-0 flex-shrink-0 items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-surface-gray-2"
+					aria-label="Dashboard"
+				>
+					<img
+						v-if="appLogo"
+						:src="appLogo"
+						class="h-7 max-w-[7rem] flex-shrink-0 object-contain object-left"
+						alt=""
+					/>
+					<span class="truncate text-base font-semibold text-ink-gray-8">{{
+						appName
+					}}</span>
+				</RouterLink>
+			</div>
+			<!-- Breadcrumb trail. The logo is the root step (it opens the
+      Dashboard); the trail starts with a house icon (also the Dashboard), then
+      the module, which links to its first page; the list step links back to the list; the current page is plain
+      strong text. On the Dashboard it is just the house and "Dashboard". -->
+			<nav
+				v-if="breadcrumbItems.length"
+				class="navbar-crumbs flex min-w-0 items-center"
+				:class="{ aligned: !sidebarCollapsed }"
+				aria-label="Breadcrumb"
+			>
+				<span
+					v-if="sidebarCollapsed"
+					class="mr-1.5 h-5 w-px flex-shrink-0 bg-outline-gray-3"
+					aria-hidden="true"
+				/>
+				<template v-for="(crumb, idx) in breadcrumbItems" :key="idx">
+					<LucideIcon
+						v-if="idx > 0"
+						name="chevron-right"
+						class="crumb-sep mx-0.5 h-3.5 w-3.5 flex-shrink-0"
+						aria-hidden="true"
+					/>
+					<!-- Home: icon only, opens the Dashboard -->
+					<RouterLink
+						v-if="crumb.home"
+						:to="crumb.route"
+						class="crumb crumb-link crumb-icon flex-shrink-0"
+						title="Dashboard"
+						aria-label="Dashboard"
+					>
+						<LucideIcon name="house" class="h-4 w-4 flex-shrink-0" />
+					</RouterLink>
+					<!-- Ancestor: a link -->
+					<RouterLink
+						v-else-if="idx < breadcrumbItems.length - 1"
+						:to="crumb.route"
+						class="crumb crumb-link flex-shrink-0"
+						:title="crumb.label"
+					>
+						<span class="truncate">{{ crumb.label }}</span>
+					</RouterLink>
+					<!-- Current page -->
+					<span
+						v-else
+						class="crumb crumb-current"
+						:title="crumb.label"
+						aria-current="page"
+					>
+						<span class="truncate">{{ crumb.label }}</span>
+					</span>
+				</template>
+			</nav>
+		</div>
+		<div class="flex flex-shrink-0 items-center gap-1.5">
 			<Button
+				variant="ghost"
+				icon="lucide-search"
+				tooltip="Search · Ctrl+K"
+				aria-label="Search"
+				@click="openCommandPalette"
+			/>
+			<!-- Opens Flow's own chat panel; only shown when Frappe loaded Flow's
+      launcher for this user (see data/flow.js). Ctrl/Cmd+I toggles it too.
+      A white pill (h-7) with a teal->blue->amber gradient ring and gradient
+      sparkle - the one coloured control in the bar; filled with the gradient
+      while the panel is open (flowOpen). Same mark and ring as the phone tab
+      bar's Flow disc (MobileNav.vue, FlowMark.vue). -->
+			<button
 				v-if="flowAvailable"
-				variant="subtle"
-				size="sm"
-				tooltip="Flow · Ctrl+I"
-				aria-label="Open Flow"
+				type="button"
+				class="flow-btn"
+				:class="{ 'is-open': flowOpen }"
+				:title="`Ask Flow · ${flowShortcut}`"
+				:aria-label="flowOpen ? 'Close Flow' : 'Open Flow'"
+				:aria-expanded="flowOpen"
+				data-flow-button
 				@click="openFlow"
 			>
-				<template #prefix>
-					<LucideIcon name="sparkles" class="h-4 w-4" />
-				</template>
-				Flow
-			</Button>
+				<FlowMark class="flow-btn-icon" :plain="flowOpen" />
+				<span class="flow-btn-label">Ask Flow</span>
+			</button>
 			<Button
 				variant="ghost"
 				:icon="theme === 'dark' ? 'lucide-moon' : 'lucide-sun'"
@@ -40,39 +132,175 @@
 				class="flex-shrink-0"
 				@click="theme = theme === 'dark' ? 'light' : 'dark'"
 			/>
+			<!-- Modules, profile, Help Desk and Notifications in one panel. -->
+			<ProfileMenu />
 		</div>
 	</div>
 </template>
 
 <style>
-/* frappe-ui's own Breadcrumbs.vue hardcodes text-lg on every crumb with no
-size prop to override - text-lg/xl/2xl were deliberately left out of
-index.css's app-wide 0.8125rem shrink (kept for genuine page titles), but
-once everything ELSE in the app shrank to match the sidebar's compact
-scale, the breadcrumb trail at the very top of every page stood out as
-now-disproportionately large next to it. Scoped to .app-breadcrumbs (this
-component's own usage only) rather than widening the global .text-lg
-exclusion, so an intentional, still-bigger page heading elsewhere in the
-app isn't accidentally shrunk too. Plain unscoped <style>, not scoped +
-:deep() - matches AppSidebar.vue's own documented workaround for a Vue/
-Vite minifier bug that drops that exact combination from some production
-builds. */
-.app-breadcrumbs a,
-.app-breadcrumbs button {
+/* Breadcrumb trail at the app's compact chrome size. Every step that can
+be clicked answers the pointer with a soft pill; the current page does not.
+Plain unscoped <style> (see AppSidebar.vue for the minifier bug that rules
+out scoped + :deep()), so every class is prefixed crumb-. */
+.navbar-crumbs {
 	font-size: 0.8125rem;
+	line-height: 1.25rem;
+}
+/* Logo block the width of the open sidebar, its right edge continuing the
+sidebar's border line. */
+.brand-cell {
+	border-right: 1px solid var(--outline-gray-2, #e2e2e2);
+}
+/* First crumb (the house icon, 0.375rem inner padding) lands on the page
+content's left edge: main's 1.5rem padding, less that padding and the 0.5rem
+flex gap already before it. */
+.navbar-crumbs.aligned {
+	margin-left: 0.625rem;
+}
+.navbar-crumbs .crumb {
+	display: inline-flex;
+	min-width: 0;
+	max-width: 16rem;
+	align-items: center;
+	gap: 0.375rem;
+	height: 1.75rem;
+	padding: 0 0.5rem;
+	border-radius: 0.375rem;
+}
+.navbar-crumbs .crumb-icon {
+	padding: 0 0.375rem;
+}
+.navbar-crumbs .crumb-sep {
+	color: var(--ink-gray-3);
+}
+.navbar-crumbs .crumb-link {
+	color: var(--ink-gray-6);
+	font-weight: 500;
+	transition: background-color 150ms ease, color 150ms ease, transform 100ms ease;
+}
+.navbar-crumbs .crumb-link:hover {
+	background: var(--surface-gray-2);
+	color: var(--ink-gray-9);
+}
+.navbar-crumbs .crumb-link:active {
+	transform: scale(0.97);
+	background: var(--surface-gray-3);
+}
+.navbar-crumbs .crumb-link:focus-visible {
+	outline: 2px solid var(--outline-gray-4);
+	outline-offset: 1px;
+}
+.navbar-crumbs .crumb-current {
+	color: var(--ink-gray-9);
+	font-weight: 600;
+}
+/* Flow (assistant) trigger: white pill with a gradient ring (a gradient
+border-box behind a solid padding-box). Gradient stops are --flow-a/b/c, also
+read by FlowMark's sparkle; lighter steps in dark theme. frappe-ui's tokens
+are plain colour variables - var(--surface-white), never rgb(var(...)). */
+.flow-btn {
+	--flow-a: #0f9d8a;
+	--flow-b: #2f6fde;
+	--flow-c: #f59e0b;
+	--flow-grad: linear-gradient(120deg, var(--flow-a), var(--flow-b) 55%, var(--flow-c));
+	display: inline-flex;
+	align-items: center;
+	gap: 0.375rem;
+	height: 1.75rem;
+	padding: 0 0.75rem 0 0.5625rem;
+	border: 1.5px solid transparent;
+	border-radius: 9999px;
+	/* A faint wash of the gradient inside the ring, so it reads as a button
+	   (a bare ring on the dark bar looked like a radio/target). */
+	background: linear-gradient(
+				120deg,
+				color-mix(in srgb, var(--flow-a) 14%, var(--surface-white, #fff)),
+				color-mix(in srgb, var(--flow-b) 14%, var(--surface-white, #fff)) 55%,
+				color-mix(in srgb, var(--flow-c) 14%, var(--surface-white, #fff))
+			)
+			padding-box,
+		var(--flow-grad) border-box;
+	color: var(--ink-gray-9, #171717);
+	font-size: 0.8125rem;
+	font-weight: 600;
+	line-height: 1;
+	white-space: nowrap;
+	transition: box-shadow 150ms ease, transform 100ms ease;
+}
+[data-theme="dark"] .flow-btn {
+	--flow-a: #2dd4bf;
+	--flow-b: #60a5fa;
+	--flow-c: #fbbf24;
+}
+.flow-btn:hover {
+	box-shadow: 0 2px 10px -2px color-mix(in srgb, var(--flow-b) 45%, transparent);
+}
+.flow-btn:active {
+	transform: scale(0.97);
+}
+.flow-btn:focus-visible {
+	outline: 2px solid var(--flow-b);
+	outline-offset: 2px;
+}
+/* Panel open: the gradient fills the pill, text and mark turn white. */
+.flow-btn.is-open {
+	background: var(--flow-grad) border-box;
+	color: #fff;
+}
+.flow-btn-icon {
+	width: 1rem;
+	height: 1rem;
+	flex-shrink: 0;
+	transition: transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.flow-btn:hover .flow-btn-icon {
+	transform: rotate(-15deg) scale(1.1);
+}
+@media (prefers-reduced-motion: reduce) {
+	.flow-btn,
+	.flow-btn-icon {
+		transition: none;
+	}
+	.flow-btn:active,
+	.flow-btn:hover .flow-btn-icon {
+		transform: none;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.navbar-crumbs .crumb-link {
+		transition: none;
+	}
+	.navbar-crumbs .crumb-link:active {
+		transform: none;
+	}
 }
 </style>
 
 <script setup>
 import { computed } from "vue";
 import { useRoute } from "vue-router";
-import { Breadcrumbs, Button } from "frappe-ui";
+import { Button } from "frappe-ui";
+import ProfileMenu from "@/components/ProfileMenu.vue";
 import LucideIcon from "@/components/LucideIcon.vue";
-import { flowAvailable, openFlow } from "@/data/flow";
+import FlowMark from "@/components/FlowMark.vue";
+import { flowAvailable, flowOpen, openFlow } from "@/data/flow";
+import { appLogo, appName } from "@/data/branding";
+import { useNavEntries } from "@/composables/useNavEntries";
+import { sidebarCollapsed, sidebarWidth } from "@/data/sidebar";
+import { openCommandPalette } from "@/data/commandPalette";
 import { currentTheme } from "@/data/theme";
 import { pageTitle } from "@/data/pageTitle";
 
 const route = useRoute();
+
+// Shortcut hint on the Flow button: Flow binds Ctrl+I, and Cmd+I on a Mac.
+const flowShortcut =
+	typeof navigator !== "undefined" &&
+	/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
+		? "⌘I"
+		: "Ctrl I";
+const { activeModule } = useNavEntries();
 
 const theme = computed({
 	get: () => currentTheme.value,
@@ -91,48 +319,40 @@ const ROUTE_LABELS = {
 };
 const title = computed(() => pageTitle.value || ROUTE_LABELS[route.name] || route.name || "");
 
-// Breadcrumb trail per route - always derived fresh from route.name/
-// route.params/pageTitle.value (a computed, never a value set once and left
-// stale - see the template's own comment above for why that matters here).
-// Dashboard is the landing page, so it gets no trail at all (just its own
-// title, same as every other route's final crumb).
+// Breadcrumb trail: a house icon (Dashboard), the module (links to its
+// first page), then the list,
+// then the record. The logo before it is the Dashboard step. Always derived
+// fresh from route + pageTitle (never cached - see the template comment at
+// the top).
 const breadcrumbItems = computed(() => {
-	// Already resolved by router.js's beforeEach guard before this route ever
-	// renders - reading it here instead of re-deriving from the routable-
-	// doctypes map avoids a second lookup for a value already settled.
-	const doctype = route.meta.resolvedDoctype || null;
+	const trail = [{ label: "Dashboard", home: true, route: { name: "Dashboard" } }];
+	if (route.name === "Dashboard") return [...trail, { label: "Dashboard" }];
+	const mod = activeModule.value;
+	if (mod) trail.push({ label: mod.label, route: mod.items[0]?.to });
 
-	if (route.name === "Dashboard") {
-		return [{ label: "Dashboard" }];
-	}
-
-	if (route.name === "DoctypeList") {
-		return [
-			{ label: "Dashboard", route: { name: "Dashboard" } },
-			{ label: doctype || route.params.doctypeRoute },
-		];
-	}
-
-	if (route.name === "DoctypeForm" || route.name === "DoctypeNew") {
-		return [
-			{ label: "Dashboard", route: { name: "Dashboard" } },
-			{
-				label: doctype || route.params.doctypeRoute,
-				route: {
-					name: "DoctypeList",
-					params: { doctypeRoute: route.params.doctypeRoute },
-				},
-			},
-			{
+	if (
+		route.name === "DoctypeList" ||
+		route.name === "DoctypeForm" ||
+		route.name === "DoctypeNew"
+	) {
+		const doctypeRoute = route.params.doctypeRoute;
+		// The menu's label for this list, else the DocType name.
+		const navItem = mod?.items.find((i) => i.isActive);
+		const listLabel = navItem?.label || route.meta.resolvedDoctype || doctypeRoute;
+		trail.push({ label: listLabel, route: { name: "DoctypeList", params: { doctypeRoute } } });
+		if (route.name !== "DoctypeList") {
+			trail.push({
 				label:
-					pageTitle.value || (route.name === "DoctypeNew" ? "New" : route.params.name),
-			},
-		];
+					route.name === "DoctypeNew"
+						? `New ${listLabel}`
+						: pageTitle.value || route.params.name,
+			});
+		}
+		return trail;
 	}
 
-	// BudgetUtilisationReport / BudgetImportTemplate / UtilisationImportTemplate
-	// and anything else named - one level under Dashboard, using the same
-	// title this navbar already shows as that page's own label.
-	return [{ label: "Dashboard", route: { name: "Dashboard" } }, { label: title.value }];
+	// A page (Budget Utilisation Report, import templates, ...).
+	trail.push({ label: title.value });
+	return trail;
 });
 </script>
