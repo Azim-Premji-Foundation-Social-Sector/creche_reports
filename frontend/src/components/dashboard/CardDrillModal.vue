@@ -80,10 +80,7 @@
 						v-if="!selectedPartner"
 						class="drill-table w-full min-w-max text-left text-sm"
 					>
-						<thead
-							class="sticky top-0 z-10 text-xs uppercase text-ink-gray-5"
-							:class="theme.bg"
-						>
+						<thead class="type-label sticky top-0 z-10" :class="theme.bg">
 							<tr>
 								<th class="px-3 py-2 font-medium">Partner</th>
 								<th class="px-3 py-2 text-right font-medium">{{ cardLabel }}</th>
@@ -119,10 +116,7 @@
 					</table>
 
 					<table v-else class="drill-table w-full min-w-max text-left text-sm">
-						<thead
-							class="sticky top-0 z-10 text-xs uppercase text-ink-gray-5"
-							:class="theme.bg"
-						>
+						<thead class="type-label sticky top-0 z-10" :class="theme.bg">
 							<tr>
 								<th class="px-3 py-2 font-medium">Budget Reference</th>
 								<th class="px-3 py-2 font-medium">Partner ID</th>

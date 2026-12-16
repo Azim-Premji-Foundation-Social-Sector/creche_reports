@@ -3,7 +3,14 @@
 		<PageHeader>
 			<template #title>
 				<div class="flex items-center gap-2">
-					<Button v-if="!isSingle" variant="ghost" aria-label="Back" @click="goBack">
+					<!-- desktop only: on a phone the system back button/gesture goes back -->
+					<Button
+						v-if="!isSingle"
+						variant="ghost"
+						aria-label="Back"
+						class="max-sm:hidden"
+						@click="goBack"
+					>
 						<template #prefix>
 							<LucideIcon name="arrow-left" class="h-4 w-4" />
 						</template>
@@ -34,9 +41,7 @@
 					>
 						New
 					</span>
-					<span v-if="isSingle" class="text-lg font-medium text-ink-gray-9">{{
-						doctype
-					}}</span>
+					<span v-if="isSingle" class="type-page-title">{{ doctype }}</span>
 					<span
 						v-if="isDirty"
 						class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-500/10 dark:text-amber-400"

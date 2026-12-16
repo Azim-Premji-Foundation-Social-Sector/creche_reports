@@ -1,8 +1,9 @@
 <template>
 	<div
-		class="animate-pulse bg-surface-gray-3"
+		class="animate-pulse bg-surface-gray-3 motion-reduce:animate-none"
 		:class="round ? 'rounded-full' : 'rounded'"
 		:style="{ width, height }"
+		aria-hidden="true"
 	/>
 </template>
 

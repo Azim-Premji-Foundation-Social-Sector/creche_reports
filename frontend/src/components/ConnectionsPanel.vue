@@ -1,6 +1,6 @@
 <template>
 	<div v-if="connections.length" class="mt-6 border-t pt-4 dark:border-gray-800">
-		<h3 class="mb-3 text-sm font-medium text-ink-gray-7">Connections</h3>
+		<h3 class="type-section-title mb-3">Connections</h3>
 		<div class="space-y-2">
 			<div
 				v-for="conn in connections"
@@ -40,9 +40,7 @@
 				</div>
 
 				<div v-if="expanded[conn.key]" class="border-t px-3 py-2 dark:border-gray-800">
-					<div v-if="conn.rowsResource.loading" class="py-2 text-sm text-gray-400">
-						Loading...
-					</div>
+					<SkeletonList v-if="conn.rowsResource.loading" :rows="3" height="1.75rem" />
 					<div
 						v-else-if="!conn.rowsResource.data?.length"
 						class="py-2 text-sm text-gray-400"
@@ -72,6 +70,7 @@ import { reactive, watch } from "vue";
 import { useRouter } from "vue-router";
 import { Button, useCall } from "frappe-ui";
 import LucideIcon from "@/components/LucideIcon.vue";
+import SkeletonList from "@/components/SkeletonList.vue";
 import { routeSlugForDoctype } from "@/data/doctypeRoutes";
 import { ensureTitlesForRows, linkTitle } from "@/data/linkTitles";
 

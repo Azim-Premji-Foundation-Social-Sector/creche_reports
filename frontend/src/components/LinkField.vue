@@ -41,9 +41,7 @@
 					<div
 						class="flex h-12 flex-shrink-0 items-center justify-between border-b px-4 dark:border-gray-800"
 					>
-						<h3 class="text-base font-semibold text-ink-gray-9">
-							New {{ field.options }}
-						</h3>
+						<h3 class="type-section-title">New {{ field.options }}</h3>
 						<Button
 							variant="ghost"
 							size="sm"

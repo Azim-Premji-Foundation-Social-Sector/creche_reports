@@ -2,7 +2,7 @@
 	<div>
 		<div class="mb-2 flex items-center justify-between gap-3">
 			<div class="min-w-0">
-				<h3 class="text-base font-medium text-ink-gray-9">{{ field.label }}</h3>
+				<h3 class="type-section-title">{{ field.label }}</h3>
 				<p v-if="field.description" class="mt-0.5 text-p-xs text-ink-gray-5">
 					{{ field.description }}
 				</p>
@@ -46,7 +46,7 @@
 		<template v-if="isMobile">
 			<div
 				v-if="rows.length && canManage"
-				class="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-surface-base px-3 py-2 dark:border-gray-800"
+				class="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-surface-white px-3 py-2 dark:border-gray-800"
 			>
 				<label class="flex items-center gap-2 text-sm text-ink-gray-7">
 					<input
@@ -90,7 +90,7 @@
 				<div
 					v-for="row in filteredRows"
 					:key="row.__key"
-					class="rounded-xl border bg-surface-base p-3 shadow-sm dark:border-gray-800"
+					class="rounded-xl border bg-surface-white p-3 shadow-sm dark:border-gray-800"
 					:class="
 						selectedKeys.includes(row.__key)
 							? 'border-gray-900 ring-1 ring-gray-900 dark:border-gray-100 dark:ring-gray-100'
@@ -236,7 +236,7 @@
 					<div
 						class="flex h-12 flex-shrink-0 items-center justify-between border-b px-4 dark:border-gray-800 sm:px-6"
 					>
-						<h3 class="truncate text-base font-semibold text-ink-gray-9">
+						<h3 class="type-section-title truncate">
 							{{ field.label }} - Row {{ (editingIdx ?? 0) + 1 }}
 						</h3>
 						<Button

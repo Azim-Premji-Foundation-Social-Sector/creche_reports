@@ -54,7 +54,7 @@
 				<div class="threshold-scroll mt-3 min-h-0 flex-1 overflow-x-auto overflow-y-auto">
 					<table class="drill-table w-full min-w-max text-left text-sm">
 						<thead
-							class="sticky top-0 z-10 bg-green-50 text-xs uppercase text-ink-gray-5 dark:bg-green-900/30"
+							class="type-label sticky top-0 z-10 bg-green-50 dark:bg-green-900/30"
 						>
 							<tr>
 								<th class="px-3 py-2 font-medium">Partner</th>

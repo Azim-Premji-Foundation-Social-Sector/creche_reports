@@ -1,8 +1,16 @@
 <template>
-	<Tooltip :text="isCount ? Math.round(value).toLocaleString('en-IN') : formatInrFull(value)">
+	<Tooltip
+		:text="
+			loading
+				? ''
+				: isCount
+				? Math.round(value).toLocaleString('en-IN')
+				: formatInrFull(value)
+		"
+	>
 		<button
 			type="button"
-			class="flex w-full flex-col rounded-xl border border-outline-gray-1 bg-surface-base p-2 text-left transition hover:-translate-y-0.5 hover:shadow-md"
+			class="flex w-full flex-col rounded-xl border border-outline-gray-1 bg-surface-white p-2 text-left transition hover:-translate-y-0.5 hover:shadow-md"
 			@click="$emit('click')"
 		>
 			<!-- items-start (not items-center) - a long label (e.g. "Partners with
@@ -13,21 +21,25 @@
 			<span class="flex items-start gap-1.5">
 				<span
 					v-if="resolvedIcon"
-					class="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full"
+					class="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full"
 					:class="iconBgClass"
 				>
-					<LucideIcon :name="resolvedIcon" class="h-3.5 w-3.5" :class="valueClass" />
+					<LucideIcon :name="resolvedIcon" class="h-4 w-4" :class="valueClass" />
 				</span>
-				<p
-					class="pt-0.5 text-xs font-bold uppercase leading-snug tracking-wide text-ink-gray-9"
-				>
+				<p class="type-card-title pt-1">
 					{{ label }}
 				</p>
 			</span>
-			<p class="mt-0.5 text-base font-semibold" :class="valueClass">
-				{{ isCount ? Math.round(value).toLocaleString("en-IN") : formatInr(value) }}
-			</p>
-			<p class="mt-0.5 text-xs" :class="subtitleClass">{{ subtitle }}</p>
+			<template v-if="loading">
+				<Skeleton class="mt-2" width="40%" height="1.25rem" />
+				<Skeleton class="mt-1.5" width="70%" height="0.625rem" />
+			</template>
+			<template v-else>
+				<p class="type-metric mt-1.5" :class="valueClass">
+					{{ isCount ? Math.round(value).toLocaleString("en-IN") : formatInr(value) }}
+				</p>
+				<p class="mt-0.5 text-xs max-sm:text-sm" :class="subtitleClass">{{ subtitle }}</p>
+			</template>
 		</button>
 	</Tooltip>
 </template>
@@ -36,6 +48,7 @@
 import { computed } from "vue";
 import { Tooltip } from "frappe-ui";
 import LucideIcon from "@/components/LucideIcon.vue";
+import Skeleton from "@/components/Skeleton.vue";
 import { formatInr, formatInrFull, METRIC_THEME } from "@/composables/useDashboardFormat";
 
 const props = defineProps({
@@ -46,6 +59,7 @@ const props = defineProps({
 	metric: { type: String, default: "" }, // optional METRIC_THEME key for the card's own identity color
 	icon: { type: String, default: "" }, // overrides the metric's own icon, for cards with no currency metric
 	isCount: { type: Boolean, default: false }, // a plain number (partners, records) - never ₹-formatted
+	loading: { type: Boolean, default: false }, // value/subtitle shown as skeleton lines
 });
 defineEmits(["click"]);
 

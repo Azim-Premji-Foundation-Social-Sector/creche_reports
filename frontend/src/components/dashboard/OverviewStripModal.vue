@@ -67,10 +67,7 @@
 						:class="stat === 'states' ? 'lg:col-span-1' : ''"
 					>
 						<table class="drill-table w-full min-w-max text-left text-sm">
-							<thead
-								class="sticky top-0 z-10 text-xs uppercase text-ink-gray-5"
-								:class="statTheme.bg"
-							>
+							<thead class="type-label sticky top-0 z-10" :class="statTheme.bg">
 								<tr>
 									<th
 										v-for="col in columns"

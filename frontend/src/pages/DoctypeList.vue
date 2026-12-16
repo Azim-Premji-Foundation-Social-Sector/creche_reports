@@ -51,8 +51,12 @@
 			</template>
 		</Dialog>
 
-		<div v-if="metaResource.loading && !metaResource.data" class="space-y-2">
-			<Skeleton v-for="i in 5" :key="i" height="2.5rem" />
+		<div v-if="metaResource.loading && !metaResource.data" class="space-y-3">
+			<div class="flex gap-2">
+				<Skeleton width="8rem" height="2rem" />
+				<Skeleton width="6rem" height="2rem" />
+			</div>
+			<SkeletonTable :rows="8" :cols="5" />
 		</div>
 		<ErrorMessage v-else-if="metaResource.error" :message="metaResource.error" />
 
@@ -202,7 +206,7 @@
 						<div
 							class="flex h-12 flex-shrink-0 items-center justify-between border-b px-4 dark:border-gray-800"
 						>
-							<h3 class="text-base font-semibold text-ink-gray-9">Filter</h3>
+							<h3 class="type-section-title">Filter</h3>
 							<Button
 								variant="ghost"
 								size="sm"
@@ -236,7 +240,7 @@
 						<div
 							class="flex h-12 flex-shrink-0 items-center justify-between border-b px-4 dark:border-gray-800"
 						>
-							<h3 class="text-base font-semibold text-ink-gray-9">Sort</h3>
+							<h3 class="type-section-title">Sort</h3>
 							<Button
 								variant="ghost"
 								size="sm"
@@ -281,9 +285,7 @@
 				}"
 			/>
 
-			<div v-if="pageResource.loading && !pageResource.data" class="space-y-2">
-				<Skeleton v-for="i in 5" :key="i" height="2.5rem" />
-			</div>
+			<SkeletonTable v-if="pageResource.loading && !pageResource.data" :rows="8" :cols="5" />
 			<ErrorMessage v-else-if="listError" :message="listError" />
 			<!-- No separate hand-built empty state here on desktop - ListView's
       own emptyState option covers that. Mobile has no such built-in (it's
@@ -317,58 +319,67 @@
       becomes its own card instead, with the record's title/ID as the
       card's title and every in_list_view column shown as a label/value
       line below it. -->
-			<div v-if="showResults && isMobile" class="space-y-2">
+			<!-- Same visual language as the mobile menu sheet: white 12px-rounded
+      cards on the grey page (no border, shadow or coloured stripe), 17px
+      title, 15px values, 13px labels; status as a dot + label. -->
+			<div v-if="showResults && isMobile" class="space-y-3">
 				<div
 					v-for="row in allRows"
 					:key="row.name"
-					class="cursor-pointer overflow-hidden rounded-xl border bg-surface-base p-3.5 shadow-sm transition-shadow active:shadow-none dark:border-gray-800"
-					:style="cardAccentStyle(row)"
+					class="record-card cursor-pointer overflow-hidden rounded-[12px] bg-surface-white"
 					@click="goToRow(row.name)"
 				>
-					<div class="flex items-center justify-between gap-2">
-						<span
-							class="max-w-[60%] truncate rounded-md bg-surface-gray-2 px-1.5 py-0.5 font-mono text-xs text-ink-gray-6"
-						>
-							{{ row.name }}
-						</span>
-						<div class="flex items-center gap-1.5">
-							<span
-								v-if="cardStatusColumn && row[cardStatusColumn.fieldname]"
-								class="inline-block rounded-full px-2 py-0.5 text-xs font-medium"
-								:class="statusBadgeClasses(row[cardStatusColumn.fieldname])"
+					<div class="flex items-start gap-3 px-4 pb-3 pt-3.5">
+						<div class="min-w-0 flex-1">
+							<p
+								class="truncate text-[17px] font-semibold leading-snug tracking-[-0.01em] text-ink-gray-9"
 							>
-								{{ row[cardStatusColumn.fieldname] }}
-							</span>
-							<LucideIcon
-								name="chevron-right"
-								class="h-4 w-4 flex-shrink-0 text-gray-300 dark:text-gray-600"
-							/>
+								{{ cardTitle(row) }}
+							</p>
+							<p
+								v-if="cardTitle(row) !== row.name"
+								class="mt-0.5 truncate text-[13px] text-ink-gray-5"
+							>
+								{{ row.name }}
+							</p>
 						</div>
-					</div>
-					<div
-						v-if="cardTitle(row) !== row.name"
-						class="mt-2 truncate text-base font-semibold text-ink-gray-9"
-					>
-						{{ cardTitle(row) }}
+						<span
+							v-if="cardStatusColumn && row[cardStatusColumn.fieldname]"
+							class="mt-0.5 inline-flex flex-shrink-0 items-center gap-1.5 text-[13px] font-medium text-ink-gray-7"
+						>
+							<span
+								class="h-2 w-2 rounded-full"
+								:style="{
+									backgroundColor: statusBorderColor(
+										row[cardStatusColumn.fieldname]
+									),
+								}"
+							/>
+							{{ row[cardStatusColumn.fieldname] }}
+						</span>
+						<LucideIcon
+							name="chevron-right"
+							class="mt-1 h-4 w-4 flex-shrink-0 text-ink-gray-4"
+						/>
 					</div>
 					<dl
 						v-if="cardBodyColumnsFor(row).length"
-						class="mt-2.5 grid grid-cols-2 gap-x-4 gap-y-2.5"
+						class="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-outline-gray-1 px-4 py-3"
 					>
 						<div
 							v-for="col in cardBodyColumnsFor(row)"
 							:key="col.fieldname"
 							class="min-w-0"
 						>
-							<dt class="truncate text-xs text-ink-gray-4">{{ col.label }}</dt>
-							<dd class="truncate text-base text-ink-gray-8">
+							<dt class="truncate text-[13px] text-ink-gray-5">{{ col.label }}</dt>
+							<dd class="truncate text-[15px] text-ink-gray-8">
 								{{ formatValue(row[col.fieldname], col) || "-" }}
 							</dd>
 						</div>
 					</dl>
 					<p
 						v-if="row.modified"
-						class="mt-2.5 text-xs text-ink-gray-5"
+						class="border-t border-outline-gray-1 px-4 py-2.5 text-[13px] text-ink-gray-5"
 						:title="fullDatetime(row.modified)"
 					>
 						Updated {{ timeAgo(row.modified)
@@ -462,6 +473,21 @@
 </template>
 
 <style>
+/* Mobile record cards: feedback on press, not on release. */
+.record-card {
+	-webkit-tap-highlight-color: transparent;
+	transition: background-color 80ms ease-out, transform 120ms ease-out;
+}
+.record-card:active {
+	background-color: var(--surface-gray-2, #f3f3f3);
+	transform: scale(0.99);
+}
+@media (prefers-reduced-motion: reduce) {
+	.record-card:active {
+		transform: none;
+	}
+}
+
 /* The desktop list caps at roughly 17-18 rows tall (up from the ~15 this
 was originally sized for, back when rowHeight was frappe-ui's own default
 40px/2.5rem rather than this page's own 2.25rem - see listViewOptions):
@@ -567,11 +593,12 @@ import ColumnPicker from "@/components/ColumnPicker.vue";
 import SortControl from "@/components/SortControl.vue";
 import { useColumnPrefs } from "@/composables/useColumnPrefs";
 import Skeleton from "@/components/Skeleton.vue";
+import SkeletonTable from "@/components/SkeletonTable.vue";
 import { useMeta, useListFields, useFormFields } from "@/data/useMeta";
 import { linkTitle, isTitledLink, ensureTitlesForRows } from "@/data/linkTitles";
 import { pageTitle as pageTitleRef } from "@/data/pageTitle";
 import { timeAgo, fullDatetime } from "@/utils/time";
-import { isStatusLikeField, statusBadgeClasses, statusBorderColor } from "@/utils/statusColors";
+import { isStatusLikeField, statusBorderColor } from "@/utils/statusColors";
 
 const breakpoints = useBreakpoints(breakpointsTailwind);
 const isMobile = breakpoints.smaller("sm");
@@ -1021,14 +1048,6 @@ function cardBodyColumnsFor(row) {
 			c.fieldname !== cardStatusColumn.value?.fieldname &&
 			row[c.fieldname] !== title
 	);
-}
-
-// A subtle left-border accent on the whole mobile card, colored by
-// whichever status-like column happens to be showing on this list.
-function cardAccentStyle(row) {
-	const statusCol = visibleColumns.value.find((col) => isStatusLikeField(col));
-	if (!statusCol || !row[statusCol.fieldname]) return {};
-	return { borderLeft: `3px solid ${statusBorderColor(row[statusCol.fieldname])}` };
 }
 
 // Refresh re-runs the first page and drops anything loaded past it via

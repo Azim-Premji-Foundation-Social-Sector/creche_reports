@@ -1,6 +1,6 @@
 <template>
 	<AppLayout>
-		<PageHeader description="Budgets, disbursement and utilisation across all partners.">
+		<PageHeader>
 			<template #actions>
 				<Switch
 					v-model="showFullNumbers"
@@ -69,7 +69,7 @@
 			/>
 
 			<section class="mt-6">
-				<h2 class="mb-3 text-base font-semibold text-ink-gray-7">Operational Overview</h2>
+				<h2 class="type-section-title mb-3">Operational Overview</h2>
 				<div
 					v-if="summary.loading && !summary.data"
 					class="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6"
@@ -84,7 +84,7 @@
 						v-for="tile in overviewTiles"
 						:key="tile.key"
 						type="button"
-						class="flex items-center gap-2 rounded-xl border border-outline-gray-1 bg-surface-base p-2 text-left hover:shadow-sm"
+						class="flex items-center gap-2 rounded-xl border border-outline-gray-1 bg-surface-white p-2 text-left hover:shadow-sm"
 						@click="openOverviewModal(tile.key)"
 					>
 						<span
@@ -98,12 +98,10 @@
 							/>
 						</span>
 						<span class="min-w-0">
-							<p
-								class="truncate text-xs font-medium uppercase tracking-wide text-ink-gray-9"
-							>
+							<p class="type-card-title truncate">
 								{{ tile.label }}
 							</p>
-							<p class="mt-0.5 text-base font-semibold" :class="tile.theme.text">
+							<p class="type-metric mt-0.5" :class="tile.theme.text">
 								{{ tile.value }}
 							</p>
 						</span>
@@ -115,9 +113,7 @@
 
 			<template v-if="summary.data">
 				<section class="mt-6">
-					<h2 class="mb-3 text-base font-semibold text-ink-gray-7">
-						Financial Overview
-					</h2>
+					<h2 class="type-section-title mb-3">Financial Overview</h2>
 					<div
 						class="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6"
 					>
@@ -197,10 +193,9 @@
 						<SummaryCard
 							v-if="pendingUtil.loading && !pendingUtil.data"
 							label="Pending Utilization Submission"
-							:value="0"
-							subtitle="Loading…"
 							icon="clock"
 							is-count
+							loading
 						/>
 						<SummaryCard
 							v-else
@@ -216,7 +211,7 @@
 				</section>
 
 				<section class="mt-6">
-					<h2 class="mb-3 text-base font-semibold text-ink-gray-7">Comparison</h2>
+					<h2 class="type-section-title mb-3">Comparison</h2>
 					<div class="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 sm:grid-cols-3">
 						<SplitBarCard
 							title="Budget vs Utilisation"

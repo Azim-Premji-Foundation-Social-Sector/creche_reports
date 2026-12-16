@@ -69,7 +69,7 @@
 
 					<table v-else class="drill-table w-full min-w-max text-left text-sm">
 						<thead
-							class="sticky top-0 z-10 bg-amber-50 text-xs uppercase text-ink-gray-5 dark:bg-amber-900/30"
+							class="type-label sticky top-0 z-10 bg-amber-50 dark:bg-amber-900/30"
 						>
 							<tr>
 								<th class="px-3 py-2 font-medium">#</th>
@@ -202,7 +202,7 @@
 					<textarea
 						v-model="draft.body"
 						rows="8"
-						class="w-full rounded-lg border border-outline-gray-1 bg-surface-base px-3 py-2 text-sm text-ink-gray-9 focus:border-gray-300 focus:outline-none focus:ring-1 focus:ring-gray-300"
+						class="w-full rounded-lg border border-outline-gray-1 bg-surface-white px-3 py-2 text-sm text-ink-gray-9 focus:border-gray-300 focus:outline-none focus:ring-1 focus:ring-gray-300"
 					/>
 				</div>
 				<ErrorMessage :message="sendError" />

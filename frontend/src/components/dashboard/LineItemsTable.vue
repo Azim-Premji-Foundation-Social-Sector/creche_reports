@@ -38,7 +38,7 @@
 
 			<div
 				v-if="!isCollapsed(group.head)"
-				class="divide-y divide-gray-100 bg-surface-base dark:divide-gray-800"
+				class="divide-y divide-gray-100 bg-surface-white dark:divide-gray-800"
 			>
 				<div v-for="row in group.rows" :key="rowKey(row)" class="px-3 py-2.5 pl-6">
 					<div class="flex items-center justify-between gap-2">
@@ -83,7 +83,7 @@
 
 	<div v-else class="overflow-x-auto rounded-xl border border-outline-gray-1">
 		<table class="w-full min-w-max text-left text-sm">
-			<thead class="text-xs uppercase text-ink-gray-5" :class="theme.bg">
+			<thead class="type-label" :class="theme.bg">
 				<tr>
 					<th
 						class="sticky left-0 z-10 min-w-[13.75rem] px-3 py-2 font-medium"
@@ -153,7 +153,7 @@
 						class="hover:bg-gray-50 dark:hover:bg-gray-800/50"
 					>
 						<td
-							class="sticky left-0 z-10 bg-surface-base px-3 py-2 pl-8 text-ink-gray-7"
+							class="sticky left-0 z-10 bg-surface-white px-3 py-2 pl-8 text-ink-gray-7"
 						>
 							<div>{{ row.type_of_expenses || "—" }}</div>
 							<div v-if="row.budget_sub_head" class="text-xs text-ink-gray-4">
