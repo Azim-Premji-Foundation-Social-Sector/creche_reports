@@ -1,126 +1,208 @@
 <template>
-	<nav
-		class="fixed inset-x-0 bottom-0 z-30 flex items-stretch justify-around border-t bg-surface-base pb-[env(safe-area-inset-bottom)] dark:border-gray-800"
-	>
-		<router-link
-			:to="{ name: 'Dashboard' }"
-			class="flex flex-1 flex-col items-center gap-0.5 py-2 text-xs"
-			:class="route.name === 'Dashboard' ? 'nav-active' : 'text-ink-gray-4'"
-		>
-			<LucideIcon name="panels-top-left" class="h-5 w-5" />
-			Dashboard
-		</router-link>
-
-		<!-- Search used to only be reachable by opening the Menu drawer and
-    tapping "Search" inside the embedded sidebar there (two taps) - a
-    direct bottom-nav entry puts it one tap away, same as Dashboard/Menu. -->
-		<button
-			type="button"
-			class="flex flex-1 flex-col items-center gap-0.5 py-2 text-xs text-ink-gray-4"
-			@click="openCommandPalette"
-		>
-			<LucideIcon name="search" class="h-5 w-5" />
-			Search
-		</button>
-
-		<button
-			type="button"
-			class="flex flex-1 flex-col items-center gap-0.5 py-2 text-xs"
-			:class="showMenu ? 'nav-active' : 'text-ink-gray-4'"
-			@click="showMenu = true"
-		>
-			<LucideIcon name="menu" class="h-5 w-5" />
-			Menu
-		</button>
+	<!-- Floating tab bar: a compact translucent capsule centred above the home
+    indicator, sized to its tabs rather than stretched edge to edge, with the
+    page scrolling on beneath it (blurred). One highlight ("lens") sits
+    behind the active tab and slides when it changes. Icons only; each tab's
+    name is its tooltip and accessible label. Height/offset: 56px pill lifted
+    max(12px, safe-area) - MobileShell's bottom padding must clear them. -->
+	<nav class="tab-bar" aria-label="Main">
+		<span
+			class="tab-lens"
+			:class="activeIndex < 0 ? 'tab-lens-hidden' : ''"
+			:style="{ transform: `translateX(${Math.max(0, activeIndex) * 100}%)` }"
+			aria-hidden="true"
+		/>
+		<template v-for="t in tabs" :key="t.key">
+			<!-- Home is the Dashboard, the app's landing page. -->
+			<router-link
+				v-if="t.key === 'home'"
+				:to="{ name: 'Dashboard' }"
+				class="tab"
+				:class="activeKey === t.key ? 'tab-active' : ''"
+				:title="t.label"
+				:aria-label="t.label"
+				:aria-current="activeKey === t.key ? 'page' : undefined"
+			>
+				<LucideIcon :name="t.icon" class="tab-icon" />
+			</router-link>
+			<!-- Flow opens its own chat panel (full screen on a phone); the
+        tab is only there when Frappe loaded Flow's launcher (data/flow.js). -->
+			<button
+				v-else
+				type="button"
+				class="tab"
+				:class="activeKey === t.key ? 'tab-active' : ''"
+				:title="t.label"
+				:aria-label="t.label"
+				:aria-expanded="
+					t.key === 'menu' ? showMenu : t.key === 'flow' ? flowOpen : undefined
+				"
+				:data-flow-button="t.key === 'flow' ? '' : undefined"
+				@click="t.action"
+			>
+				<!-- Flow: an AI "sparkles" line icon in a teal->blue gradient
+          (FlowIcon); the lens moves to it while the panel is open. -->
+				<FlowIcon v-if="t.key === 'flow'" class="tab-icon" />
+				<LucideIcon v-else :name="t.icon" class="tab-icon" />
+			</button>
+		</template>
 	</nav>
 
-	<Transition name="menu-overlay">
-		<div v-if="showMenu" class="fixed inset-0 z-40 bg-black/40" @click.self="showMenu = false">
-			<Transition name="menu-drawer" appear>
-				<div
-					v-if="showMenu"
-					class="h-full w-fit max-w-[80vw] overflow-y-auto bg-surface-base pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]"
-					@click="closeOnSelect"
-				>
-					<!-- frappe-ui's Sidebar renders at a fixed w-60 (240px) internally
-          (disable-collapse keeps it from shrinking to w-12 below `sm`, but
-          doesn't make it fill a wider wrapper). This panel needs w-fit, not
-          just max-w-[80vw] alone - a block-level div with no width at all
-          defaults to filling 100% of its parent (the fixed inset-0
-          backdrop), so dropping the old fixed w-72 without replacing it
-          left an invisible ~60px dead strip to the right of the actual
-          w-60 menu content, inside the drawer's own hit/background area.
-          w-fit shrinks the panel to its content's real width instead. -->
-					<AppSidebar embedded />
-				</div>
-			</Transition>
-		</div>
-	</Transition>
+	<MobileMenuSheet v-model:open="showMenu" />
 </template>
 
 <script setup>
-import { computed, watch } from "vue";
+import { computed } from "vue";
 import { useRoute } from "vue-router";
 import LucideIcon from "@/components/LucideIcon.vue";
-import AppSidebar from "@/components/AppSidebar.vue";
+import FlowIcon from "@/components/FlowIcon.vue";
+import MobileMenuSheet from "@/components/MobileMenuSheet.vue";
 import { showMobileMenu } from "@/data/mobileMenu";
-import { showCommandPalette, openCommandPalette } from "@/data/commandPalette";
+import { openCommandPalette } from "@/data/commandPalette";
+import { flowAvailable, flowOpen, openFlow } from "@/data/flow";
 import { useBackButtonClose } from "@/composables/useBackButtonClose";
 
 const route = useRoute();
 const showMenu = showMobileMenu;
 
-// The device's back button/gesture closes this drawer first, the way it
-// would dismiss any other overlay in a native app, instead of leaving the
-// page or the app underneath it.
-useBackButtonClose(showMenu);
-
-// Picking anything in the drawer closes it, whatever it does - including a
-// link to the page you're already on (which changes no route, so the route
-// watch below would never fire).
-function closeOnSelect(event) {
-	const control = event.target instanceof Element ? event.target.closest("a, button") : null;
-	if (!control) return;
-	showMenu.value = false;
-}
-
-// AppSidebar's own items navigate via router-link - close the drawer
-// whenever that happens, the same way tapping a link in a mobile drawer
-// normally dismisses it. CommandPalette closes itself on selection already,
-// but a route change from elsewhere (e.g. the back button) should still
-// dismiss it rather than leaving a stale overlay open over a new page.
-watch(
-	() => route.fullPath,
-	() => {
-		showMenu.value = false;
-		showCommandPalette.value = false;
-	}
+// Glyphs chosen for even visual weight and a centred silhouette (Flow draws
+// FlowIcon, a gradient AI `sparkles`, instead of its `icon`) and a
+// `layout-grid` for the menu of modules (three thin lines read lighter than
+// the house beside them).
+const tabs = computed(() =>
+	[
+		{ key: "home", label: "Home", icon: "house" },
+		{ key: "search", label: "Search", icon: "search", action: openCommandPalette },
+		flowAvailable.value && { key: "flow", label: "Flow", icon: "sparkle", action: openFlow },
+		{ key: "menu", label: "Menu", icon: "layout-grid", action: () => (showMenu.value = true) },
+	].filter(Boolean)
 );
+
+// One tab is active at a time: an open overlay (Flow's panel, then the menu)
+// wins over the page under it.
+const activeKey = computed(() =>
+	flowOpen.value ? "flow" : showMenu.value ? "menu" : route.name === "Dashboard" ? "home" : null
+);
+const activeIndex = computed(() => tabs.value.findIndex((t) => t.key === activeKey.value));
+
+// The device's back button/gesture closes the menu first, the way it would
+// dismiss any other overlay in a native app, instead of leaving the page.
+// (A navigation closes it from router.js's afterEach.)
+useBackButtonClose(showMenu);
 </script>
 
 <style scoped>
-.nav-active {
-	color: theme("colors.gray.900");
+.tab-bar {
+	--tab-w: 64px;
+	position: fixed;
+	z-index: 30;
+	left: 50%;
+	bottom: max(12px, env(safe-area-inset-bottom));
+	transform: translateX(-50%);
+	transition: opacity 200ms ease-out, transform 300ms cubic-bezier(0.32, 0.72, 0, 1);
+	display: flex;
+	height: 56px;
+	padding: 4px;
+	border-radius: 9999px;
+	background: color-mix(in srgb, var(--surface-white, #fff) 72%, transparent);
+	-webkit-backdrop-filter: blur(24px) saturate(180%);
+	backdrop-filter: blur(24px) saturate(180%);
+	/* A hairline that catches the light, then a soft lift: thicker material,
+	   deeper shadow, as befits the one floating layer on the page. */
+	box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.5),
+		0 0 0 0.5px var(--outline-gray-2, rgba(0, 0, 0, 0.12)), 0 10px 30px rgba(0, 0, 0, 0.14),
+		0 2px 8px rgba(0, 0, 0, 0.06);
 }
-:global(.dark) .nav-active {
-	color: theme("colors.gray.100");
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+	.tab-bar {
+		background: var(--surface-white, #fff);
+	}
+}
+@media (prefers-reduced-transparency: reduce) {
+	.tab-bar {
+		background: var(--surface-white, #fff);
+		-webkit-backdrop-filter: none;
+		backdrop-filter: none;
+	}
+}
+@media (prefers-contrast: more) {
+	.tab-bar {
+		background: var(--surface-white, #fff);
+		box-shadow: 0 0 0 1px var(--outline-gray-4, #000);
+	}
 }
 
-.menu-overlay-enter-active,
-.menu-overlay-leave-active {
-	transition: opacity 0.2s ease;
+/* 64x48 per tab: well past the 44px touch target, and every icon centred in
+   an identical slot so the four share one rhythm. */
+.tab {
+	position: relative;
+	z-index: 1;
+	display: flex;
+	width: var(--tab-w);
+	height: 48px;
+	align-items: center;
+	justify-content: center;
+	border-radius: 9999px;
+	color: var(--ink-gray-6, #6b6b6b);
+	-webkit-tap-highlight-color: transparent;
+	touch-action: manipulation;
+	transition: color 200ms ease-out, transform 120ms ease-out;
 }
-.menu-overlay-enter-from,
-.menu-overlay-leave-to {
+.tab:active {
+	transform: scale(0.9);
+}
+.tab:focus-visible {
+	outline: 2px solid var(--outline-gray-4, #999);
+	outline-offset: -2px;
+}
+.tab-icon {
+	width: 20px;
+	height: 20px;
+	stroke-width: 1.75;
+	transition: stroke-width 200ms ease-out;
+}
+/* Active reads by weight as well as colour (Apple's outline -> fill). */
+.tab-active {
+	color: var(--ink-gray-9, #171717);
+}
+.tab-active .tab-icon {
+	stroke-width: 2.25;
+}
+
+/* FlowIcon's gradient stops (AI teal -> blue), lighter on the dark bar.
+   Scoped style: the dark rule must be :global([data-theme="dark"] .x). */
+.tab-bar {
+	--flow-ai-a: #0d9488;
+	--flow-ai-b: #2563eb;
+}
+:global([data-theme="dark"] .tab-bar) {
+	--flow-ai-a: #2dd4bf;
+	--flow-ai-b: #60a5fa;
+}
+
+.tab-lens {
+	position: absolute;
+	top: 4px;
+	left: 4px;
+	width: var(--tab-w);
+	height: 48px;
+	border-radius: 9999px;
+	background: var(--surface-gray-3, rgba(0, 0, 0, 0.08));
+	/* Critically damped feel: quick out, no overshoot (it isn't thrown). */
+	transition: transform 380ms cubic-bezier(0.32, 0.72, 0, 1), opacity 200ms ease-out;
+}
+.tab-lens-hidden {
 	opacity: 0;
 }
 
-.menu-drawer-enter-active,
-.menu-drawer-leave-active {
-	transition: transform 0.2s ease;
-}
-.menu-drawer-enter-from,
-.menu-drawer-leave-to {
-	transform: translateX(-100%);
+@media (prefers-reduced-motion: reduce) {
+	.tab,
+	.tab-icon,
+	.tab-lens {
+		transition: opacity 150ms ease;
+	}
+	.tab:active {
+		transform: none;
+	}
 }
 </style>

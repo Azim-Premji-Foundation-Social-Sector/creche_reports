@@ -294,3 +294,13 @@ doctype list view's own table/grid elsewhere stays plain, unbordered). */
 .drill-table {
   border-collapse: collapse;
 }
+
+/* The phone tab bar (MobileNav.vue, z-30) would otherwise float over every
+   modal: frappe-ui's Dialog sets no z-index. While any modal is open it
+   sinks out of the way, and comes back the same way when it closes. */
+body:has(.dialog-overlay, [role="dialog"][aria-modal="true"]) nav[aria-label="Main"] {
+	opacity: 0;
+	pointer-events: none;
+	transform: translate(-50%, 16px);
+}
+
