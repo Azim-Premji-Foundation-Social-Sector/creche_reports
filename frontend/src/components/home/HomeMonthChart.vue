@@ -1,6 +1,7 @@
 <template>
 	<!-- Month by month on one money axis, two forms:
-	  cash    - "cash position": released so far vs spent so far as two lines,
+	  cash    - "cash position": budget (approved) so far as a dashed line, and
+            released so far vs spent so far as two solid lines,
 	            the gap between them shaded green while the partner still holds
 	            money and red once more was spent than released (split exactly
 	            where the lines cross). Headline numbers above, amounts at the
@@ -15,8 +16,13 @@
 			<div v-for="s in cashSeries" :key="s.key" class="min-w-0">
 				<div class="flex items-center gap-1.5 text-sm text-ink-gray-6">
 					<span
-						class="h-0.5 w-3 rounded-full"
-						:style="{ background: `var(${s.color})` }"
+						class="w-3"
+						:class="s.dash ? 'border-t-2 border-dashed' : 'h-0.5 rounded-full'"
+						:style="
+							s.dash
+								? { borderColor: `var(${s.color})` }
+								: { background: `var(${s.color})` }
+						"
 					/>
 					{{ s.label }} so far
 				</div>
@@ -157,6 +163,7 @@
 							stroke-width="2"
 							stroke-linejoin="round"
 							stroke-linecap="round"
+							:stroke-dasharray="s.dash ? '5 4' : null"
 							:style="{ stroke: `var(${s.color})` }"
 						/>
 						<circle
@@ -201,8 +208,13 @@
 							class="flex items-center gap-2 py-0.5 text-ink-gray-7"
 						>
 							<span
-								class="h-0.5 w-2.5 shrink-0 rounded-full"
-								:style="{ background: `var(${s.color})` }"
+								class="w-2.5 shrink-0"
+								:class="s.dash ? 'border-t-2 border-dashed' : 'h-0.5 rounded-full'"
+								:style="
+									s.dash
+										? { borderColor: `var(${s.color})` }
+										: { background: `var(${s.color})` }
+								"
 							/>
 							<span class="flex-1">{{ s.label }}</span>
 							<span class="tabular-nums text-ink-gray-9">{{
@@ -277,7 +289,10 @@ const series = computed(() => [
 	{ key: "di", label: props.partner ? "Received" : "Disbursed", color: "--s2" },
 	{ key: "ut", label: "Utilised", color: "--s3" },
 ]);
+// Budget (approved, prorated by month) is the plan the other two are read
+// against, so it is drawn dashed.
 const cashSeries = computed(() => [
+	{ key: "ap", label: "Budget", color: "--s1", dash: true },
 	{ key: "di", label: released.value, color: "--s2" },
 	{ key: "ut", label: "Spent", color: "--s3" },
 ]);
@@ -304,7 +319,9 @@ const months = computed(() => {
 		};
 	});
 });
-const last = computed(() => months.value[months.value.length - 1] || { c: { di: 0, ut: 0 } });
+const last = computed(
+	() => months.value[months.value.length - 1] || { c: { ap: 0, di: 0, ut: 0 } }
+);
 const held = (m) => m.c.di - m.c.ut;
 const balance = computed(() => held(last.value));
 // Thin out the month names when the slots get narrow; year marks always show.
@@ -341,7 +358,7 @@ function niceStep(max) {
 const top = computed(() => {
 	const vals =
 		props.mode === "cash"
-			? months.value.flatMap((m) => [m.c.di, m.c.ut])
+			? months.value.flatMap((m) => [m.c.ap, m.c.di, m.c.ut])
 			: months.value.flatMap((m) => [m.ap, m.di, m.ut]);
 	const max = Math.max(0, ...vals);
 	if (!max) return 1;
@@ -434,11 +451,11 @@ const endLabels = computed(() => {
 	const ls = cashSeries.value
 		.map((s) => ({ key: s.key, v: last.value.c[s.key], y: y(last.value.c[s.key]) }))
 		.sort((p, q) => p.y - q.y);
-	if (ls.length === 2 && ls[1].y - ls[0].y < 14) {
-		const mid = (ls[0].y + ls[1].y) / 2;
-		ls[0].y = mid - 7;
-		ls[1].y = mid + 7;
-	}
+	// Push each label down until it clears the one above, then shift the whole
+	// stack back up if that ran it past the baseline.
+	for (let k = 1; k < ls.length; k++) ls[k].y = Math.max(ls[k].y, ls[k - 1].y + 14);
+	const over = ls.length ? ls[ls.length - 1].y - y(0) : 0;
+	if (over > 0) for (const l of ls) l.y -= over;
 	return ls;
 });
 
@@ -453,9 +470,11 @@ function axisMoney(v) {
 }
 function monthAria(m) {
 	if (props.mode === "cash")
-		return `${m.label}: ${released.value.toLowerCase()} so far ${money(
-			m.c.di
-		)}, spent so far ${money(m.c.ut)}. Open the month.`;
+		return `${m.label}: budget so far ${money(
+			m.c.ap
+		)}, ${released.value.toLowerCase()} so far ${money(m.c.di)}, spent so far ${money(
+			m.c.ut
+		)}. Open the month.`;
 	return `${m.label}: ${series.value
 		.map((s) => `${s.label} ${money(m[s.key])}`)
 		.join(", ")}. Open the month.`;
@@ -463,7 +482,7 @@ function monthAria(m) {
 const ariaLabel = computed(() => {
 	const span = rangeLabel(props.data, 0, months.value.length - 1);
 	return props.mode === "cash"
-		? `${released.value} so far against spent so far, by month, ${span}`
+		? `Budget, ${released.value.toLowerCase()} and spent so far, by month, ${span}`
 		: `Approved, ${series.value[1].label.toLowerCase()} and utilised by month, ${span}`;
 });
 
