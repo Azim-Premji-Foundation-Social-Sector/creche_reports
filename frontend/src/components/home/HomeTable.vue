@@ -9,6 +9,37 @@
 	be squeezed, e.g. beside the map in HomeGeoDialog), two to a row from sm. -->
 	<!-- In `cards` mode every card is the same size (auto-rows-fr + h-full) and
 	the text is a step larger: on desktop the phone sizes read too small. -->
+	<!-- Cards have no header row to click, so they get a "Sort by" field and
+	a direction toggle instead (same sort state as the table's headers). -->
+	<div
+		v-if="rows.length > 1"
+		class="mb-2 flex items-center gap-2"
+		:class="cards ? '' : 'sm:hidden'"
+	>
+		<span class="type-label shrink-0">Sort by</span>
+		<Select
+			v-model="sortField"
+			class="min-w-0 flex-1 sm:max-w-[14rem]"
+			:options="sortOptions"
+		/>
+		<Button
+			:aria-label="
+				sort?.dir === 'asc'
+					? 'Ascending, switch to descending'
+					: 'Descending, switch to ascending'
+			"
+			:title="sort?.dir === 'asc' ? 'Ascending' : 'Descending'"
+			:disabled="!sort"
+			@click="sort && toggle(sort.key)"
+		>
+			<template #icon>
+				<LucideIcon
+					:name="sort?.dir === 'asc' ? 'arrow-up-narrow-wide' : 'arrow-down-wide-narrow'"
+					class="size-4"
+				/>
+			</template>
+		</Button>
+	</div>
 	<ul :class="cards ? 'grid auto-rows-fr gap-2 sm:grid-cols-2' : 'space-y-2 sm:hidden'">
 		<li
 			:class="cards ? 'h-full' : ''"
@@ -133,18 +164,34 @@
 		v-if="!cards"
 		class="overflow-x-auto rounded-lg border border-outline-gray-2 max-sm:hidden"
 	>
-		<table class="w-full min-w-[720px] text-base">
+		<table class="w-full min-w-[720px] text-base" :class="equal ? 'table-fixed' : ''">
 			<thead class="bg-surface-gray-1">
 				<tr>
-					<th :class="['type-label px-3 py-2 text-left', STICKY, 'bg-surface-gray-1']">
-						{{ FACETS[level].label }}
+					<th
+						:class="['type-label px-3 py-2 text-left', STICKY, 'bg-surface-gray-1']"
+						:aria-sort="ariaSort(NAME)"
+					>
+						<SortHeader
+							:label="FACETS[level].label"
+							:sort-key="NAME"
+							:sort="sort"
+							@sort="toggle(NAME)"
+						/>
 					</th>
 					<th
 						v-for="c in cols"
 						:key="c.key"
-						class="type-label whitespace-nowrap px-3 py-2 text-right"
+						class="type-label px-3 py-2 text-right"
+						:class="equal ? '' : 'whitespace-nowrap'"
+						:aria-sort="ariaSort(c.key)"
 					>
-						{{ c.label }}
+						<SortHeader
+							:label="c.label"
+							:sort-key="c.key"
+							:sort="sort"
+							align="right"
+							@sort="toggle(c.key)"
+						/>
 					</th>
 					<th v-if="clickable" class="w-8" />
 				</tr>
@@ -207,10 +254,12 @@
 </template>
 
 <script setup>
-import { computed, defineComponent, h, ref } from "vue";
-import { Badge, Button } from "frappe-ui";
+import { computed, defineComponent, h, ref, watch } from "vue";
+import { Badge, Button, Select } from "frappe-ui";
 import LucideIcon from "@/components/LucideIcon.vue";
-import { FACETS, pctLabel, money } from "@/composables/useHomeExplore";
+import SortHeader from "@/components/SortHeader.vue";
+import { FACETS, pctLabel, pctOf, money } from "@/composables/useHomeExplore";
+import { useTableSort } from "@/composables/useTableSort";
 
 const props = defineProps({
 	level: { type: String, required: true },
@@ -223,6 +272,12 @@ const props = defineProps({
 	partner: { type: Boolean, default: false },
 	// Cards instead of the table at every width.
 	cards: { type: Boolean, default: false },
+	// Every column the same width (table-fixed; the chevron column keeps w-8).
+	equal: { type: Boolean, default: false },
+	// Starting order, { key, dir } (key "name" = the first column, else a
+	// column key). Default: months newest first (the End date's month on
+	// top - user's request), anything else in the order it was given.
+	defaultSort: { type: Object, default: null },
 });
 defineEmits(["open"]);
 
@@ -230,8 +285,6 @@ defineEmits(["open"]);
 // screens, so every row keeps its name; a hairline marks the edge there.
 const STICKY = "sticky left-0 z-[1] max-md:border-r max-md:border-outline-gray-1";
 
-const shown = ref(25);
-const shownRows = computed(() => props.rows.slice(0, shown.value));
 const maxUt = computed(() => Math.max(0, ...props.rows.map((r) => r.ut)));
 
 const cols = computed(() => {
@@ -266,6 +319,64 @@ const cols = computed(() => {
 			  ];
 	return props.share ? [...base, { key: "share", label: "Share of spend" }] : base;
 });
+
+// --- sorting: click a header (table) or pick "Sort by" (cards) -------------
+const NAME = "name";
+const startSort = () =>
+	props.defaultSort || (props.level === "month" ? { key: NAME, dir: "desc" } : null);
+function sortValue(r, key) {
+	switch (key) {
+		case NAME:
+			// Months sort by date, not by their label's text.
+			return props.level === "month" ? r.v : String(r.label ?? "");
+		case "diPct":
+			return r.di;
+		case "utAp":
+			return pctOf(r.ut, r.ap);
+		case "utDi":
+			return pctOf(r.ut, r.di);
+		case "exp":
+			return r.expectedBank;
+		case "gap":
+			return r.gap == null || Math.abs(r.gap) < 1 ? null : Math.abs(r.gap);
+		case "reports":
+			// "Reports in" counts what came in; the badge column ranks late first.
+			return props.level === "month" ? r.reportsIn : r.reportsExpected ? r.late : null;
+		default:
+			return r[key];
+	}
+}
+const { sort, toggle, reset, sorted, ariaSort } = useTableSort(() => props.rows, sortValue, {
+	initial: startSort,
+	// Names A-Z (months newest first), figures largest first.
+	firstDir: (key) => (key === NAME && props.level !== "month" ? "asc" : "desc"),
+});
+// Another breakdown (e.g. drilling state -> district) starts from its own
+// default again; a column it no longer has is dropped.
+watch(
+	() => props.level,
+	() => reset()
+);
+watch(cols, () => {
+	if (sort.value && sort.value.key !== NAME && !cols.value.some((c) => c.key === sort.value.key))
+		reset();
+});
+const sortOptions = computed(() => [
+	// Only lists that start in the given order can go back to it.
+	...(startSort() ? [] : [{ label: "Default order", value: "" }]),
+	{ label: FACETS[props.level].label, value: NAME },
+	...cols.value.map((c) => ({ label: c.label, value: c.key })),
+]);
+const sortField = computed({
+	get: () => sort.value?.key || "",
+	set: (k) => {
+		if (!k) sort.value = null;
+		else if (sort.value?.key !== k) toggle(k);
+	},
+});
+
+const shown = ref(25);
+const shownRows = computed(() => sorted.value.slice(0, shown.value));
 
 // Phone cards: utilised is the headline, measured against what it is
 // judged by (disbursed, or approved for an expense head); reports sit in the

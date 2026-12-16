@@ -47,17 +47,42 @@
 						<table class="w-full min-w-[640px] text-base">
 							<thead class="bg-surface-gray-1">
 								<tr>
-									<th class="type-label px-3 py-2 text-left">
-										{{ FACETS[by].label }}
+									<th
+										class="type-label px-3 py-2 text-left"
+										:aria-sort="rowSort.ariaSort('name')"
+									>
+										<SortHeader
+											:label="FACETS[by].label"
+											sort-key="name"
+											:sort="rowSort.sort.value"
+											@sort="rowSort.toggle('name')"
+										/>
 									</th>
 									<th
-										v-for="c in cols"
+										v-for="(c, i) in cols"
 										:key="c.label"
 										class="type-label whitespace-nowrap px-3 py-2 text-right"
+										:aria-sort="rowSort.ariaSort(i)"
 									>
-										{{ c.label }}
+										<SortHeader
+											:label="c.label"
+											:sort-key="i"
+											:sort="rowSort.sort.value"
+											align="right"
+											@sort="rowSort.toggle(i)"
+										/>
 									</th>
-									<th class="type-label w-40 px-3 py-2 text-left">Share</th>
+									<th
+										class="type-label w-40 px-3 py-2 text-left"
+										:aria-sort="rowSort.ariaSort('share')"
+									>
+										<SortHeader
+											label="Share"
+											sort-key="share"
+											:sort="rowSort.sort.value"
+											@sort="rowSort.toggle('share')"
+										/>
+									</th>
 								</tr>
 							</thead>
 							<tbody>
@@ -160,8 +185,15 @@
 											:class="
 												i >= entries.numFrom ? 'text-right' : 'text-left'
 											"
+											:aria-sort="entrySort.ariaSort(i)"
 										>
-											{{ c }}
+											<SortHeader
+												:label="c"
+												:sort-key="i"
+												:sort="entrySort.sort.value"
+												:align="i >= entries.numFrom ? 'right' : 'left'"
+												@sort="entrySort.toggle(i)"
+											/>
 										</th>
 										<th class="w-8" />
 									</tr>
@@ -231,6 +263,8 @@
 import { computed, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { Button, Dialog, TabButtons } from "frappe-ui";
+import SortHeader from "@/components/SortHeader.vue";
+import { useTableSort } from "@/composables/useTableSort";
 import {
 	FACETS,
 	facetValue,
@@ -240,6 +274,7 @@ import {
 	monthLabel,
 	rangeLabel,
 	pctLabel,
+	pctOf,
 	summarise,
 } from "@/composables/useHomeExplore";
 import { formatDate } from "@/composables/useDashboardFormat";
@@ -343,6 +378,7 @@ const SPECS = computed(() => ({
 			col("Reported bank", (r) => r.bank),
 			{
 				label: "Gap",
+				get: (r) => (r.gap == null || Math.abs(r.gap) < 1 ? null : Math.abs(r.gap)),
 				show: (r) =>
 					r.gap == null || Math.abs(r.gap) < 1
 						? "—"
@@ -359,6 +395,7 @@ function col(label, get, { head, neg } = {}) {
 	return {
 		label,
 		head,
+		get,
 		show: (r) => (get(r) == null ? "—" : money(get(r))),
 		tone: (r) => (neg && get(r) < 0 ? "text-ink-red-4" : ""),
 	};
@@ -367,6 +404,7 @@ function pctCol(label, get, { head, over } = {}) {
 	return {
 		label,
 		head,
+		get: (r) => pctOf(...get(r)),
 		show: (r) => pctLabel(...get(r)),
 		tone: (r) => {
 			const [a, b] = get(r);
@@ -439,8 +477,26 @@ const rows = computed(() => {
 			by.value === "month" ? a.v - b.v : Math.abs(v(b) ?? 0) - Math.abs(v(a) ?? 0)
 		);
 });
+// Click a header to sort; months start newest first (user's request), any
+// other breakdown largest first (the order `rows` comes in).
+const rowSort = useTableSort(
+	rows,
+	(r, k) =>
+		k === "name"
+			? by.value === "month"
+				? r.v
+				: String(r.label ?? "")
+			: k === "share"
+			? Math.abs(spec.value.value(r) ?? 0)
+			: cols.value[k]?.get?.(r),
+	{
+		initial: () => (by.value === "month" ? { key: "name", dir: "desc" } : null),
+		firstDir: (k) => (k === "name" && by.value !== "month" ? "asc" : "desc"),
+	}
+);
+watch([() => props.metric, by, () => props.modelValue], () => rowSort.reset());
 const shown = ref(25);
-const shownRows = computed(() => rows.value.slice(0, shown.value));
+const shownRows = computed(() => rowSort.sorted.value.slice(0, shown.value));
 const shareBase = computed(() =>
 	rows.value.reduce((n, r) => n + Math.abs(spec.value.value(r) ?? 0), 0)
 );
@@ -483,6 +539,7 @@ const entries = computed(() => {
 			.map(([b, , on, amount, name], i) => ({
 				key: `${name}:${i}`,
 				cells: [formatDate(on), budgetCell(b), money(amount)],
+				vals: [on, budgetCell(b), amount],
 				link: link("Creche Disbursement", name),
 			}));
 		return {
@@ -509,6 +566,7 @@ const entries = computed(() => {
 			.map((x) => ({
 				key: `${x.b}:${x.mm}`,
 				cells: [monthLabel(data, x.mm), budgetCell(x.b), money(x.ut)],
+				vals: [x.mm, budgetCell(x.b), x.ut],
 				link: link("Creche utilisation", x.name),
 			}));
 		return {
@@ -547,6 +605,13 @@ const entries = computed(() => {
 						rep ? money(rep.balance) : "—",
 						hasGap ? `${gap > 0 ? "+" : "−"}${money(Math.abs(gap))}` : "—",
 					],
+					vals: [
+						budgetCell(b),
+						rep ? rep.mm : null,
+						expected,
+						rep ? rep.balance : null,
+						hasGap ? Math.abs(gap) : null,
+					],
 					tones: [
 						"",
 						rep ? "" : "text-ink-amber-3",
@@ -567,8 +632,25 @@ const entries = computed(() => {
 	}
 	return null;
 });
+// Each entry row carries `vals`, the raw value behind each cell, to sort on.
+const entrySort = useTableSort(
+	() => entries.value?.rows || [],
+	(e, i) => e.vals?.[i],
+	{
+		// Disbursements and reports start newest first.
+		initial: () =>
+			props.metric === "di" || props.metric === "ut" ? { key: 0, dir: "desc" } : null,
+		// Figures and dates largest/newest first, names A-Z.
+		firstDir: (i) =>
+			typeof entries.value?.rows[0]?.vals?.[i] === "number" ||
+			(i === 0 && (props.metric === "di" || props.metric === "ut"))
+				? "desc"
+				: "asc",
+	}
+);
+watch([() => props.metric, () => props.modelValue], () => entrySort.reset());
 const entriesShown = ref(25);
-const shownEntries = computed(() => entries.value?.rows.slice(0, entriesShown.value) || []);
+const shownEntries = computed(() => entrySort.sorted.value.slice(0, entriesShown.value) || []);
 
 function go(path) {
 	open.value = false;

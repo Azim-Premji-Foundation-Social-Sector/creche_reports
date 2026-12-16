@@ -28,13 +28,21 @@
 			<table class="w-full min-w-[720px] text-base" :class="loading ? 'opacity-60' : ''">
 				<thead class="bg-surface-gray-1">
 					<tr>
-						<th class="type-label px-3 py-2 text-left">Line item</th>
-						<th class="type-label whitespace-nowrap px-3 py-2 text-right">Approved</th>
-						<th class="type-label whitespace-nowrap px-3 py-2 text-right">Utilised</th>
-						<th class="type-label whitespace-nowrap px-3 py-2 text-right">
-							Utilised of approved
+						<th
+							v-for="(c, i) in SORT_COLS"
+							:key="c.key"
+							class="type-label whitespace-nowrap px-3 py-2"
+							:class="i ? 'text-right' : 'text-left'"
+							:aria-sort="ariaSort(c.key)"
+						>
+							<SortHeader
+								:label="c.label"
+								:sort-key="c.key"
+								:sort="sort"
+								:align="i ? 'right' : 'left'"
+								@sort="toggleSort(c.key)"
+							/>
 						</th>
-						<th class="type-label whitespace-nowrap px-3 py-2 text-right">Balance</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -192,8 +200,10 @@
 import { computed, defineComponent, h, ref, watch } from "vue";
 import { Badge, Button, Checkbox, ErrorMessage, TextInput } from "frappe-ui";
 import SkeletonTable from "@/components/SkeletonTable.vue";
+import SortHeader from "@/components/SortHeader.vue";
+import { compareBy } from "@/composables/useTableSort";
 import { fetchV2 } from "@/composables/useApiV2";
-import { money, pctLabel } from "@/composables/useHomeExplore";
+import { money, pctLabel, pctOf } from "@/composables/useHomeExplore";
 
 const props = defineProps({
 	startDate: { type: String, required: true },
@@ -241,6 +251,26 @@ watch(
 const q = ref("");
 const onlyOver = ref(false);
 
+// Click a header to sort: every level (main heads, the sub heads under each,
+// the line items under each) is sorted the same way. Default: largest
+// approved first.
+const SORT_COLS = [
+	{ key: "label", label: "Line item", get: (n) => n.label },
+	{ key: "approved", label: "Approved", get: (n) => n.approved },
+	{ key: "utilised", label: "Utilised", get: (n) => n.utilised },
+	{ key: "pct", label: "Utilised of approved", get: (n) => pctOf(n.utilised, n.approved) },
+	{ key: "balance", label: "Balance", get: (n) => n.approved - n.utilised },
+];
+const sort = ref(null);
+function toggleSort(key) {
+	sort.value =
+		sort.value?.key === key
+			? { key, dir: sort.value.dir === "asc" ? "desc" : "asc" }
+			: { key, dir: key === "label" ? "asc" : "desc" };
+}
+const ariaSort = (key) =>
+	sort.value?.key === key ? (sort.value.dir === "asc" ? "ascending" : "descending") : "none";
+
 // main head > sub head > line item, each level summed from its leaves.
 const tree = computed(() => {
 	const s = q.value.trim().toLowerCase();
@@ -264,10 +294,12 @@ const tree = computed(() => {
 		}
 	}
 	const byAp = (a, b) => b.approved - a.approved || b.utilised - a.utilised;
-	const out = [...mains.values()].sort(byAp);
+	const picked = compareBy((n, k) => SORT_COLS.find((c) => c.key === k).get(n), sort.value);
+	const cmp = picked ? (a, b) => picked(a, b) || byAp(a, b) : byAp;
+	const out = [...mains.values()].sort(cmp);
 	for (const m of out) {
-		m.children.sort(byAp);
-		for (const sub of m.children) sub.children.sort(byAp);
+		m.children.sort(cmp);
+		for (const sub of m.children) sub.children.sort(cmp);
 	}
 	return out;
 });

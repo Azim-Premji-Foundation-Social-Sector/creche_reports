@@ -74,8 +74,15 @@
 										:key="col.key"
 										class="px-3 py-2 font-medium"
 										:class="col.align === 'right' ? 'text-right' : ''"
+										:aria-sort="ariaSort(col.key)"
 									>
-										{{ col.label }}
+										<SortHeader
+											:label="col.label"
+											:sort-key="col.key"
+											:sort="sort"
+											:align="col.align === 'right' ? 'right' : 'left'"
+											@sort="toggle(col.key)"
+										/>
 									</th>
 								</tr>
 							</thead>
@@ -93,7 +100,7 @@
 									</td>
 								</tr>
 								<tr
-									v-for="(row, i) in filteredRows"
+									v-for="(row, i) in sortedRows"
 									:key="i"
 									class="hover:bg-gray-50 dark:hover:bg-gray-800/50"
 								>
@@ -183,6 +190,8 @@ AppSidebar.vue's own equivalent breakpoints. */
 import { computed, watch } from "vue";
 import { Dialog, Dropdown, ErrorMessage, Switch, TextInput } from "frappe-ui";
 import LucideIcon from "@/components/LucideIcon.vue";
+import SortHeader from "@/components/SortHeader.vue";
+import { useTableSort } from "@/composables/useTableSort";
 import IndiaMap from "@/components/dashboard/IndiaMap.vue";
 import {
 	formatInr,
@@ -285,47 +294,66 @@ const columns = computed(() => {
 const rows = computed(() => {
 	switch (props.stat) {
 		case "partners":
-			return props.partners.map((p) => ({
-				partner_name: p.partner_name,
-				budget_count: (p.budgets || []).length,
-				total_budget: formatInr(p.total_budget),
-			}));
+			return props.partners.map((p) =>
+				withRaw(
+					{
+						partner_name: p.partner_name,
+						budget_count: (p.budgets || []).length,
+						total_budget: formatInr(p.total_budget),
+					},
+					{ total_budget: Number(p.total_budget) || 0 }
+				)
+			);
 		case "budgets":
 			// Each budget's dates come through as grant_start/grant_end (see
 			// creche_dashboard.py's get_partner_budget_summary) - renamed to the
 			// column keys above since "grant_start"/"grant_end" would be a
 			// confusing label-to-field mismatch for a plain "Start Date" column.
-			return allBudgets().map((b) => ({
-				budget_reference_name: b.budget_reference_name,
-				partner_name: b.partner_name,
-				partner_id: b.partner_id,
-				grant_id: b.grant_id,
-				financial_year: b.financial_year,
-				state: b.state,
-				district: b.district,
-				block: b.block,
-				no_of_creches: b.no_of_creches,
-				start_date: formatDate(b.grant_start),
-				end_date: formatDate(b.grant_end),
-				budget_status: b.budget_status,
-				budget: formatInr(b.budget),
-			}));
+			return allBudgets().map((b) =>
+				withRaw(
+					{
+						budget_reference_name: b.budget_reference_name,
+						partner_name: b.partner_name,
+						partner_id: b.partner_id,
+						grant_id: b.grant_id,
+						financial_year: b.financial_year,
+						state: b.state,
+						district: b.district,
+						block: b.block,
+						no_of_creches: b.no_of_creches,
+						start_date: formatDate(b.grant_start),
+						end_date: formatDate(b.grant_end),
+						budget_status: b.budget_status,
+						budget: formatInr(b.budget),
+					},
+					{
+						start_date: b.grant_start,
+						end_date: b.grant_end,
+						budget: Number(b.budget) || 0,
+					}
+				)
+			);
 		case "creches":
 			return allBudgets()
 				.filter((b) => b.no_of_creches)
-				.map((b) => ({
-					budget_reference_name: b.budget_reference_name,
-					partner_name: b.partner_name,
-					partner_id: b.partner_id,
-					financial_year: b.financial_year,
-					state: b.state,
-					district: b.district,
-					block: b.block,
-					start_date: formatDate(b.grant_start),
-					end_date: formatDate(b.grant_end),
-					budget_status: b.budget_status,
-					no_of_creches: b.no_of_creches,
-				}));
+				.map((b) =>
+					withRaw(
+						{
+							budget_reference_name: b.budget_reference_name,
+							partner_name: b.partner_name,
+							partner_id: b.partner_id,
+							financial_year: b.financial_year,
+							state: b.state,
+							district: b.district,
+							block: b.block,
+							start_date: formatDate(b.grant_start),
+							end_date: formatDate(b.grant_end),
+							budget_status: b.budget_status,
+							no_of_creches: b.no_of_creches,
+						},
+						{ start_date: b.grant_start, end_date: b.grant_end }
+					)
+				);
 		case "states":
 			return groupByField("state");
 		case "districts":
@@ -397,8 +425,29 @@ function fieldsForStat(stat) {
 }
 
 const { searchQuery, filteredRows } = useTableSearch(rows, fieldsForStat(props.stat));
+// Click a header to sort. Money and dates are shown formatted, so each row
+// keeps its raw values in a hidden (non-enumerable, so never exported)
+// `_raw` to sort on.
+const {
+	sort,
+	toggle,
+	reset,
+	sorted: sortedRows,
+	ariaSort,
+} = useTableSort(filteredRows, (row, key) => row._raw?.[key] ?? row[key], {
+	firstDir: (key) =>
+		columns.value.find((c) => c.key === key)?.align === "right" ? "desc" : "asc",
+});
+function withRaw(row, raw) {
+	Object.defineProperty(row, "_raw", { value: raw, enumerable: false });
+	return row;
+}
+
 watch(isOpen, (open) => {
-	if (open) searchQuery.value = "";
+	if (open) {
+		searchQuery.value = "";
+		reset();
+	}
 });
 
 // Exports exactly what's currently visible (filteredRows, not the full
@@ -410,12 +459,12 @@ const exportOptions = [
 	{
 		label: "Excel (.xlsx)",
 		icon: "lucide-download",
-		onClick: () => exportTable(title.value, columns.value, filteredRows.value, "xlsx"),
+		onClick: () => exportTable(title.value, columns.value, sortedRows.value, "xlsx"),
 	},
 	{
 		label: "PDF (A4)",
 		icon: "lucide-file-text",
-		onClick: () => exportTable(title.value, columns.value, filteredRows.value, "pdf"),
+		onClick: () => exportTable(title.value, columns.value, sortedRows.value, "pdf"),
 	},
 ];
 </script>
