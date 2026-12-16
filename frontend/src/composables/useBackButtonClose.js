@@ -1,4 +1,4 @@
-import { watch } from 'vue'
+import { onBeforeUnmount, watch } from "vue";
 
 // Makes a mobile overlay (the hamburger drawer, the AI assistant dialog, any
 // full-screen sheet) dismissible via the device's own back button/gesture,
@@ -18,24 +18,36 @@ import { watch } from 'vue'
 // overlay opens - without this, a user bouncing an overlay open/closed
 // repeatedly would need to presses back that many extra times to actually
 // leave the page afterward.
+//
+// If the overlay closes because the app navigated somewhere (a link inside
+// it), the marker entry is left alone: history.back() at that point would
+// undo the navigation that is closing it. The marker then just sits under
+// the new page, and Back from there lands on the page the overlay was opened
+// on - which is where Back should go anyway.
 export function useBackButtonClose(isOpen) {
-  let consumedByUs = false
+	let consumedByUs = false;
+	let openedAt = "";
 
-  function onPopState() {
-    if (isOpen.value) {
-      consumedByUs = true
-      isOpen.value = false
-    }
-  }
+	function onPopState() {
+		if (isOpen.value) {
+			consumedByUs = true;
+			isOpen.value = false;
+		}
+	}
 
-  watch(isOpen, (open, wasOpen) => {
-    if (open && !wasOpen) {
-      window.history.pushState({ overlay: true }, '')
-      window.addEventListener('popstate', onPopState)
-    } else if (!open && wasOpen) {
-      window.removeEventListener('popstate', onPopState)
-      if (!consumedByUs) window.history.back()
-      consumedByUs = false
-    }
-  })
+	watch(isOpen, (open, wasOpen) => {
+		if (open && !wasOpen) {
+			window.history.pushState({ overlay: true }, "");
+			openedAt = window.location.href;
+			window.addEventListener("popstate", onPopState);
+		} else if (!open && wasOpen) {
+			window.removeEventListener("popstate", onPopState);
+			if (!consumedByUs && window.location.href === openedAt) window.history.back();
+			consumedByUs = false;
+		}
+	});
+
+	// The page this overlay lives on can unmount while it is open (each page
+	// has its own layout); drop the listener with it.
+	onBeforeUnmount(() => window.removeEventListener("popstate", onPopState));
 }

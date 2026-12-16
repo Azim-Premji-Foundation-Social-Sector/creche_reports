@@ -115,9 +115,7 @@
 				</div>
 
 				<div class="drill-scroll mt-3 min-h-0 flex-1 overflow-x-auto overflow-y-auto">
-					<div v-if="currentLoading" class="space-y-2">
-						<Skeleton v-for="i in 6" :key="i" height="2.25rem" />
-					</div>
+					<SkeletonTable v-if="currentLoading" :rows="7" :cols="6" dense />
 
 					<!-- Mobile: 6-7 columns of partner/budget rows forces endless
         horizontal scrolling on a phone - each row becomes its own card
@@ -161,11 +159,7 @@
 									:class="type !== 'budget' ? 'grid-cols-3' : 'grid-cols-2'"
 								>
 									<div>
-										<dt
-											class="text-xs uppercase tracking-wide text-ink-gray-4"
-										>
-											Budget
-										</dt>
+										<dt class="type-label">Budget</dt>
 										<dd
 											class="mt-0.5 text-sm font-semibold text-blue-600 dark:text-blue-400"
 										>
@@ -173,11 +167,7 @@
 										</dd>
 									</div>
 									<div v-if="type !== 'budget'">
-										<dt
-											class="text-xs uppercase tracking-wide text-ink-gray-4"
-										>
-											Disbursed
-										</dt>
+										<dt class="type-label">Disbursed</dt>
 										<dd
 											class="mt-0.5 text-sm font-semibold text-cyan-600 dark:text-cyan-400"
 										>
@@ -185,11 +175,7 @@
 										</dd>
 									</div>
 									<div>
-										<dt
-											class="text-xs uppercase tracking-wide text-ink-gray-4"
-										>
-											Utilised
-										</dt>
+										<dt class="type-label">Utilised</dt>
 										<dd
 											class="mt-0.5 text-sm font-semibold text-green-600 dark:text-green-400"
 										>
@@ -201,10 +187,7 @@
 						</div>
 
 						<table v-else class="drill-table w-full min-w-max text-left text-sm">
-							<thead
-								class="sticky top-0 z-10 text-xs uppercase text-ink-gray-5"
-								:class="theme.bg"
-							>
+							<thead class="type-label sticky top-0 z-10" :class="theme.bg">
 								<tr>
 									<th class="px-3 py-2 font-medium">Partner</th>
 									<th class="px-3 py-2 font-medium">Grant IDs</th>
@@ -329,11 +312,7 @@
 								</p>
 								<div class="mt-2.5 grid grid-cols-3 gap-2">
 									<div>
-										<dt
-											class="text-xs uppercase tracking-wide text-ink-gray-4"
-										>
-											Budget
-										</dt>
+										<dt class="type-label">Budget</dt>
 										<dd
 											class="mt-0.5 text-sm font-semibold text-blue-600 dark:text-blue-400"
 										>
@@ -341,11 +320,7 @@
 										</dd>
 									</div>
 									<div>
-										<dt
-											class="text-xs uppercase tracking-wide text-ink-gray-4"
-										>
-											Disbursed
-										</dt>
+										<dt class="type-label">Disbursed</dt>
 										<dd
 											class="mt-0.5 text-sm font-semibold text-cyan-600 dark:text-cyan-400"
 										>
@@ -353,11 +328,7 @@
 										</dd>
 									</div>
 									<div>
-										<dt
-											class="text-xs uppercase tracking-wide text-ink-gray-4"
-										>
-											Utilised
-										</dt>
+										<dt class="type-label">Utilised</dt>
 										<dd
 											class="mt-0.5 text-sm font-semibold text-green-600 dark:text-green-400"
 										>
@@ -369,10 +340,7 @@
 						</div>
 
 						<table v-else class="drill-table w-full min-w-max text-left text-sm">
-							<thead
-								class="sticky top-0 z-10 text-xs uppercase text-ink-gray-5"
-								:class="theme.bg"
-							>
+							<thead class="type-label sticky top-0 z-10" :class="theme.bg">
 								<tr>
 									<th class="px-3 py-2 font-medium">Budget Reference</th>
 									<th class="px-3 py-2 font-medium">Partner ID</th>
@@ -483,10 +451,7 @@
 
 					<template v-else-if="level === 3 && type === 'disbursement'">
 						<table class="drill-table w-full text-left text-sm">
-							<thead
-								class="sticky top-0 z-10 text-xs uppercase text-ink-gray-5"
-								:class="theme.bg"
-							>
+							<thead class="type-label sticky top-0 z-10" :class="theme.bg">
 								<tr>
 									<th class="px-3 py-2 font-medium">Date</th>
 									<th
@@ -625,7 +590,7 @@ import {
 } from "frappe-ui";
 import LucideIcon from "@/components/LucideIcon.vue";
 import { fetchV2 } from "@/composables/useApiV2";
-import Skeleton from "@/components/Skeleton.vue";
+import SkeletonTable from "@/components/SkeletonTable.vue";
 import LineItemsTable from "@/components/dashboard/LineItemsTable.vue";
 import {
 	formatInr,

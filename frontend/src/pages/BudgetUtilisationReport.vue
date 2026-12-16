@@ -211,9 +211,13 @@
 
 			<ErrorMessage class="mt-3" :message="exportError || reportApi.error.value" />
 
-			<div v-if="reportApi.loading.value" class="mt-4 space-y-2">
-				<Skeleton v-for="i in 8" :key="i" height="2.25rem" />
-			</div>
+			<SkeletonTable
+				v-if="reportApi.loading.value"
+				class="mt-4"
+				:rows="10"
+				:cols="7"
+				dense
+			/>
 
 			<!-- Mobile: a table with up to 16 columns forces endless horizontal
       scrolling on a phone - each row becomes its own card instead, same
@@ -257,9 +261,9 @@
 						<div
 							v-for="col in headlineCols"
 							:key="col.fieldname"
-							class="bg-surface-base px-3.5 py-2.5"
+							class="bg-surface-white px-3.5 py-2.5"
 						>
-							<dt class="truncate text-xs uppercase tracking-wide text-ink-gray-4">
+							<dt class="type-label truncate">
 								{{ col.label }}
 							</dt>
 							<dd
@@ -312,7 +316,7 @@
 					<!-- Same blue header banner pattern as the Import Template pages
           (#1a4f8a) instead of a flat gray header, for a consistent look
           across the app's reporting pages. -->
-					<thead class="sticky top-0 z-20 text-xs uppercase text-white">
+					<thead class="type-label sticky top-0 z-20 text-white">
 						<tr>
 							<th
 								v-for="(col, ci) in reportApi.columns.value"
@@ -396,7 +400,7 @@ import { Button, DatePicker, ErrorMessage, MultiSelect, Switch } from "frappe-ui
 import AppLayout from "@/layouts/AppLayout.vue";
 import PageHeader from "@/components/PageHeader.vue";
 import LucideIcon from "@/components/LucideIcon.vue";
-import Skeleton from "@/components/Skeleton.vue";
+import SkeletonTable from "@/components/SkeletonTable.vue";
 import {
 	useBudgetUtilisationReport,
 	LEVEL_OPTIONS,

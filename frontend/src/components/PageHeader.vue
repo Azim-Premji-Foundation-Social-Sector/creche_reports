@@ -2,18 +2,13 @@
 	<div
 		class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b pb-4 dark:border-gray-800"
 	>
+		<!-- No description line under the header, by request: pages don't carry
+    "fill in the details below..." style intro text anywhere in the app. -->
 		<div class="min-w-0">
 			<slot name="title" />
-			<p v-if="description" class="mt-0.5 text-sm text-ink-gray-5">{{ description }}</p>
 		</div>
 		<div class="flex flex-wrap items-center justify-end gap-2">
 			<slot name="actions" />
 		</div>
 	</div>
 </template>
-
-<script setup>
-defineProps({
-	description: { type: String, default: "" },
-});
-</script>

@@ -7,18 +7,21 @@
   viewport changes (closing DevTools, leaving responsive mode) and leave the
   shell stopping short of the window with a blank band below it. Pinning to
   the window edges always matches the real size. -->
-	<div v-else class="fixed inset-0 flex bg-surface-white text-ink-gray-8">
-		<AppSidebar />
-		<div class="flex min-w-0 flex-1 flex-col">
-			<TopNavbar />
-			<main class="flex-1 overflow-y-auto bg-surface-white px-5 py-4 sm:px-6">
+	<div v-else class="fixed inset-0 flex flex-col bg-surface-white text-ink-gray-8">
+		<!-- Desktop: TopNavbar full width on top (logo, breadcrumbs, tools; its
+    menu panel holds profile/support), and below it the accordion-tree
+    sidebar (DesktopSidebar, collapsible to an icon rail) beside the page. -->
+		<TopNavbar />
+		<div class="flex min-h-0 flex-1">
+			<DesktopSidebar />
+			<main class="min-w-0 flex-1 overflow-y-auto bg-surface-white px-5 py-4 sm:px-6">
 				<slot />
 			</main>
 		</div>
 	</div>
 
 	<!-- The one shared CommandPalette instance for the whole app - same
-  "mount once here, trigger from multiple places" pattern. AppSidebar's search button (desktop) and MobileNav's search tab
+  "mount once here, trigger from multiple places" pattern. TopNavbar's search button (desktop) and MobileNav's search tab
   (mobile) both just flip showCommandPalette open rather than each managing
   their own dropdown/overlay. -->
 	<CommandPalette
@@ -34,8 +37,8 @@ import { computed, watch } from "vue";
 import { useRouter } from "vue-router";
 import { breakpointsTailwind, useBreakpoints } from "@vueuse/core";
 import { CommandPalette } from "frappe-ui";
-import AppSidebar from "@/components/AppSidebar.vue";
 import TopNavbar from "@/components/TopNavbar.vue";
+import DesktopSidebar from "@/components/DesktopSidebar.vue";
 import MobileShell from "@/components/MobileShell.vue";
 import CommandPaletteItem from "@/components/CommandPaletteItem.vue";
 import { showCommandPalette } from "@/data/commandPalette";

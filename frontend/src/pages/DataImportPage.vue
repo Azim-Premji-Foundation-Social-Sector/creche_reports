@@ -9,8 +9,15 @@
 		<div class="mx-auto flex max-w-5xl flex-col gap-6 pb-10 pt-2">
 			<!-- Header -->
 			<div class="flex flex-wrap items-center gap-3">
-				<Button variant="ghost" icon-left="lucide-arrow-left" @click="goBack">Back</Button>
-				<h1 class="text-xl font-semibold text-ink-gray-9">
+				<!-- desktop only: on a phone the system back button/gesture goes back -->
+				<Button
+					variant="ghost"
+					icon-left="lucide-arrow-left"
+					class="max-sm:hidden"
+					@click="goBack"
+					>Back</Button
+				>
+				<h1 class="type-page-title">
 					{{ isNew && !doc ? "New Data Import" : doc?.name || "Data Import" }}
 				</h1>
 				<Badge v-if="doc" :label="status" :theme="statusTheme" />
@@ -39,15 +46,13 @@
 			<ErrorMessage v-if="error" :message="error" />
 
 			<!-- 1. Setup -->
-			<section class="rounded-lg border border-outline-gray-1 bg-surface-base p-5">
+			<section class="rounded-lg border border-outline-gray-1 bg-surface-white p-5">
 				<div class="mb-4 flex items-center gap-2">
 					<span
 						class="flex size-5 items-center justify-center rounded-full bg-surface-gray-9 text-xs font-medium text-ink-base"
 						>1</span
 					>
-					<h2 class="text-base font-semibold text-ink-gray-9">
-						What are you importing?
-					</h2>
+					<h2 class="type-section-title">What are you importing?</h2>
 				</div>
 				<div class="grid gap-4 sm:grid-cols-2">
 					<FormControl
@@ -88,16 +93,14 @@
 			<!-- 2. File -->
 			<section
 				v-if="doc"
-				class="rounded-lg border border-outline-gray-1 bg-surface-base p-5"
+				class="rounded-lg border border-outline-gray-1 bg-surface-white p-5"
 			>
 				<div class="mb-4 flex items-center gap-2">
 					<span
 						class="flex size-5 items-center justify-center rounded-full bg-surface-gray-9 text-xs font-medium text-ink-base"
 						>2</span
 					>
-					<h2 class="text-base font-semibold text-ink-gray-9">
-						Get a template and attach your file
-					</h2>
+					<h2 class="type-section-title">Get a template and attach your file</h2>
 				</div>
 
 				<div class="grid gap-6 md:grid-cols-2">
@@ -203,14 +206,14 @@
 			<!-- 3. Preview -->
 			<section
 				v-if="doc?.import_file"
-				class="rounded-lg border border-outline-gray-1 bg-surface-base p-5"
+				class="rounded-lg border border-outline-gray-1 bg-surface-white p-5"
 			>
 				<div class="mb-4 flex items-center gap-2">
 					<span
 						class="flex size-5 items-center justify-center rounded-full bg-surface-gray-9 text-xs font-medium text-ink-base"
 						>3</span
 					>
-					<h2 class="text-base font-semibold text-ink-gray-9">Preview</h2>
+					<h2 class="type-section-title">Preview</h2>
 					<Button
 						class="ml-auto"
 						variant="ghost"
@@ -223,12 +226,7 @@
 					</Button>
 				</div>
 
-				<p
-					v-if="previewLoading && !preview"
-					class="py-6 text-center text-p-sm text-ink-gray-5"
-				>
-					Reading your file…
-				</p>
+				<SkeletonTable v-if="previewLoading && !preview" :rows="6" :cols="5" dense />
 				<ErrorMessage v-else-if="previewError" :message="previewError" />
 				<template v-else-if="preview">
 					<div
@@ -308,14 +306,14 @@
 			<!-- 4. Progress + log -->
 			<section
 				v-if="doc && (running || hasRun)"
-				class="rounded-lg border border-outline-gray-1 bg-surface-base p-5"
+				class="rounded-lg border border-outline-gray-1 bg-surface-white p-5"
 			>
 				<div class="mb-4 flex items-center gap-2">
 					<span
 						class="flex size-5 items-center justify-center rounded-full bg-surface-gray-9 text-xs font-medium text-ink-base"
 						>4</span
 					>
-					<h2 class="text-base font-semibold text-ink-gray-9">
+					<h2 class="type-section-title">
 						{{ running ? "Importing…" : "Result" }}
 					</h2>
 					<Button
@@ -404,6 +402,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue"
 import { useRouter } from "vue-router";
 import { Badge, Button, ErrorMessage, FileUploader, FormControl } from "frappe-ui";
 import AppLayout from "@/layouts/AppLayout.vue";
+import SkeletonTable from "@/components/SkeletonTable.vue";
 import { pageTitle } from "@/data/pageTitle";
 import {
 	createImport,

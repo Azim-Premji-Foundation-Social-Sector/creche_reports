@@ -2,6 +2,8 @@ import { createRouter, createWebHistory, START_LOCATION } from "vue-router";
 import { session, initialUserCheck, userResource } from "@/data/session";
 import { doctypeForRouteSlug, initialRoutableDoctypesLoad } from "@/data/doctypeRoutes";
 import { pageTitle } from "@/data/pageTitle";
+import { showMobileMenu } from "@/data/mobileMenu";
+import { showCommandPalette } from "@/data/commandPalette";
 
 const routes = [
 	{
@@ -22,7 +24,8 @@ const routes = [
 	{
 		path: "/dashboard",
 		name: "Dashboard",
-		component: () => import("@/pages/Dashboard.vue"),
+		// The Explore-style Home (modelled on Budget MIS's Home page).
+		component: () => import("@/pages/Home.vue"),
 	},
 	{
 		path: "/budget-utilisation-report",
@@ -123,6 +126,17 @@ if (typeof document !== "undefined") {
 		}
 	});
 }
+
+// A finished navigation dismisses the mobile menu sheet and the search
+// palette. Done here, not in a component: every page wraps itself in its own
+// AppLayout, so MobileNav is a NEW instance on each page and a route watch
+// inside it never sees the change. afterEach (not beforeEach) because by now
+// the URL has changed, so useBackButtonClose leaves the history alone instead
+// of calling history.back(), which would undo this very navigation.
+router.afterEach(() => {
+	showMobileMenu.value = false;
+	showCommandPalette.value = false;
+});
 
 router.beforeEach(async (to, from, next) => {
 	// DoctypeList/DoctypeForm set this themselves once their record loads, but

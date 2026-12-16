@@ -1,15 +1,15 @@
 <template>
 	<button
 		type="button"
-		class="flex w-full flex-col rounded-xl border border-outline-gray-1 bg-surface-base p-3 text-left transition hover:-translate-y-0.5 hover:shadow-md"
+		class="flex w-full flex-col rounded-xl border border-outline-gray-1 bg-surface-white p-3 text-left transition hover:-translate-y-0.5 hover:shadow-md"
 		@click="$emit('click')"
 	>
 		<div class="flex items-center justify-between gap-2">
-			<p class="text-xs font-bold uppercase tracking-wide text-ink-gray-9">{{ title }}</p>
-			<span class="text-base font-semibold" :style="{ color }">{{ pctLabel }}</span>
+			<p class="type-card-title">{{ title }}</p>
+			<span class="type-metric" :style="{ color }">{{ pctLabel }}</span>
 		</div>
 
-		<div class="mt-2 flex h-6 w-full overflow-hidden rounded-lg bg-surface-gray-2">
+		<div class="mt-2 flex h-6 w-full overflow-hidden rounded-lg bg-surface-gray-2 max-sm:h-7">
 			<div
 				class="flex h-full items-center justify-center overflow-hidden text-xs font-medium text-white transition-all"
 				:style="{ width: `${usedSegment}%`, backgroundColor: color }"
@@ -33,7 +33,9 @@
     one wrapped mid-phrase instead of the two labels stacking cleanly. Each
     span also gets min-w-0 so its own text can truncate/wrap inside itself
     rather than forcing the row wider than its container. -->
-		<div class="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
+		<div
+			class="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs max-sm:text-sm"
+		>
 			<span class="flex min-w-0 items-center gap-1.5 text-ink-gray-5">
 				<span
 					class="h-2 w-2 flex-shrink-0 rounded-full"
@@ -55,10 +57,13 @@
 			</span>
 		</div>
 
-		<p v-if="overflow" class="mt-2 text-xs font-medium text-amber-600 dark:text-amber-400">
+		<p
+			v-if="overflow"
+			class="mt-2 text-xs font-medium max-sm:text-sm text-amber-600 dark:text-amber-400"
+		>
 			⚠ Exceeds {{ baseLabel.toLowerCase() }} by {{ formatInr(used - base) }}
 		</p>
-		<p v-else class="mt-2 text-xs text-ink-gray-4">
+		<p v-else class="mt-2 text-xs text-ink-gray-5 max-sm:text-sm">
 			of {{ baseLabel }} ({{ formatInr(base) }})
 		</p>
 	</button>

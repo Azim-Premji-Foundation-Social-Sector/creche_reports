@@ -5,7 +5,7 @@
 		<div v-for="(section, sIdx) in laidOut" :key="sIdx" v-show="isSectionVisible(section)">
 			<h3
 				v-if="section.label"
-				class="text-base font-medium text-ink-gray-7"
+				class="type-section-title"
 				:class="section.description ? 'mb-1' : 'mb-3'"
 			>
 				{{ section.label }}

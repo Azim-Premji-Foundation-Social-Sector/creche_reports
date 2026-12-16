@@ -7,7 +7,7 @@
   stayed on its light bg-white background while every dark:text-gray-*
   class on it (100/400/600, which DO exist) correctly switched to
   light-colored text, producing light text on a light background. -->
-	<div class="flex min-h-screen flex-col bg-surface-base lg:flex-row">
+	<div class="flex min-h-screen flex-col bg-surface-white lg:flex-row">
 		<!-- Left: brand panel with a mocked finance "preview card" instead of
     scattered icons - something that actually looks like what this app
     does, giving the panel real content instead of empty decorative space. -->
@@ -118,13 +118,13 @@
 		<!-- Right: the form - plain white/dark panel, no background pattern or
     color. The mesh-gradient background tried here was explicitly reverted
     (too much color/visual noise) - keeping this simple per that feedback. -->
-		<div class="flex flex-1 items-center justify-center bg-surface-base px-6 py-10 sm:px-10">
+		<div class="flex flex-1 items-center justify-center bg-surface-white px-6 py-10 sm:px-10">
 			<div
-				class="login-in w-full max-w-sm rounded-2xl border border-outline-gray-1 bg-surface-base p-8 shadow-sm"
+				class="login-in w-full max-w-sm rounded-2xl border border-outline-gray-1 bg-surface-white p-8 shadow-sm"
 				style="--login-delay: 40ms"
 			>
 				<div class="text-center">
-					<h2 class="text-xl font-semibold text-ink-gray-9">Welcome back</h2>
+					<h2 class="type-page-title">Welcome back</h2>
 					<p class="mt-1 text-sm text-ink-gray-5">
 						Log in to continue to your dashboard.
 					</p>

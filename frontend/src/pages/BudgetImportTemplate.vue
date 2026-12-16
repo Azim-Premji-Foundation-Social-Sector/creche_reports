@@ -1,8 +1,6 @@
 <template>
 	<AppLayout>
-		<PageHeader
-			description="Fill in the details below to generate a pre-filled Excel template for bulk budget entry."
-		>
+		<PageHeader>
 			<template #actions>
 				<!-- Same solid navy gradient as the desk page's own primary action
         button (.bt-btn-confirm) - plain variant="solid" theme="blue" (the
@@ -108,9 +106,7 @@
 				style="background: linear-gradient(90deg, #1a4f8a 0%, #1e5fa8 100%)"
 			>
 				<LucideIcon name="landmark" class="h-3.5 w-3.5 flex-shrink-0 text-white/80" />
-				<p class="text-xs font-bold uppercase tracking-wide text-white">
-					Partner &amp; Budget Details
-				</p>
+				<p class="type-card-title text-white">Partner &amp; Budget Details</p>
 			</div>
 			<div class="grid grid-cols-2 sm:grid-cols-3">
 				<SummaryCell label="Budget Ref. Name" :value="form.budget_reference_name" />
@@ -126,16 +122,14 @@
 		</div>
 
 		<!-- Budget items preview - section heading matches the desk page's own
-    bold-uppercase title + blue underline (.bt-section-heading). -->
+    blue title + underline (.bt-section-heading), in the app-wide
+    .type-section-title style. -->
 		<div class="mt-5">
 			<div
 				class="mb-4 flex items-center justify-between border-b-2 pb-2.5"
 				style="border-color: #1a4f8a"
 			>
-				<h2
-					class="flex items-center gap-1.5 text-sm font-bold uppercase tracking-wide"
-					style="color: #1a4f8a"
-				>
+				<h2 class="type-section-title flex items-center gap-1.5" style="color: #1a4f8a">
 					<LucideIcon name="list-tree" class="h-4 w-4 flex-shrink-0" />
 					Budget Items Lines
 				</h2>
@@ -157,36 +151,49 @@
 				<div class="max-h-[calc(100vh-22rem)] min-h-[16rem] overflow-auto">
 					<table class="w-full min-w-[720px] border-collapse text-sm">
 						<thead class="sticky top-0 z-10">
-							<tr
-								class="text-xs uppercase tracking-wide text-white"
-								style="background: #1a4f8a"
-							>
-								<th
-									class="w-12 whitespace-nowrap px-4 py-2.5 text-center font-semibold"
-								>
-									#
-								</th>
-								<th class="whitespace-nowrap px-4 py-2.5 text-left font-semibold">
+							<tr class="type-label text-white" style="background: #1a4f8a">
+								<th class="w-12 whitespace-nowrap px-4 py-2.5 text-center">#</th>
+								<th class="whitespace-nowrap px-4 py-2.5 text-left">
 									Budget Main Head
 								</th>
-								<th class="whitespace-nowrap px-4 py-2.5 text-left font-semibold">
+								<th class="whitespace-nowrap px-4 py-2.5 text-left">
 									Budget Sub Head
 								</th>
-								<th class="whitespace-nowrap px-4 py-2.5 text-left font-semibold">
+								<th class="whitespace-nowrap px-4 py-2.5 text-left">
 									Type of Expenses
 								</th>
 							</tr>
 						</thead>
 						<tbody class="divide-y divide-gray-100 dark:divide-gray-800">
-							<tr v-if="itemsLoading">
-								<td colspan="4" class="px-4 py-10 text-center text-gray-400">
-									<LucideIcon
-										name="loader-circle"
-										class="mx-auto mb-2 h-5 w-5 animate-spin"
-									/>
-									Loading...
-								</td>
-							</tr>
+							<template v-if="itemsLoading">
+								<tr v-for="i in 8" :key="`sk-${i}`" aria-hidden="true">
+									<td class="px-4 py-3">
+										<Skeleton
+											width="1.25rem"
+											height="0.75rem"
+											class="mx-auto"
+										/>
+									</td>
+									<td class="px-4 py-3">
+										<Skeleton
+											:width="['70%', '55%', '80%'][i % 3]"
+											height="0.75rem"
+										/>
+									</td>
+									<td class="px-4 py-3">
+										<Skeleton
+											:width="['60%', '85%', '45%'][i % 3]"
+											height="0.75rem"
+										/>
+									</td>
+									<td class="px-4 py-3">
+										<Skeleton
+											:width="['40%', '65%', '50%'][i % 3]"
+											height="0.75rem"
+										/>
+									</td>
+								</tr>
+							</template>
 							<tr v-else-if="!budgetItems.length">
 								<td colspan="4" class="px-4 py-10 text-center text-gray-400">
 									No budget items found
@@ -195,7 +202,7 @@
 							<tr
 								v-for="(row, i) in pagedBudgetItems"
 								:key="row.name || i"
-								class="row-desk-hover bg-surface-base transition-colors /20"
+								class="row-desk-hover bg-surface-white transition-colors /20"
 							>
 								<td
 									class="whitespace-nowrap px-4 py-2.5 text-center text-xs text-ink-gray-5"
@@ -398,6 +405,7 @@ import AppLayout from "@/layouts/AppLayout.vue";
 import PageHeader from "@/components/PageHeader.vue";
 import LinkField from "@/components/LinkField.vue";
 import LucideIcon from "@/components/LucideIcon.vue";
+import Skeleton from "@/components/Skeleton.vue";
 import { fetchV2 } from "@/composables/useApiV2";
 import { useImportTemplateDownload, useBudgetItemsPreview } from "@/composables/useImportTemplate";
 
@@ -423,11 +431,7 @@ const SUMMARY_CELL_CLASS =
 
 const SummaryCell = (props) =>
 	h("div", { class: SUMMARY_CELL_CLASS }, [
-		h(
-			"p",
-			{ class: "mb-1 text-xs font-semibold uppercase tracking-wide text-ink-gray-5" },
-			props.label
-		),
+		h("p", { class: "type-label mb-1" }, props.label),
 		h(
 			"p",
 			{
@@ -445,7 +449,7 @@ const ConfirmCell = (props) =>
 		h(
 			"p",
 			{
-				class: "mb-1 truncate text-xs font-semibold uppercase tracking-wide text-ink-gray-5",
+				class: "type-label mb-1 truncate",
 			},
 			props.label
 		),
