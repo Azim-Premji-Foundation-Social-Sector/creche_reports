@@ -231,13 +231,13 @@ export function groupRows(recs, k, ctx) {
 	return rows;
 }
 
-// Per-state summary for the India map (shading + hover card): groupRows'
-// figures by state plus how many partners work there.
-export function stateDetails(recs, ctx) {
+// Per-state (or, with k = "district", per-district) summary for the map
+// (shading + hover card): groupRows' figures plus how many partners work there.
+export function stateDetails(recs, ctx, k = "state") {
 	const partners = {};
-	for (const r of recs) if (r.state) (partners[r.state] ||= new Set()).add(r.partner);
+	for (const r of recs) if (r[k]) (partners[r[k]] ||= new Set()).add(r.partner);
 	const out = {};
-	for (const r of groupRows(recs, "state", ctx))
+	for (const r of groupRows(recs, k, ctx))
 		if (r.v) out[r.v] = { ...r, partners: partners[r.v]?.size || 0 };
 	return out;
 }
