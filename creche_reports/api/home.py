@@ -25,6 +25,7 @@ import calendar
 from datetime import date, timedelta
 
 import frappe
+from frappe import _
 from frappe.utils import flt, getdate, nowdate
 
 from creche_reports.api import permissions as perm
@@ -83,7 +84,7 @@ def _range(start_date, end_date) -> tuple[date, date]:
 	if end < start:
 		start, end = end, start
 	if _count_months(start, end) > MAX_MONTHS:
-		frappe.throw(f"Choose a range of {MAX_MONTHS // 12} years or less.")
+		frappe.throw(_("Choose a range of {0} years or less.").format(MAX_MONTHS // 12))
 	return start, end
 
 
