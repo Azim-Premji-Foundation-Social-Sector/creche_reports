@@ -2,7 +2,8 @@
 	<!-- Geography drill-down (Working states / Districts / Blocks tiles of the
 	Operational overview), in the Home look: the India map shaded by the
 	chosen amount, next to the same table as the page (HomeTable). Clicking a
-	state (map or row) drills into its districts, a district into its blocks;
+	state (map or row) drills into its districts - the map then shows that
+	state's districts (assets/district-maps) - a district into its blocks;
 	the breadcrumb steps back. "Filter dashboard" applies the current path as
 	the page's filters and closes. -->
 	<Dialog v-model="open" :options="{ size: '7xl' }">
@@ -70,11 +71,21 @@
 									:values="mapValues"
 									:label="shadeLabel"
 									:format="money"
-									:selected="path[0]?.v || ''"
+									:selected="districtSvg ? '' : path[0]?.v || ''"
 									:details="mapDetails"
 									:metric="shade"
 									:disb-label="disbWord"
-									@select="pickState"
+									v-bind="
+										districtSvg
+											? {
+													svg: districtSvg,
+													place: path[0].v,
+													unit: 'district',
+													childUnit: 'blocks',
+											  }
+											: {}
+									"
+									@select="pickArea"
 								/>
 							</div>
 						</section>
@@ -161,8 +172,9 @@ function drill(r) {
 	if (!NEXT[level.value]) return;
 	path.value = [...path.value, { k: level.value, v: r.v }];
 }
-function pickState(name) {
-	path.value = [{ k: "state", v: name }];
+function pickArea(name) {
+	if (districtSvg.value) drill({ v: name });
+	else path.value = [{ k: "state", v: name }];
 }
 function applyFilter() {
 	emit("filter", path.value);
@@ -180,9 +192,49 @@ const SHADES = computed(() => [
 	{ label: "Utilised", value: "ut" },
 ]);
 const shadeLabel = computed(() => SHADES.value.find((s) => s.value === shade.value)?.label);
-// Every state in the selection (not narrowed by the drill path), so the map
-// keeps its context while one state is open.
-const mapDetails = computed(() => stateDetails(props.records, props.ctx));
+// One state open: its district map (loaded on demand, one file per state),
+// shaded by that state's districts. Otherwise - or for a state with no
+// district map - India, shaded by every state in the selection (not narrowed
+// by the drill path, so the open state keeps its context).
+const DISTRICT_MAPS = import.meta.glob("../../assets/district-maps/*.svg", {
+	query: "?raw",
+	import: "default",
+});
+const slug = (s) =>
+	String(s || "")
+		.toLowerCase()
+		.replace(/&/g, "and")
+		.replace(/[^a-z0-9]+/g, "-")
+		.replace(/^-|-$/g, "");
+const STATE_FILE = {
+	"nct-of-delhi": "delhi",
+	"dadra-and-nagar-haveli": "dnh-and-dd",
+	"daman-and-diu": "dnh-and-dd",
+	"dadra-and-nagar-haveli-and-daman-and-diu": "dnh-and-dd",
+	orissa: "odisha",
+	pondicherry: "puducherry",
+	uttaranchal: "uttarakhand",
+	"andaman-and-nicobar": "andaman-and-nicobar-islands",
+};
+const districtSvg = ref("");
+watch(
+	() => (path.value.length === 1 ? path.value[0].v : ""),
+	async (state) => {
+		districtSvg.value = "";
+		const s = slug(state);
+		const load =
+			state && DISTRICT_MAPS[`../../assets/district-maps/${STATE_FILE[s] || s}.svg`];
+		if (!load) return;
+		const svg = await load();
+		if (path.value.length === 1 && path.value[0].v === state) districtSvg.value = svg;
+	},
+	{ immediate: true }
+);
+const mapDetails = computed(() =>
+	districtSvg.value
+		? stateDetails(recs.value, props.ctx, "district")
+		: stateDetails(props.records, props.ctx)
+);
 const mapValues = computed(() =>
 	Object.fromEntries(Object.entries(mapDetails.value).map(([k, d]) => [k, d[shade.value]]))
 );

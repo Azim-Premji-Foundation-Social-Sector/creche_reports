@@ -4,7 +4,10 @@
 	hue, its own dark steps), grey where nothing runs. Hover shows the state
 	and its amount; clicking a state with data emits `select`. The `selected`
 	state stays full colour while the rest fade. Built on the same vendored
-	SVG as the old dashboard's IndiaMap.vue. -->
+	SVG as the old dashboard's IndiaMap.vue. Pass `svg` (a state's district map
+	from assets/district-maps) to shade districts instead; names are matched
+	ignoring case/punctuation, and areas with figures but no shape are listed
+	under the map. -->
 	<div class="flex h-full min-h-0 flex-col">
 		<div
 			class="mb-2 flex flex-shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-ink-gray-6"
@@ -29,8 +32,8 @@
 				ref="box"
 				class="home-india-map mx-auto h-full w-full max-w-xl"
 				role="img"
-				:aria-label="`Map of India: ${label} by state`"
-				v-html="svg"
+				:aria-label="`Map of ${place}: ${label} by ${unit}`"
+				v-html="markup"
 				@mouseover="onOver"
 				@mouseleave="onLeave"
 				@mousemove="onMove"
@@ -130,8 +133,8 @@
 					<p class="rounded-b-lg bg-surface-gray-1 px-3 py-1.5 text-xs text-ink-gray-5">
 						{{
 							hovered === selected
-								? "Showing this state"
-								: "Click to see its districts"
+								? `Showing this ${unit}`
+								: `Click to see its ${childUnit}`
 						}}
 					</p>
 				</template>
@@ -140,6 +143,9 @@
 				</p>
 			</div>
 		</div>
+		<p v-if="unmapped.length" class="mt-2 flex-shrink-0 text-center text-xs text-ink-gray-5">
+			Not on the map: {{ unmapped.join(", ") }}
+		</p>
 	</div>
 </template>
 
@@ -158,6 +164,10 @@ const props = defineProps({
 	details: { type: Object, default: () => ({}) },
 	metric: { type: String, default: "" }, // ap | di | ut - the shaded figure
 	disbLabel: { type: String, default: "Disbursed" },
+	svg: { type: String, default: "" }, // another map's markup; default India
+	place: { type: String, default: "India" }, // what the map shows, for aria
+	unit: { type: String, default: "state" }, // what one shape is
+	childUnit: { type: String, default: "districts" }, // what a click opens
 });
 const emit = defineEmits(["select"]);
 
@@ -180,7 +190,22 @@ const ramp = computed(() => RAMP[mode.value]);
 const empty = computed(() => EMPTY[mode.value]);
 const max = computed(() => Math.max(0, ...Object.values(props.values)));
 
-const svg = indiaMapSvg;
+const markup = computed(() => props.svg || indiaMapSvg);
+// Shape names (from the map) -> our names (keys of values/details), matched
+// loosely: "East Singhbhum" = "east singhbhum", "&" = "and".
+const norm = (s) =>
+	String(s || "")
+		.toLowerCase()
+		.replace(/&/g, "and")
+		.replace(/[^a-z0-9]/g, "");
+const keyIndex = computed(() => {
+	const m = {};
+	for (const k of [...Object.keys(props.details), ...Object.keys(props.values)])
+		m[norm(k)] ||= k;
+	return m;
+});
+const keyOf = (shape) => keyIndex.value[norm(shape)] || shape;
+const unmapped = ref([]);
 const box = ref(null);
 const hovered = ref("");
 const tip = ref({ x: 0, y: 0 });
@@ -249,8 +274,11 @@ function paint() {
 	if (!el) return;
 	const root = el.querySelector("svg");
 	el.querySelectorAll(".home-map-label").forEach((t) => t.remove());
+	const seen = new Set();
 	for (const path of el.querySelectorAll("path[aria-label]")) {
-		const name = path.getAttribute("aria-label");
+		const shape = path.getAttribute("aria-label");
+		const name = keyOf(shape);
+		seen.add(name);
 		const v = props.values[name];
 		const fill = fillFor(v);
 		const faded = props.selected && props.selected !== name;
@@ -283,13 +311,18 @@ function paint() {
 		t.style.pointerEvents = "none";
 		t.style.fontWeight = v ? "600" : "400";
 		t.style.opacity = faded ? "0.35" : "1";
-		t.textContent = SHORT[name] || name;
+		t.textContent = SHORT[shape] || shape;
 		root.appendChild(t);
 	}
+	unmapped.value = Object.keys(props.values)
+		.filter((k) => props.values[k] > 0 && !seen.has(k))
+		.sort();
 }
 
 function nameAt(e) {
-	return e.target?.getAttribute?.("aria-label") || "";
+	if (e.target?.tagName !== "path") return "";
+	const shape = e.target.getAttribute("aria-label");
+	return shape ? keyOf(shape) : "";
 }
 function onOver(e) {
 	hovered.value = nameAt(e);
@@ -317,6 +350,11 @@ function onClick(e) {
 }
 
 watch(() => [props.values, props.selected, mode.value], paint, { deep: true });
+watch(markup, async () => {
+	hovered.value = "";
+	await nextTick();
+	paint();
+});
 onMounted(async () => {
 	await nextTick();
 	paint();
