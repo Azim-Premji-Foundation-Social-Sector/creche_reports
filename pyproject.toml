@@ -10,7 +10,7 @@ dynamic = ["version"]
 dependencies = [
     # "frappe~=16.0.0" # Installed and managed by bench.
     "xmltodict==1.0.6",
-    "XlsxWriter==3.3.5"
+    "XlsxWriter==3.3.6"
 ]
 
 [build-system]
