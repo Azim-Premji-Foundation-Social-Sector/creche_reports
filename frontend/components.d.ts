@@ -39,6 +39,7 @@ declare module 'vue' {
     MobileMenuSheet: typeof import('./src/components/MobileMenuSheet.vue')['default']
     MobileNav: typeof import('./src/components/MobileNav.vue')['default']
     MobileShell: typeof import('./src/components/MobileShell.vue')['default']
+    NewUserDialog: typeof import('./src/components/users/NewUserDialog.vue')['default']
     OverviewStripModal: typeof import('./src/components/dashboard/OverviewStripModal.vue')['default']
     PageHeader: typeof import('./src/components/PageHeader.vue')['default']
     PartnersThresholdModal: typeof import('./src/components/dashboard/PartnersThresholdModal.vue')['default']

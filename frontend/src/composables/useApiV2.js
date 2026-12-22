@@ -9,32 +9,66 @@
 // going through `/api/method/...` would get the response silently encrypted
 // by this app's after_request hook (see creche_dashboard.py's module docstring).
 export async function fetchV2(dottedMethod, params = {}) {
-  const qs = new URLSearchParams()
-  for (const [key, value] of Object.entries(params)) {
-    if (value === undefined || value === null || value === '') continue
-    qs.set(key, Array.isArray(value) || typeof value === 'object' ? JSON.stringify(value) : value)
-  }
-  const res = await fetch(`/api/v2/method/${dottedMethod}?${qs.toString()}`, {
-    headers: { 'X-Frappe-CSRF-Token': window.csrf_token || '' },
-  })
-  const body = await res.json().catch(() => null)
-  if (!res.ok) {
-    // A dead session (expired/cleared cookie, server restart invalidating
-    // sessions, etc.) falls back to Guest server-side and stamps
-    // `session_expired: 1` on the response (see frappe.sessions.Session.
-    // get_session_record) - normally alongside a 403 PermissionError for a
-    // whitelisted-but-not-guest-allowed method. Router.js's own
-    // beforeEach guard only re-checks auth on navigation/tab-focus, so a
-    // session dying while the user sits on the same page with no
-    // navigation would otherwise just fail silently request after request.
-    // Reloading re-runs the app's boot sequence, which resolves session.user
-    // to null and lets the router's existing guard redirect to /login.
-    if (body?.session_expired) {
-      window.location.reload()
-      throw new Error('Your session has expired - redirecting to login…')
-    }
-    const message = body?.exception || body?._error_message || body?.message || 'Request failed'
-    throw new Error(message)
-  }
-  return body?.data
+	const qs = new URLSearchParams();
+	for (const [key, value] of Object.entries(params)) {
+		if (value === undefined || value === null || value === "") continue;
+		qs.set(
+			key,
+			Array.isArray(value) || typeof value === "object" ? JSON.stringify(value) : value
+		);
+	}
+	const res = await fetch(`/api/v2/method/${dottedMethod}?${qs.toString()}`, {
+		headers: { "X-Frappe-CSRF-Token": window.csrf_token || "" },
+	});
+	const body = await res.json().catch(() => null);
+	if (!res.ok) {
+		// A dead session (expired/cleared cookie, server restart invalidating
+		// sessions, etc.) falls back to Guest server-side and stamps
+		// `session_expired: 1` on the response (see frappe.sessions.Session.
+		// get_session_record) - normally alongside a 403 PermissionError for a
+		// whitelisted-but-not-guest-allowed method. Router.js's own
+		// beforeEach guard only re-checks auth on navigation/tab-focus, so a
+		// session dying while the user sits on the same page with no
+		// navigation would otherwise just fail silently request after request.
+		// Reloading re-runs the app's boot sequence, which resolves session.user
+		// to null and lets the router's existing guard redirect to /login.
+		if (body?.session_expired) {
+			window.location.reload();
+			throw new Error("Your session has expired - redirecting to login…");
+		}
+		const message =
+			body?.errors?.[0]?.message ||
+			body?.exception ||
+			body?._error_message ||
+			body?.message ||
+			"Request failed";
+		throw new Error(message);
+	}
+	return body?.data;
+}
+
+// POST counterpart of fetchV2 (JSON body, same v2 path and `.data` result).
+// A v2 error body is { errors: [{ message, exception, type }] }; the first
+// message is what the server meant the user to read (frappe.throw's text).
+export async function postV2(dottedMethod, body = {}) {
+	const res = await fetch(`/api/v2/method/${dottedMethod}`, {
+		method: "POST",
+		headers: {
+			"Content-Type": "application/json",
+			"X-Frappe-CSRF-Token": window.csrf_token || "",
+		},
+		body: JSON.stringify(body),
+	});
+	const json = await res.json().catch(() => null);
+	if (!res.ok) {
+		if (json?.session_expired) {
+			window.location.reload();
+			throw new Error("Your session has expired - redirecting to login…");
+		}
+		const err = json?.errors?.[0];
+		throw new Error(
+			err?.message || json?.exception || json?._error_message || "Request failed"
+		);
+	}
+	return json?.data;
 }

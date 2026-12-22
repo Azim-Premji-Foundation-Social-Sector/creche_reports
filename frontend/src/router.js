@@ -79,7 +79,8 @@ const routes = [
 	{
 		path: "/:doctypeRoute",
 		name: "DoctypeList",
-		component: () => import("@/pages/DoctypeList.vue"),
+		// DoctypeList, or a doctype's own page (User -> UsersDirectory).
+		component: () => import("@/pages/DoctypeListSwitch.vue"),
 		meta: { remountOnParamChange: true },
 		props: (route) => ({ doctype: route.meta.resolvedDoctype }),
 	},
