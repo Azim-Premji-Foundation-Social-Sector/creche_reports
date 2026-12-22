@@ -126,141 +126,161 @@
 			</div>
 		</div>
 
-		<form v-else class="doctype-form" @submit.prevent="save">
-			<!-- Doctypes with more than one Tab Break (useFormTabs) get an actual
-      tab switcher instead of every field flattening into one long scroll -
-      the common case (no tabs, or just the implicit first one) skips this
-      nav entirely. Desktop-only (sm:flex, hidden by default): mobile gets
-      an accordion instead, right below. -->
-			<div
-				v-if="tabs.length > 1"
-				class="mb-4 hidden gap-1 border-b sm:flex dark:border-gray-800"
-			>
-				<button
-					v-for="(tab, idx) in tabs"
-					v-show="isTabVisible(tab)"
-					:key="idx"
-					type="button"
-					class="border-b-2 px-3 py-2 text-base font-medium"
-					:class="
-						idx === activeTabIdx
-							? 'border-gray-900 text-ink-gray-9 dark:border-gray-100 dark:text-gray-100'
-							: 'border-transparent text-ink-gray-5 hover:text-gray-700 dark:hover:text-gray-300'
-					"
-					@click="activeTabIdx = idx"
-				>
-					{{ tab.label || "Details" }}
-				</button>
-			</div>
-
-			<!-- Renders in the doctype's own field_order, the same way Frappe
-      desk does: each Section Break starts a fresh block of 1-2 columns, and
-      fields fill down each column top-to-bottom in declaration order. -->
-			<FormTabSections
-				v-if="tabs.length <= 1"
-				:sections="activeTabSections"
-				:doctype="doctype"
-				:name="name"
-				:is-new="isNew"
-				v-model:new-doc-name="newDocName"
-				:values="values"
-				:show-name-field="isPromptNamed"
-			/>
-			<!-- A child table renders where it was declared (after the section it follows), not at the end of the tab -->
-			<div v-else class="hidden sm:block">
-				<template v-for="(segment, si) in tabSegments(tabs[activeTabIdx])" :key="si">
-					<FormTabSections
-						v-if="segment.sections.length"
-						:sections="segment.sections"
-						:doctype="doctype"
-						:name="name"
-						:is-new="isNew"
-						v-model:new-doc-name="newDocName"
-						:values="values"
-						:show-name-field="activeTabIdx === 0 && si === 0 && isPromptNamed"
-					/>
-					<div v-if="segment.tables.length" class="my-6 space-y-6">
-						<template v-for="field in segment.tables" :key="field.fieldname">
-							<ChildTable
-								v-if="isTableVisible(field)"
-								:field="field"
-								:parent-values="values"
-								v-model="values[field.fieldname]"
-							/>
-						</template>
-					</div>
-				</template>
-			</div>
-
-			<!-- Mobile accordion (sm:hidden): every tab renders as its own
-      collapsible header instead of only the active one. -->
-			<div v-if="tabs.length > 1" class="space-y-3 sm:hidden">
-				<div
-					v-for="(tab, idx) in tabs"
-					v-show="isTabVisible(tab)"
-					:key="idx"
-					class="rounded-lg border dark:border-gray-800"
-				>
-					<button
-						type="button"
-						class="flex w-full items-center justify-between px-4 py-3 text-left text-base font-medium text-ink-gray-9"
-						@click="expandedMobileTabs[idx] = !expandedMobileTabs[idx]"
-					>
-						{{ tab.label || "Details" }}
-						<LucideIcon
-							:name="expandedMobileTabs[idx] ? 'chevron-up' : 'chevron-down'"
-							class="h-4 w-4 flex-shrink-0 text-gray-400"
-						/>
-					</button>
-					<div
-						v-if="expandedMobileTabs[idx]"
-						class="border-t px-4 py-4 dark:border-gray-800"
-					>
-						<template v-for="(segment, si) in tabSegments(tab)" :key="si">
-							<FormTabSections
-								v-if="segment.sections.length"
-								:sections="segment.sections"
-								:doctype="doctype"
-								:name="name"
-								:is-new="isNew"
-								v-model:new-doc-name="newDocName"
-								:values="values"
-								:show-name-field="idx === 0 && si === 0 && isPromptNamed"
-							/>
-							<div v-if="segment.tables.length" class="my-6 space-y-6">
-								<template v-for="field in segment.tables" :key="field.fieldname">
-									<ChildTable
-										v-if="isTableVisible(field)"
-										:field="field"
-										:parent-values="values"
-										v-model="values[field.fieldname]"
-									/>
-								</template>
-							</div>
-						</template>
-					</div>
-				</div>
-			</div>
-
-			<div v-if="bottomTableFields.length" class="mt-6 space-y-6">
-				<template v-for="field in bottomTableFields" :key="field.fieldname">
-					<ChildTable
-						v-if="isTableVisible(field)"
-						:field="field"
-						:parent-values="values"
-						v-model="values[field.fieldname]"
-					/>
-				</template>
-			</div>
-
-			<ErrorMessage class="mt-4" :message="saveError" />
-
+		<form
+			v-else
+			class="doctype-form"
+			:class="{
+				'xl:grid xl:grid-cols-[minmax(0,1fr)_18rem] xl:items-start xl:gap-x-8':
+					hasConnections,
+			}"
+			@submit.prevent="save"
+		>
+			<!-- Linked records: a side rail right of the form from xl (no own
+			scroll: it grows with its content and scrolls with the page),
+			a card above it on smaller screens. -->
 			<ConnectionsPanel
-				v-if="!isNew && !isSingle && metaResource.data?.links?.length"
+				v-if="hasConnections"
+				:key="`${doctype}:${name}`"
+				class="mb-5 xl:col-start-2 xl:row-start-1 xl:mb-0"
 				:doctype="doctype"
 				:name="name"
 				:links="metaResource.data.links"
 			/>
+			<div class="min-w-0 xl:col-start-1 xl:row-start-1">
+				<!-- Doctypes with more than one Tab Break (useFormTabs) get an actual
+      tab switcher instead of every field flattening into one long scroll -
+      the common case (no tabs, or just the implicit first one) skips this
+      nav entirely. Desktop-only (sm:flex, hidden by default): mobile gets
+      an accordion instead, right below. -->
+				<div
+					v-if="tabs.length > 1"
+					class="mb-4 hidden gap-1 border-b sm:flex dark:border-gray-800"
+				>
+					<button
+						v-for="(tab, idx) in tabs"
+						v-show="isTabVisible(tab)"
+						:key="idx"
+						type="button"
+						class="border-b-2 px-3 py-2 text-base font-medium"
+						:class="
+							idx === activeTabIdx
+								? 'border-gray-900 text-ink-gray-9 dark:border-gray-100 dark:text-gray-100'
+								: 'border-transparent text-ink-gray-5 hover:text-gray-700 dark:hover:text-gray-300'
+						"
+						@click="activeTabIdx = idx"
+					>
+						{{ tab.label || "Details" }}
+					</button>
+				</div>
+
+				<!-- Renders in the doctype's own field_order, the same way Frappe
+      desk does: each Section Break starts a fresh grid (1, 2 or 3 columns by width), and
+      fields flow left to right in declaration order. -->
+				<FormTabSections
+					v-if="tabs.length <= 1"
+					:sections="activeTabSections"
+					:doctype="doctype"
+					:name="name"
+					:is-new="isNew"
+					v-model:new-doc-name="newDocName"
+					:values="values"
+					:show-name-field="isPromptNamed"
+					:narrow="hasConnections"
+				/>
+				<!-- A child table renders where it was declared (after the section it follows), not at the end of the tab -->
+				<div v-else class="hidden sm:block">
+					<template v-for="(segment, si) in tabSegments(tabs[activeTabIdx])" :key="si">
+						<FormTabSections
+							v-if="segment.sections.length"
+							:sections="segment.sections"
+							:doctype="doctype"
+							:name="name"
+							:is-new="isNew"
+							v-model:new-doc-name="newDocName"
+							:values="values"
+							:show-name-field="activeTabIdx === 0 && si === 0 && isPromptNamed"
+							:narrow="hasConnections"
+						/>
+						<div v-if="segment.tables.length" class="my-6 space-y-6">
+							<template v-for="field in segment.tables" :key="field.fieldname">
+								<ChildTable
+									v-if="isTableVisible(field)"
+									:field="field"
+									:parent-values="values"
+									v-model="values[field.fieldname]"
+								/>
+							</template>
+						</div>
+					</template>
+				</div>
+
+				<!-- Mobile accordion (sm:hidden): every tab renders as its own
+      collapsible header instead of only the active one. -->
+				<div v-if="tabs.length > 1" class="space-y-3 sm:hidden">
+					<div
+						v-for="(tab, idx) in tabs"
+						v-show="isTabVisible(tab)"
+						:key="idx"
+						class="rounded-lg border dark:border-gray-800"
+					>
+						<button
+							type="button"
+							class="flex w-full items-center justify-between px-4 py-3 text-left text-base font-medium text-ink-gray-9"
+							@click="expandedMobileTabs[idx] = !expandedMobileTabs[idx]"
+						>
+							{{ tab.label || "Details" }}
+							<LucideIcon
+								:name="expandedMobileTabs[idx] ? 'chevron-up' : 'chevron-down'"
+								class="h-4 w-4 flex-shrink-0 text-gray-400"
+							/>
+						</button>
+						<div
+							v-if="expandedMobileTabs[idx]"
+							class="border-t px-4 py-4 dark:border-gray-800"
+						>
+							<template v-for="(segment, si) in tabSegments(tab)" :key="si">
+								<FormTabSections
+									v-if="segment.sections.length"
+									:sections="segment.sections"
+									:doctype="doctype"
+									:name="name"
+									:is-new="isNew"
+									v-model:new-doc-name="newDocName"
+									:values="values"
+									:show-name-field="idx === 0 && si === 0 && isPromptNamed"
+									:narrow="hasConnections"
+								/>
+								<div v-if="segment.tables.length" class="my-6 space-y-6">
+									<template
+										v-for="field in segment.tables"
+										:key="field.fieldname"
+									>
+										<ChildTable
+											v-if="isTableVisible(field)"
+											:field="field"
+											:parent-values="values"
+											v-model="values[field.fieldname]"
+										/>
+									</template>
+								</div>
+							</template>
+						</div>
+					</div>
+				</div>
+
+				<div v-if="bottomTableFields.length" class="mt-6 space-y-6">
+					<template v-for="field in bottomTableFields" :key="field.fieldname">
+						<ChildTable
+							v-if="isTableVisible(field)"
+							:field="field"
+							:parent-values="values"
+							v-model="values[field.fieldname]"
+						/>
+					</template>
+				</div>
+
+				<ErrorMessage class="mt-4" :message="saveError" />
+			</div>
 		</form>
 	</AppLayout>
 </template>
@@ -329,6 +349,11 @@ const metaResource = useMeta(doctype);
 // A Single doctype (e.g. Creche Reminder Settings) has exactly one document,
 // whose docname is the doctype's own name - no "new", no list, no delete.
 const isSingle = computed(() => !!metaResource.data?.issingle);
+// Saved, non-single records whose meta lists visible links get the
+// Connections rail (and the form grid makes room for it from xl).
+const hasConnections = computed(
+	() => !isNew && !isSingle.value && !!metaResource.data?.links?.some((l) => !l.hidden)
+);
 
 const fields = useFormFields(metaResource);
 const formTabs = useFormTabs(metaResource);

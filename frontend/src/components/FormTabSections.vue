@@ -13,8 +13,14 @@
 			<p v-if="section.description" class="mb-3 text-p-xs text-ink-gray-5">
 				{{ section.description }}
 			</p>
-			<div class="flex flex-col gap-4 sm:flex-row sm:gap-6">
-				<div v-if="sIdx === 0 && showNameField" class="flex-1">
+			<!-- One responsive grid per section: 1 column on phones, 2 from sm,
+			3 from lg. Fields flow left to right in their declared order; long
+			text fields take the whole row. -->
+			<div
+				class="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3"
+				:class="{ 'xl:grid-cols-2 2xl:grid-cols-3': narrow }"
+			>
+				<div v-if="sIdx === 0 && showNameField" class="min-w-0">
 					<FormControl
 						type="text"
 						label="Name"
@@ -25,20 +31,19 @@
 					/>
 				</div>
 				<div
-					v-for="(column, cIdx) in section.visibleColumns"
-					:key="cIdx"
-					class="flex min-w-0 flex-1 basis-0 flex-col gap-4"
+					v-for="field in section.visibleFields"
+					:key="field.fieldname"
+					class="min-w-0"
+					:class="{ 'col-span-full': isWide(field) }"
 				>
-					<div v-for="field in column" :key="field.fieldname">
-						<DynamicField
-							:field="field"
-							:doctype="doctype"
-							:docname="isNew ? null : name"
-							:sibling-values="values"
-							:model-value="values[field.fieldname]"
-							@update:model-value="values[field.fieldname] = $event"
-						/>
-					</div>
+					<DynamicField
+						:field="field"
+						:doctype="doctype"
+						:docname="isNew ? null : name"
+						:sibling-values="values"
+						:model-value="values[field.fieldname]"
+						@update:model-value="values[field.fieldname] = $event"
+					/>
 				</div>
 			</div>
 		</div>
@@ -68,25 +73,39 @@ const props = defineProps({
 	// recomputed here, since "which tab/section that actually is" is the
 	// caller's own layout decision, not this component's.
 	showNameField: { type: Boolean, default: false },
+	// The Connections rail takes ~18rem beside the form from xl: 2 columns
+	// there, 3 again from 2xl.
+	narrow: { type: Boolean, default: false },
 });
 defineEmits(["update:newDocName"]);
 
-// Conditional fields (e.g. a "Please specify" box) leave empty gaps when
-// they're hidden. A section where something is hidden is laid out again
-// from what is visible, split evenly into two columns (or one when there is
-// only a little to show). A section with nothing hidden keeps the layout it
-// was designed with.
+// Each section's fields in their declared order (Column Breaks only group
+// them in Desk; here the grid decides the columns by screen width). Hidden
+// conditional fields are dropped so they leave no gaps.
 const laidOut = computed(() =>
-	props.sections.map((section) => {
-		const all = section.columns.flat();
-		const visible = all.filter((f) => evaluateDependsOn(f.depends_on, props.values));
-		if (visible.length === all.length) return { ...section, visibleColumns: section.columns };
-		if (visible.length < 2 || section.columns.length < 2)
-			return { ...section, visibleColumns: [visible] };
-		const half = Math.ceil(visible.length / 2);
-		return { ...section, visibleColumns: [visible.slice(0, half), visible.slice(half)] };
-	})
+	props.sections.map((section) => ({
+		...section,
+		visibleFields: section.columns
+			.flat()
+			.filter((f) => evaluateDependsOn(f.depends_on, props.values)),
+	}))
 );
+
+// Free-text and rich fields need the room: they take a whole row.
+const WIDE_FIELDTYPES = new Set([
+	"Text",
+	"Small Text",
+	"Long Text",
+	"Text Editor",
+	"Markdown Editor",
+	"HTML Editor",
+	"Code",
+	"JSON",
+	"Table MultiSelect",
+]);
+function isWide(field) {
+	return WIDE_FIELDTYPES.has(field.fieldtype);
+}
 
 // Same depends_on convention as DynamicField.vue's own fields, applied at
 // the Section Break level - a section with no condition always shows
