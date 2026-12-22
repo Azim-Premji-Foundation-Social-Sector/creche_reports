@@ -158,7 +158,24 @@ router.beforeEach(async (to, from, next) => {
 		// before get_routable_doctypes()'s own GET has come back, bouncing a
 		// perfectly valid route to Dashboard just because the map was still
 		// empty at that instant.
-		await Promise.all([initialUserCheck.catch(() => {}), initialRoutableDoctypesLoad]);
+		//
+		// Lazy route components only start downloading after every guard has
+		// resolved, so on a hard load the page's code waited for these round
+		// trips first. Start fetching it now, in parallel (the router's own
+		// later import() gets the same module from cache).
+		for (const record of to.matched) {
+			for (const component of Object.values(record.components || {})) {
+				if (typeof component === "function") component()?.catch?.(() => {});
+			}
+		}
+		// A user rendered into the page (website_context.py boot; the page is
+		// never cached, so it is this request's session) is trusted for this
+		// first decision - get_logged_user still runs, and if it says the
+		// session is gone, session.js's watcher sends the tab to Login.
+		await Promise.all([
+			session.user ? null : initialUserCheck.catch(() => {}),
+			initialRoutableDoctypesLoad,
+		]);
 	} else {
 		await recheckAuthIfStale();
 	}

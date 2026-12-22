@@ -27,3 +27,13 @@ def update_website_context(context):
 	context.boot["site_name"] = frappe.local.site
 	if "socketio_port" in frappe.conf:
 		context.boot["socketio_port"] = frappe.conf.get("socketio_port")
+
+	# - user / routable_doctypes: what the SPA's first navigation needs
+	#   (data/session.js, data/doctypeRoutes.js). Sent with the page (it is
+	#   no_cache, so per request) instead of costing two round trips before
+	#   anything can render; the app still re-checks both in the background.
+	if frappe.session.user != "Guest":
+		from creche_reports.api.sidebar import get_routable_doctypes
+
+		context.boot["user"] = frappe.session.user
+		context.boot["routable_doctypes"] = get_routable_doctypes()

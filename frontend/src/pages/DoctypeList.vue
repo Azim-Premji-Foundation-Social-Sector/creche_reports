@@ -19,7 +19,14 @@
 					</template>
 					Export Excel
 				</Button>
-				<Button v-if="metaResource.data && !isSingle" variant="solid" @click="goToNew">
+				<!-- Shown from the start (disabled until the meta loads): appearing late
+        it pushed Export Excel sideways. -->
+				<Button
+					v-if="!isSingle"
+					variant="solid"
+					:disabled="!metaResource.data"
+					@click="goToNew"
+				>
 					<template #prefix>
 						<LucideIcon name="plus" class="h-4 w-4" />
 					</template>
@@ -388,8 +395,14 @@
 				</div>
 			</div>
 
-			<!-- Desktop: frappe-ui's own ListView/ListFooter. -->
-			<div v-if="!isMobile" class="doctype-list-scroll mt-1" @scroll.passive="onListScroll">
+			<!-- Desktop: frappe-ui's own ListView/ListFooter. Not mounted while the
+      skeleton or the error stands in for it: it used to render (empty) below
+      the skeleton, then jump ~340px up when the skeleton went away. -->
+			<div
+				v-if="!isMobile && !(pageResource.loading && !pageResource.data) && !listError"
+				class="doctype-list-scroll mt-1"
+				@scroll.passive="onListScroll"
+			>
 				<ListView
 					:key="gridKey"
 					:columns="listViewColumns"
@@ -1065,7 +1078,12 @@ const totalCountResource = useCall({
 	params: () => ({ doctype: props.doctype, filters: JSON.stringify(listFilters.value) }),
 	immediate: false,
 });
-watch(listFilters, () => totalCountResource.fetch(), { immediate: false });
+// Compared by value: listFilters is rebuilt (same contents) once the meta
+// lands, which used to fire a second, identical count request on every load.
+watch(
+	() => JSON.stringify(listFilters.value),
+	() => totalCountResource.fetch()
+);
 
 function goToNew() {
 	router.push({ name: "DoctypeNew", params: { doctypeRoute: route.params.doctypeRoute } });

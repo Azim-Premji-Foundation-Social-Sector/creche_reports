@@ -1,4 +1,5 @@
-import { useCall } from 'frappe-ui'
+import { watch } from "vue";
+import { useCall } from "frappe-ui";
 
 // {slug: doctype} for every doctype this app's generic DoctypeList/DoctypeForm
 // pages can render - used by router.js to resolve /:doctypeRoute, and by any
@@ -9,10 +10,10 @@ import { useCall } from 'frappe-ui'
 // Desk, not by editing this file - mirrors janadhikara's own App Module
 // Setting-driven routing instead of a fixed JS allowlist.
 export const routableDoctypesResource = useCall({
-  url: '/api/v2/method/creche_reports.api.sidebar.get_routable_doctypes',
-  method: 'GET',
-  cacheKey: 'creche-reports-routable-doctypes',
-})
+	url: "/api/v2/method/creche_reports.api.sidebar.get_routable_doctypes",
+	method: "GET",
+	cacheKey: "creche-reports-routable-doctypes",
+});
 
 // router.js's beforeEach guard awaits this once, the same way session.js's
 // initialUserCheck is awaited before the app's first navigation decision -
@@ -25,16 +26,40 @@ export const routableDoctypesResource = useCall({
 // unwraps a top-level ref property, so reading it here already gives the
 // promise itself, not a ref wrapping it. This captures the GET this
 // resource already fired on creation (immediate defaults to true).
-export const initialRoutableDoctypesLoad = routableDoctypesResource.promise.catch(() => {})
+//
+// NOT `routableDoctypesResource.promise`: useCall resolves that from its
+// response hook, before `isFinished` flips - and until then `data` still
+// returns the IndexedDB cached copy, which on a first visit (or a cleared
+// browser) is null. Opening a list/form link directly then saw an empty map
+// and bounced to Dashboard. Wait for the call to have really finished
+// (success or error) instead.
+//
+// The page HTML already carries the map (website_context.py boot), so a
+// signed-in first load needn't wait at all; the GET above still refreshes it.
+const bootMap = window.routable_doctypes || null;
+export const initialRoutableDoctypesLoad = bootMap
+	? Promise.resolve()
+	: new Promise((resolve) => {
+			let stop = null;
+			stop = watch(
+				() => routableDoctypesResource.isFinished,
+				(finished) => {
+					if (!finished) return;
+					resolve();
+					stop?.();
+				},
+				{ immediate: true }
+			);
+	  });
 
 function slugMap() {
-  return routableDoctypesResource.data || {}
+	return routableDoctypesResource.data || bootMap || {};
 }
 
 // The real doctype for a URL slug, or null if it isn't (yet, or ever) one
 // this app can render - router.js's own "unmapped slug -> Dashboard" guard.
 export function doctypeForRouteSlug(slug) {
-  return slugMap()[slug] || null
+	return slugMap()[slug] || null;
 }
 
 // The slug for a doctype, if it's one this app has a generic page for - null
@@ -42,9 +67,9 @@ export function doctypeForRouteSlug(slug) {
 // at), so callers (a Link field's "open" affordance) can tell there's
 // nowhere to navigate to.
 export function routeSlugForDoctype(doctype) {
-  const map = slugMap()
-  for (const slug in map) {
-    if (map[slug] === doctype) return slug
-  }
-  return null
+	const map = slugMap();
+	for (const slug in map) {
+		if (map[slug] === doctype) return slug;
+	}
+	return null;
 }

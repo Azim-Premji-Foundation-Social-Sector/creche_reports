@@ -88,7 +88,7 @@
 
 			<div v-if="filteredRows.length" class="space-y-2">
 				<div
-					v-for="row in filteredRows"
+					v-for="row in shownRows"
 					:key="row.__key"
 					class="rounded-xl border bg-surface-white p-3 shadow-sm dark:border-gray-800"
 					:class="
@@ -156,11 +156,21 @@
 					</div>
 				</div>
 			</div>
-			<div v-else-if="searchQuery" class="px-4 py-8 text-center text-sm text-ink-gray-5">
+			<Button
+				v-if="filteredRows.length && hiddenRowCount"
+				class="mt-2 w-full"
+				@click="shownCount += PAGE"
+			>
+				Show {{ Math.min(PAGE, hiddenRowCount) }} more of {{ hiddenRowCount }}
+			</Button>
+			<div
+				v-else-if="searchQuery && !filteredRows.length"
+				class="px-4 py-8 text-center text-sm text-ink-gray-5"
+			>
 				No rows match "{{ searchQuery }}".
 			</div>
 			<div
-				v-else
+				v-else-if="!filteredRows.length"
 				class="rounded-xl border border-dashed border-outline-gray-1 py-10 text-center text-sm text-ink-gray-5"
 			>
 				No rows yet
@@ -171,7 +181,7 @@
 			v-else
 			:key="gridKey"
 			:columns="listViewColumns"
-			:rows="filteredRows"
+			:rows="shownRows"
 			row-key="__key"
 			:options="listViewOptions"
 			@update:selections="(sel) => (selectedKeys = Array.from(sel))"
@@ -229,6 +239,18 @@
 				/>
 			</template>
 		</ListView>
+		<div
+			v-if="!isMobile && hiddenRowCount"
+			class="mt-2 flex items-center justify-center gap-2"
+		>
+			<span class="text-sm text-ink-gray-5"
+				>Showing {{ shownRows.length }} of {{ filteredRows.length }} rows</span
+			>
+			<Button @click="shownCount += PAGE"
+				>Show {{ Math.min(PAGE, hiddenRowCount) }} more</Button
+			>
+			<Button variant="ghost" @click="shownCount = filteredRows.length">Show all</Button>
+		</div>
 
 		<Dialog v-model="showRowEditor" :options="{ size: '2xl', title: 'row-editor' }">
 			<template #body>
@@ -513,6 +535,34 @@ const filteredRows = computed(() => {
 		)
 	);
 });
+
+// Only the first PAGE rows are drawn, with "Show more" below: a budget can
+// have hundreds of items, each with its own tooltip/button/dropdown, and
+// drawing them all blocked the page for ~0.8 s (Lighthouse TBT 1.5 s on
+// mobile). Drawing them in idle-time batches instead made it worse - every
+// batch re-renders frappe-ui's whole ListView. Search still covers every row.
+// Phones get smaller pages: each card there carries its own dropdown menu.
+const PAGE = isMobile.value ? 20 : 50;
+const shownCount = ref(PAGE);
+const shownRows = computed(() =>
+	shownCount.value >= filteredRows.value.length
+		? filteredRows.value
+		: filteredRows.value.slice(0, shownCount.value)
+);
+const hiddenRowCount = computed(() =>
+	Math.max(0, filteredRows.value.length - shownRows.value.length)
+);
+// A new search starts from the first page again.
+watch(searchQuery, () => (shownCount.value = PAGE));
+// A row added at the end (Add row / duplicate) to an already fully shown
+// list must stay visible. Not on the first load (0 -> N rows): that would
+// show everything again.
+watch(
+	() => rows.value.length,
+	(n, old) => {
+		if (old > 0 && n > old && shownCount.value >= old) shownCount.value = n;
+	}
+);
 
 // A freshly added row gets each field's own `default` (Frappe desk does the
 // same) - including "__user"/"Today".

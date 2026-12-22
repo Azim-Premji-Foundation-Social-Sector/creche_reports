@@ -127,14 +127,16 @@
         overflow the viewport, with the sticky thead staying visible while
         scrolling through it. -->
 				<div class="max-h-[calc(100vh-22rem)] min-h-[16rem] overflow-auto">
-					<table class="w-full min-w-[720px] border-collapse text-sm">
+					<!-- table-fixed + set widths: auto layout re-sized the columns when the
+        rows replaced the skeleton, sliding the headers sideways. -->
+					<table class="w-full min-w-[720px] table-fixed border-collapse text-sm">
 						<thead class="sticky top-0 z-10">
 							<tr class="type-label text-white" style="background: #1a4f8a">
 								<th class="w-12 whitespace-nowrap px-4 py-2.5 text-center">#</th>
-								<th class="whitespace-nowrap px-4 py-2.5 text-left">
+								<th class="w-[28%] whitespace-nowrap px-4 py-2.5 text-left">
 									Budget Main Head
 								</th>
-								<th class="whitespace-nowrap px-4 py-2.5 text-left">
+								<th class="w-[30%] whitespace-nowrap px-4 py-2.5 text-left">
 									Budget Sub Head
 								</th>
 								<th class="whitespace-nowrap px-4 py-2.5 text-left">
@@ -187,20 +189,18 @@
 								>
 									{{ pageStart + i + 1 }}
 								</td>
-								<td
-									class="whitespace-nowrap px-4 py-2.5 font-medium text-ink-gray-9"
-								>
+								<td class="break-words px-4 py-2.5 font-medium text-ink-gray-9">
 									<span
-										class="inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold"
+										class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold"
 										style="background: #e8f0fb; color: #1a4f8a"
 									>
 										{{ row.budget_main_head || "—" }}
 									</span>
 								</td>
-								<td class="whitespace-nowrap px-4 py-2.5 text-ink-gray-6">
+								<td class="break-words px-4 py-2.5 text-ink-gray-6">
 									{{ row.budget_sub_head || "—" }}
 								</td>
-								<td class="whitespace-nowrap px-4 py-2.5 text-ink-gray-6">
+								<td class="break-words px-4 py-2.5 text-ink-gray-6">
 									{{ row.type_of_expenses || "—" }}
 								</td>
 							</tr>

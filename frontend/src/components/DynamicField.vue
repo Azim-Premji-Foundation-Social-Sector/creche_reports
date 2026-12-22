@@ -308,13 +308,12 @@
 </template>
 
 <script setup>
-import { computed, ref } from "vue";
+import { computed, defineAsyncComponent, ref } from "vue";
 import {
 	FormControl,
 	FileUploader,
 	Button,
 	Tooltip,
-	TextEditor,
 	Rating,
 	TimePicker,
 	DatePicker,
@@ -322,6 +321,13 @@ import {
 	MultiSelect,
 } from "frappe-ui";
 import LucideIcon from "@/components/LucideIcon.vue";
+
+// The rich-text editor (TipTap/ProseMirror/highlight.js, ~290 kB gzipped) is
+// only fetched when a form actually shows a Text Editor field, instead of with
+// every form page.
+const TextEditor = defineAsyncComponent(() =>
+	import("frappe-ui").then(({ TextEditor }) => TextEditor)
+);
 import LinkField from "@/components/LinkField.vue";
 import TableMultiSelectField from "@/components/TableMultiSelectField.vue";
 import { getValidatorForField } from "@/utils/validation";
