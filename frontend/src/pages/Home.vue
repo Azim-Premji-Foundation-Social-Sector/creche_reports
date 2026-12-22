@@ -4,16 +4,27 @@
 	the India map (click a state = its drill-down) beside month by month. The same page serves partners and the finance
 	team: the API returns only the budgets the user may see. -->
 	<AppLayout>
-		<div class="space-y-4 pb-10">
+		<!-- isolate: the pinned filter bar's z-index stays inside the page, so
+		dialogs (frappe-ui's have no z-index) still cover it. -->
+		<div class="isolate space-y-4 pb-10">
 			<!-- Every filter is one field of one size, in reading order - Start, End,
 			then the seven facets (LEVELS order) - then Clear and the display
 			controls. Phone: the fields scroll in one edge-bled row, controls below.
 			Tablet: an auto-fill grid (as many equal columns as fit). lg: five to a
 			row (5 + 4 fields, controls on a third row); xl: six (6 + 3). The
-			controls always take the last two cells of the last row. -->
+			controls always take the last two cells of the last row. From sm the
+			bar stays pinned to the top while the page scrolls (Budget MIS). -->
 			<div
-				class="flex flex-col gap-3 sm:grid sm:grid-cols-[repeat(auto-fill,minmax(168px,1fr))] sm:gap-2 lg:grid-cols-5 xl:grid-cols-6"
+				class="home-bar flex flex-col gap-3 sm:sticky sm:-top-4 sm:z-20 sm:-mx-6 sm:px-6 sm:py-2 sm:grid sm:grid-cols-[repeat(auto-fill,minmax(168px,1fr))] sm:gap-2 lg:grid-cols-5 xl:grid-cols-6"
 			>
+				<!-- Budget MIS's search: find a partner, budget, grant, place or
+				status and filter by it. Full width on a phone, first cell above. -->
+				<HomeSearch v-if="data?.budgets?.length" :index="searchIdx" @pick="pickSearch" />
+				<div
+					v-else-if="!data && !home.error"
+					class="h-9 animate-pulse rounded bg-surface-gray-2 motion-reduce:animate-none sm:h-7"
+					aria-hidden="true"
+				/>
 				<div class="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 sm:contents">
 					<DatePicker
 						v-for="f in DATE_FIELDS"
@@ -56,18 +67,31 @@
 							class="w-44 shrink-0 sm:w-auto"
 							:label="FACETS[k].plural"
 							:options="optionsFor(k)"
+							:ordered="k === 'status'"
 							:selected="sel[k]"
-							:count="counts[k]"
-							:listable="false"
-							@update:selected="(s) => (sel[k] = s)"
+							:group-label="FACET_PARENT[k] ? FACETS[FACET_PARENT[k]].label : ''"
+							:close-signal="closeSignal"
+							@update:selected="(s) => setSel(k, s)"
+							@open-change="(v) => onPanel(k, v)"
+						/>
+					</template>
+					<!-- Placeholders the size of the seven facet cards while the data
+					loads: without them the toolbar grew by a row when it arrived and
+					pushed the whole page down (Lighthouse CLS 0.58). -->
+					<template v-else-if="!data && !home.error">
+						<div
+							v-for="k in LEVELS"
+							:key="k"
+							class="h-9 w-44 shrink-0 animate-pulse rounded bg-surface-gray-2 motion-reduce:animate-none sm:h-7 sm:w-auto"
+							aria-hidden="true"
 						/>
 					</template>
 				</div>
 				<div class="flex items-center gap-3 sm:[grid-column:span_2/-1] sm:justify-end">
 					<Button
-						v-if="data?.budgets?.length"
+						v-if="!data || data.budgets?.length"
 						icon-left="lucide-x"
-						:disabled="!anyChosen"
+						:disabled="!data || !anyChosen"
 						@click="clearAll"
 						>Clear filters</Button
 					>
@@ -89,10 +113,32 @@
 
 			<ErrorMessage v-if="home.error" :message="home.error" />
 
-			<div v-else-if="!data" class="space-y-4">
-				<div class="flex gap-3"><Skeleton v-for="i in 6" :key="i" height="2.5rem" /></div>
-				<Skeleton height="5.5rem" />
-				<SkeletonTable :rows="8" :cols="7" />
+			<!-- Same blocks and heights as the loaded page (overview, figures,
+			map | months), so nothing jumps when the data replaces it. -->
+			<div v-else-if="!data" class="space-y-4" aria-busy="true">
+				<!-- The headings are static text, so they show at once. -->
+				<section class="space-y-2">
+					<h2 class="type-section-title">Operational overview</h2>
+					<Skeleton height="4.05rem" />
+				</section>
+				<section class="space-y-2">
+					<h2 class="type-section-title">Financial overview</h2>
+					<Skeleton height="4.8rem" />
+				</section>
+				<div class="grid gap-4 pt-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+					<section class="flex flex-col gap-2">
+						<div class="flex min-h-7 items-center">
+							<h2 class="type-section-title">States</h2>
+						</div>
+						<Skeleton height="34rem" />
+					</section>
+					<section class="flex flex-col gap-2 max-lg:hidden">
+						<div class="flex min-h-7 items-center">
+							<h2 class="type-section-title">Month by month</h2>
+						</div>
+						<Skeleton height="34rem" />
+					</section>
+				</div>
 			</div>
 
 			<div
@@ -104,6 +150,21 @@
 				<p class="text-sm text-ink-gray-5">
 					Nothing you have access to runs between these dates.
 				</p>
+			</div>
+
+			<!-- Filters that leave nothing (Budget MIS): say so, offer the way out. -->
+			<div
+				v-else-if="!filtered.length && anyChosen"
+				class="flex flex-col items-center justify-center gap-2 rounded-lg border border-outline-gray-1 py-16 text-center"
+			>
+				<span class="lucide-filter-x size-8 text-ink-gray-4" aria-hidden="true" />
+				<p class="text-base font-medium text-ink-gray-7">Nothing has all of these</p>
+				<p class="text-sm text-ink-gray-5">
+					No budget between these dates matches every filter you chose.
+				</p>
+				<Button class="mt-1" icon-left="lucide-x" @click="clearAll"
+					>Clear all filters</Button
+				>
 			</div>
 
 			<template v-else>
@@ -240,7 +301,7 @@
 		</div>
 
 		<HomeRecordDialog
-			v-if="data"
+			v-if="data && (recordOpen || seen.record)"
 			v-model="recordOpen"
 			:record="record"
 			:records="filtered"
@@ -250,6 +311,7 @@
 		<!-- The old dashboard's strip popup, fed the current selection. Keyed by
 		stat: it picks its search fields once, at setup. -->
 		<HomeGeoDialog
+			v-if="geoOpen || seen.geo"
 			v-model="geoOpen"
 			:start="geoStart"
 			:focus="geoFocus"
@@ -267,7 +329,7 @@
 			:partners="overviewPartners"
 		/>
 		<HomeMetricDialog
-			v-if="data"
+			v-if="data && (metricOpen || seen.metric)"
 			v-model="metricOpen"
 			:metric="metric"
 			:records="filtered"
@@ -279,27 +341,37 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref, watch } from "vue";
-import { useRouter } from "vue-router";
-import { Button, ErrorMessage, DatePicker, Switch, TabButtons, useCall } from "frappe-ui";
+import { computed, defineAsyncComponent, onBeforeUnmount, reactive, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { Button, ErrorMessage, DatePicker, Switch, TabButtons, toast, useCall } from "frappe-ui";
 import AppLayout from "@/layouts/AppLayout.vue";
 import Skeleton from "@/components/Skeleton.vue";
-import SkeletonTable from "@/components/SkeletonTable.vue";
 import HomeFacetCard from "@/components/home/HomeFacetCard.vue";
 import HomeOverview from "@/components/home/HomeOverview.vue";
-import HomeGeoDialog from "@/components/home/HomeGeoDialog.vue";
-import OverviewStripModal from "@/components/dashboard/OverviewStripModal.vue";
+import HomeSearch from "@/components/home/HomeSearch.vue";
+// The four popups are only needed once a tile/row/state is clicked, so
+// they (with the line-items tree, district maps glue, etc.) load on first
+// open instead of with the page.
+const HomeGeoDialog = defineAsyncComponent(() => import("@/components/home/HomeGeoDialog.vue"));
+const OverviewStripModal = defineAsyncComponent(() =>
+	import("@/components/dashboard/OverviewStripModal.vue")
+);
+const HomeRecordDialog = defineAsyncComponent(() =>
+	import("@/components/home/HomeRecordDialog.vue")
+);
+const HomeMetricDialog = defineAsyncComponent(() =>
+	import("@/components/home/HomeMetricDialog.vue")
+);
 import HomeFigures from "@/components/home/HomeFigures.vue";
 import HomeTable from "@/components/home/HomeTable.vue";
 import HomeMonthChart from "@/components/home/HomeMonthChart.vue";
 import HomeIndiaMap from "@/components/home/HomeIndiaMap.vue";
-import HomeRecordDialog from "@/components/home/HomeRecordDialog.vue";
-import HomeMetricDialog from "@/components/home/HomeMetricDialog.vue";
 import {
 	FACETS,
+	FACET_PARENT,
 	LEVELS,
 	buildRecords,
-	facetOptions,
+	facetChoices,
 	figureTiles,
 	groupRows,
 	inPeriod,
@@ -308,6 +380,10 @@ import {
 	money,
 	monthLabel,
 	nextDue,
+	queryWithSel,
+	sameSet,
+	searchIndex,
+	selFromQuery,
 	rangeLabel,
 	stateDetails,
 	summarise,
@@ -316,6 +392,7 @@ import { formatDate, showFullNumbers } from "@/composables/useDashboardFormat";
 import { routeSlugForDoctype } from "@/data/doctypeRoutes";
 
 const router = useRouter();
+const route = useRoute();
 
 // The date range, as in the old dashboard. Start is NOT set by default (user's
 // request): empty = from the earliest budget the user can see, and it stays
@@ -324,28 +401,43 @@ const DATE_FIELDS = [
 	{ key: "start", label: "Start" },
 	{ key: "end", label: "End" },
 ];
-const range = reactive({ start: "", end: "" });
+// The dates live in the URL too (?from=&to=, Budget MIS): none = the defaults.
+const qFrom = computed(() => String(route.query.from || ""));
+const qTo = computed(() => String(route.query.to || ""));
 const home = useCall({
 	url: "/api/v2/method/creche_reports.api.home.get_home_data",
 	method: "GET",
 	params: () => ({
-		...(range.start ? { start_date: range.start } : {}),
-		...(range.end ? { end_date: range.end } : {}),
+		...(qFrom.value ? { start_date: qFrom.value } : {}),
+		...(qTo.value ? { end_date: qTo.value } : {}),
 	}),
 	immediate: true,
 });
 const data = computed(() => home.data || null);
+// What the date fields show: End falls back to the default the API echoes.
+const range = computed(() => ({
+	start: qFrom.value,
+	end: qTo.value || data.value?.end_date || "",
+}));
+watch([qFrom, qTo], () => home.reload());
 
 function setDate(key, v) {
 	// Start can be cleared (back to "All"); End always has a date.
-	if ((!v && key !== "start") || v === range[key]) return;
-	range[key] = v;
+	if ((!v && key !== "start") || v === range.value[key]) return;
+	let start = key === "start" ? v : range.value.start;
+	let end = key === "end" ? v : qTo.value;
 	// Keep the range the right way round.
-	if (range.start && range.end && range.start > range.end) {
-		if (key === "start") range.end = v;
-		else range.start = v;
+	const endNow = end || data.value?.end_date || "";
+	if (start && endNow && start > endNow) {
+		if (key === "start") end = v;
+		else start = v;
 	}
-	home.reload();
+	const query = { ...route.query };
+	if (start) query.from = start;
+	else delete query.from;
+	if (end) query.to = end;
+	else delete query.to;
+	router.push({ query });
 }
 const rangeText = computed(() =>
 	data.value ? rangeLabel(data.value, 0, data.value.months.length - 1) : ""
@@ -367,14 +459,79 @@ const period = reactive({ from: 0, thru: 0 });
 
 watch(data, (d, old) => {
 	if (!d) return;
-	range.end = d.end_date;
 	period.from = 0;
 	period.thru = Math.max(0, d.months.length - 1);
 });
 
+// The URL is the source of truth (Budget MIS): every change goes through it,
+// so a filtered view can be shared or reloaded and Back undoes the last change.
+watch(
+	() => route.query,
+	(q) => {
+		const next = selFromQuery(q);
+		for (const k of LEVELS) if (!sameSet(sel[k], next[k])) sel[k] = next[k];
+	},
+	{ immediate: true }
+);
+function go(mutate, { replace = false } = {}) {
+	const next = Object.fromEntries(LEVELS.map((k) => [k, new Set(sel[k])]));
+	mutate(next);
+	// Applied at once too: the URL updates asynchronously, and a second quick
+	// tick must build on this one, not on the old URL.
+	for (const k of LEVELS) if (!sameSet(sel[k], next[k])) sel[k] = next[k];
+	const query = queryWithSel(next, route.query);
+	delete query.by; // the old level list's ?by= (removed - user's request)
+	return replace ? router.replace({ query }) : router.push({ query });
+}
+// While a card's dropdown is open each tick replaces the URL; closing it
+// turns the whole visit into ONE Back step.
+let panelStart = null;
+let panelKey = "";
+function setSel(k, s) {
+	go((n) => (n[k] = s), { replace: panelKey === k });
+}
+// Browser Back while a dropdown is open closes it without turning its ticks
+// into a history entry (Budget MIS).
+const closeSignal = ref(0);
+function onPop() {
+	if (!panelKey) return;
+	panelKey = "";
+	panelStart = null;
+	closeSignal.value += 1;
+}
+window.addEventListener("popstate", onPop);
+onBeforeUnmount(() => window.removeEventListener("popstate", onPop));
+function onPanel(k, open) {
+	if (open) {
+		panelKey = k;
+		panelStart = { ...route.query };
+		return;
+	}
+	if (panelKey !== k) return;
+	panelKey = "";
+	const start = panelStart;
+	panelStart = null;
+	const now = { ...route.query };
+	if (start && JSON.stringify(now) !== JSON.stringify(start))
+		router.replace({ query: start }).then(() => router.push({ query: now }));
+}
+
 const anyChosen = computed(() => LEVELS.some((k) => sel[k].size));
 function clearAll() {
-	for (const k of LEVELS) sel[k] = new Set();
+	go((n) => LEVELS.forEach((k) => (n[k] = new Set())));
+}
+
+// Search pick: filter by that one value. If the other filters leave nothing
+// with it, they are dropped and a toast says so (Budget MIS).
+function pickSearch({ k, v }) {
+	go((n) => {
+		n[k] = new Set([v]);
+		if (inRange.value.some((r) => matches(r, n))) return;
+		const had = LEVELS.some((x) => x !== k && n[x].size);
+		LEVELS.forEach((x) => x !== k && (n[x] = new Set()));
+		if (had)
+			toast.info(`Showing ${v}. The other filters didn't include it, so they were cleared.`);
+	});
 }
 
 // --- records --------------------------------------------------------------
@@ -384,18 +541,19 @@ const ctx = computed(() => ({ data: data.value, period: { ...period }, today: to
 const inRange = computed(() => records.value.filter((r) => inPeriod(r.m, period)));
 const filtered = computed(() => inRange.value.filter((r) => matches(r, sel)));
 
-// Each card's options honour every OTHER card's filter (Budget MIS behaviour).
+// Each card lists every value in the dates, with the approved amount it has
+// under every OTHER card's filter; empty ones are greyed (Budget MIS).
+const searchIdx = computed(() => searchIndex(inRange.value));
 function optionsFor(k) {
-	const opts = facetOptions(
-		inRange.value.filter((r) => matches(r, sel, k)),
-		k
-	);
+	const opts = facetChoices(inRange.value, sel, k);
 	// Budget status lists every choice of the field, with 0 for unused ones.
 	if (k !== "status") return opts;
 	const have = new Set(opts.map((o) => o.v));
 	const all = [
 		...opts,
-		...(data.value?.statuses || []).filter((s) => !have.has(s)).map((v) => ({ v, n: 0 })),
+		...(data.value?.statuses || [])
+			.filter((s) => !have.has(s))
+			.map((v) => ({ v, ap: 0, n: 0, has: false })),
 	];
 	const order = data.value?.statuses || [];
 	const rank = (v) => (order.includes(v) ? order.indexOf(v) : order.length);
@@ -411,6 +569,7 @@ const counts = computed(() =>
 );
 
 const sum = computed(() => summarise(filtered.value, ctx.value));
+
 const tiles = computed(() => figureTiles(sum.value, money, { partner: data.value?.is_partner }));
 
 // --- map ------------------------------------------------------------------
@@ -451,6 +610,13 @@ function withCumulative(rs) {
 // --- record dialog --------------------------------------------------------
 const record = ref(null);
 const recordOpen = ref(false);
+const geoOpen = ref(false);
+const metricOpen = ref(false);
+// once opened, a dialog stays mounted so it can animate closed
+const seen = reactive({ record: false, geo: false, metric: false });
+watch(recordOpen, (v) => v && (seen.record = true));
+watch(geoOpen, (v) => v && (seen.geo = true));
+watch(metricOpen, (v) => v && (seen.metric = true));
 function openRecord(k, r) {
 	record.value = { k, v: r.v, label: r.label, sub: r.sub };
 	recordOpen.value = true;
@@ -465,7 +631,6 @@ const overviewOpen = ref(false);
 // Working states / Districts / Blocks open the Home-style geography
 // drill-down (map + table); the other tiles the old strip's list popup.
 const GEO = { states: "state", districts: "district", blocks: "block" };
-const geoOpen = ref(false);
 const geoStart = ref("state");
 const geoFocus = ref("");
 const geoShade = ref("ap");
@@ -482,7 +647,9 @@ function openOverview(stat) {
 }
 // "Filter dashboard" in the drill-down: its path becomes the page's filters.
 function filterTo(path) {
-	for (const p of path) sel[p.k] = new Set([p.v]);
+	go((n) => {
+		for (const p of path) n[p.k] = new Set([p.v]);
+	});
 }
 // The budgets behind the current selection, grouped by partner in the shape
 // OverviewStripModal was written for (the old dashboard's partner summary).
@@ -520,7 +687,6 @@ const overviewPartners = computed(() => {
 });
 
 const metric = ref("");
-const metricOpen = ref(false);
 const filterScope = computed(() =>
 	LEVELS.filter((k) => sel[k].size)
 		.map((k) => {
@@ -545,3 +711,15 @@ const newUtilisationPath = computed(() => {
 	return slug ? `/${slug}/new` : null;
 });
 </script>
+
+<style scoped>
+/* The pinned filter bar: frosted page colour, a hairline under it. */
+@media (min-width: 640px) {
+	.home-bar {
+		background: color-mix(in srgb, var(--surface-white) 88%, transparent);
+		backdrop-filter: saturate(180%) blur(16px);
+		-webkit-backdrop-filter: saturate(180%) blur(16px);
+		border-bottom: 1px solid var(--outline-gray-1);
+	}
+}
+</style>
