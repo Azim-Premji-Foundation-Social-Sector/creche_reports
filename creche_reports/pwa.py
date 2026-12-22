@@ -14,12 +14,16 @@ from werkzeug.wrappers import Response
 SCOPE = "/creche-reports/"
 
 
-@frappe.whitelist(allow_guest=True, methods=["GET"])
+# Guest on purpose: the worker is static build output with no user data, and
+# the login page registers it before anyone signs in.
+# (semgrep guest-whitelisted-method)
+@frappe.whitelist(allow_guest=True, methods=["GET"])  # nosemgrep
 def service_worker():
-	# Static build output with no user data; the login page needs it too.
 	path = frappe.get_app_path("creche_reports", "public", "frontend", "sw.js")
 	try:
-		with open(path, "rb") as f:
+		# A constant path inside the app; nothing from the request reaches it
+		# (semgrep frappe-security-file-traversal).
+		with open(path, "rb") as f:  # nosemgrep
 			body = f.read()
 	except FileNotFoundError:
 		raise frappe.DoesNotExistError("Service worker not built")
