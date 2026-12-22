@@ -624,7 +624,7 @@ function openRecord(k, r) {
 
 // --- figure drill-down ----------------------------------------------------
 // Clicking a figure tile opens what makes it up for the current selection.
-const METRICS = ["ap", "di", "ut", "yet", "exp", "bank"];
+const METRICS = ["tb", "ap", "di", "ut", "yet", "exp", "bank"];
 // --- operational overview popup -------------------------------------------
 const overviewStat = ref("");
 const overviewOpen = ref(false);

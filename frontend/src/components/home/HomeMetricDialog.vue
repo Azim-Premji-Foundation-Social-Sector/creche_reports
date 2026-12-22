@@ -1,5 +1,5 @@
 <template>
-	<!-- One figure-strip tile opened up: how the current selection's Approved /
+	<!-- One figure-strip tile opened up: how the current selection's Total budget / Approved /
 	Disbursed / Utilised / Yet to disburse / Expected bank / Reported bank is
 	made up, broken down by a facet you choose, and (for disbursed, utilised
 	and reported bank) the entries behind it, each linking to its document. -->
@@ -282,7 +282,7 @@ import { routeSlugForDoctype } from "@/data/doctypeRoutes";
 
 const props = defineProps({
 	modelValue: { type: Boolean, default: false },
-	metric: { type: String, default: "" }, // ap | di | ut | yet | exp | bank
+	metric: { type: String, default: "" }, // tb | ap | di | ut | yet | exp | bank
 	records: { type: Array, required: true }, // the page's filtered records
 	ctx: { type: Object, required: true }, // { data, period, today }
 	partnerView: { type: Boolean, default: false },
@@ -301,8 +301,24 @@ const disbLower = computed(() => disbWord.value.toLowerCase());
 
 // What each figure is, how it is worked out, and which columns explain it.
 const SPECS = computed(() => ({
+	// The full budget of the active (not Closed) budgets, whatever the dates.
+	tb: {
+		label: "Total budget",
+		value: (s) => s.totalBudget,
+		formula: (s) =>
+			`${s.activeBudgets} active budget${
+				s.activeBudgets === 1 ? "" : "s"
+			} · their full budget, not limited to the dates`,
+		cols: [
+			col("Total budget", (r) => r.totalBudget),
+			col("Up to current month", (r) => r.ap),
+			pctCol("Up to current month of total", (r) => [r.ap, r.totalBudget]),
+		],
+		noHead: true,
+		noMonth: true,
+	},
 	ap: {
-		label: "Approved",
+		label: "Up to current month",
 		value: (s) => s.ap,
 		formula: () => "Budget line items prorated to the months in the period",
 		cols: [
@@ -575,6 +591,28 @@ const entries = computed(() => {
 			numFrom: 2,
 			rows,
 			empty: "No utilisation reported in this period.",
+		};
+	}
+	if (m === "tb") {
+		const rows = [...budgetSet.value]
+			.map((b) => ({ b, x: budgetOf(b) }))
+			.filter(({ x }) => x && x.status !== "Closed")
+			.map(({ b, x }) => ({
+				key: String(b),
+				cells: [
+					budgetCell(b),
+					x.start && x.end ? `${formatDate(x.start)} – ${formatDate(x.end)}` : "—",
+					money(x.total || 0),
+				],
+				vals: [budgetCell(b), x.start || "", x.total || 0],
+				link: link("Creche Budget", x.id),
+			}));
+		return {
+			title: "Active budgets",
+			cols: ["Budget", "Runs", "Total budget"],
+			numFrom: 2,
+			rows,
+			empty: "No active budgets in this selection.",
 		};
 	}
 	if (m === "bank") {
