@@ -136,9 +136,12 @@ useBackButtonClose(showProfile);
 	height: 56px;
 	padding: 4px;
 	border-radius: 9999px;
-	background: color-mix(in srgb, var(--surface-white, #fff) 72%, transparent);
-	-webkit-backdrop-filter: blur(24px) saturate(180%);
-	backdrop-filter: blur(24px) saturate(180%);
+	/* Near-opaque: at 72% a dark block (a screenshot, a chart) scrolling
+	   underneath turned the whole bar grey. Keep only a hint of the page
+	   showing through, and no saturate() - it pulled colours in. */
+	background: color-mix(in srgb, var(--surface-white, #fff) 94%, transparent);
+	-webkit-backdrop-filter: blur(24px);
+	backdrop-filter: blur(24px);
 	/* A hairline that catches the light, then a soft lift: thicker material,
 	   deeper shadow, as befits the one floating layer on the page. */
 	box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.5),
