@@ -138,6 +138,47 @@ applied to .text-xs itself. */
 .text-p-base {
   font-size: 0.875rem;
 }
+/* Phones: the root is pinned at 14px (above), so the desktop ratios gave
+11.4px body text and 10.5px labels - too small to read on a phone. One
+phone scale instead (px at the 14px root): body/inputs 13, captions 12,
+uppercase card titles and labels 11, section titles 15. Raised only as far
+as legibility needs - the 16px root looked oversized (user). */
+@media (max-width: 639px) {
+  .text-sm,
+  .text-base,
+  .form-input,
+  .form-textarea,
+  .form-select,
+  .text-p-sm {
+    font-size: 0.9286rem;
+  }
+  .text-xs,
+  .text-p-xs {
+    font-size: 0.8571rem;
+  }
+  .text-p-base {
+    font-size: 1rem;
+  }
+  .type-card-title,
+  .type-label {
+    font-size: 0.7857rem;
+  }
+  .type-section-title {
+    font-size: 1.0714rem;
+  }
+}
+/* iOS Safari zooms the page into any focused field under 16px and does not
+zoom back out. Text fields on iOS phones get 16px (what iOS itself uses for
+inputs); nothing else changes size. */
+@supports (-webkit-touch-callout: none) {
+  @media (max-width: 639px) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    textarea,
+    select {
+      font-size: 16px !important;
+    }
+  }
+}
 /* Semantic type styles - see the scale at the top of this file. In the
 components layer so a colour utility on the same element (text-white,
 a metric's theme colour) still wins. Font sizes are set directly, not via
