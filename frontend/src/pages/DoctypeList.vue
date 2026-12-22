@@ -116,6 +116,15 @@
 								]"
 								v-model="quickFilters[field.fieldname]"
 							/>
+							<!-- A Link filter is a dropdown of the linked records, like
+              Desk's standard filter, not free text (user's request). -->
+							<LinkField
+								v-else-if="field.fieldtype === 'Link' && field.options"
+								bare
+								allow-clear
+								:field="field"
+								v-model="quickFilters[field.fieldname]"
+							/>
 							<FormControl
 								v-else
 								type="text"
@@ -579,6 +588,7 @@ clearly as floating above nearby page content. */
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { breakpointsTailwind, useBreakpoints } from "@vueuse/core";
+import LinkField from "@/components/LinkField.vue";
 import {
 	useCall,
 	call,
@@ -733,7 +743,7 @@ const quickFilterEntries = computed(() => {
 		if (value == null || value === "") continue;
 		if (field.fieldtype === "Check") {
 			result[field.fieldname] = Number(value);
-		} else if (field.fieldtype === "Select") {
+		} else if (field.fieldtype === "Select" || field.fieldtype === "Link") {
 			result[field.fieldname] = value;
 		} else {
 			result[field.fieldname] = ["like", `%${value}%`];
