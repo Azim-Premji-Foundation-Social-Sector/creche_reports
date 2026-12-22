@@ -1,6 +1,6 @@
 import frappe
-
 from frappe.utils.password import get_decrypted_password
+
 from creche_reports.api import permissions as _perm
 
 
@@ -42,17 +42,21 @@ def get_social_login_providers(redirect_to=None):
 
 	out = []
 	for provider in providers:
-		client_secret = get_decrypted_password("Social Login Key", provider.name, "client_secret", raise_exception=False)
+		client_secret = get_decrypted_password(
+			"Social Login Key", provider.name, "client_secret", raise_exception=False
+		)
 		if not client_secret:
 			continue
 		if not (provider.client_id and provider.base_url and get_oauth_keys(provider.name)):
 			continue
-		out.append({
-			"name": provider.name,
-			"provider_name": provider.provider_name,
-			"icon": provider.icon or None,
-			"auth_url": get_oauth2_authorize_url(provider.name, redirect_to),
-		})
+		out.append(
+			{
+				"name": provider.name,
+				"provider_name": provider.provider_name,
+				"icon": provider.icon or None,
+				"auth_url": get_oauth2_authorize_url(provider.name, redirect_to),
+			}
+		)
 	return out
 
 
@@ -79,40 +83,62 @@ def get_app_branding():
 
 @frappe.whitelist()
 def get_all_partners():
-    filters = {}
-    permitted_partner_ids = _perm.get_effective_partner_ids()
-    if permitted_partner_ids is not None:
-        filters["name"] = ["in", permitted_partner_ids or ["__none__"]]
-    data = frappe.get_list(
-        "Creche Partners",
-        filters=filters,
-        fields=[
-            "name",
-            "partner_name",
-        ],
-        order_by="name asc"
-    )
+	filters = {}
+	permitted_partner_ids = _perm.get_effective_partner_ids()
+	if permitted_partner_ids is not None:
+		filters["name"] = ["in", permitted_partner_ids or ["__none__"]]
+	data = frappe.get_list(
+		"Creche Partners",
+		filters=filters,
+		fields=[
+			"name",
+			"partner_name",
+		],
+		order_by="name asc",
+	)
 
-    return data
-
+	return data
 
 
 @frappe.whitelist()
 def get_all_budgets():
-    filters = _perm.apply_budget_id_scope({}, column="name")
-    return frappe.get_list(
-        "Creche Budget",
-        filters=filters,
-        fields=[
-            "name",
-            "budget_reference_name",
-            "partner_id",
-            "partner_name",
-            "grant_id",
-            "state",
-            "district",
-            "block",
-            "no_of_creches",
-        ],
-        order_by="name asc"
-    )
+	filters = _perm.apply_budget_id_scope({}, column="name")
+	return frappe.get_list(
+		"Creche Budget",
+		filters=filters,
+		fields=[
+			"name",
+			"budget_reference_name",
+			"partner_id",
+			"partner_name",
+			"grant_id",
+			"state",
+			"district",
+			"block",
+			"no_of_creches",
+		],
+		order_by="name asc",
+	)
+
+
+@frappe.whitelist(methods=["GET"])
+def get_link_titles(doctype: str, names: str | list) -> dict:
+	"""Titles of `names` in `doctype` (its title_field), for showing Link values
+	by title in lists/forms - one round trip instead of a DocType lookup followed
+	by a get_list. Read through frappe.get_list, so as the signed-in user under
+	their permissions; a name they cannot read is simply missing from the result.
+	"""
+	names = frappe.parse_json(names) if isinstance(names, str) else names
+	if not isinstance(names, list):
+		frappe.throw(frappe._("names must be a list"))
+	names = [n for n in dict.fromkeys(names) if isinstance(n, str) and n][:500]
+	title_field = frappe.get_meta(doctype).title_field
+	if not names or not title_field or title_field == "name":
+		return {}
+	rows = frappe.get_list(
+		doctype,
+		filters={"name": ["in", names]},
+		fields=["name", title_field],
+		limit_page_length=len(names),
+	)
+	return {r.name: r.get(title_field) for r in rows}

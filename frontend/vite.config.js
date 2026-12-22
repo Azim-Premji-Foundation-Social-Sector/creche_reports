@@ -1,9 +1,16 @@
+import fs from "fs";
 import path from "path";
 import { defineConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
 import frappeui from "frappe-ui/vite";
 import Components from "unplugin-vue-components/vite";
 import { VitePWA } from "vite-plugin-pwa";
+
+// district-map chunks are named after the state SVGs
+const STATE_CHUNKS = fs
+	.readdirSync(path.resolve(__dirname, "src/assets/district-maps"))
+	.filter((f) => f.endsWith(".svg"))
+	.map((f) => f.replace(/\.svg$/, ""));
 
 export default defineConfig({
 	plugins: [
@@ -39,7 +46,7 @@ export default defineConfig({
 		// manually clear anything.
 		VitePWA({
 			registerType: "autoUpdate",
-			injectRegister: "auto",
+			injectRegister: "script-defer", // not a render-blocking <script> in <head>
 			manifestFilename: "manifest.webmanifest",
 			workbox: {
 				// Default globPatterns misses font files, so the ~550KB Inter
@@ -53,6 +60,18 @@ export default defineConfig({
 				// build) would otherwise keep accumulating in the Cache Storage
 				// quota indefinitely across deploys.
 				cleanupOutdatedCaches: true,
+				// (User Guide screenshots are .webp, which globPatterns leaves
+				// out on purpose: ~1 MB that only the guide page needs.)
+				// Rarely-used chunks are fetched on demand instead of being
+				// downloaded up front on a first visit: the per-state district
+				// maps (one chunk per state, ~1 MB together) and the ~1 MB
+				// rich-text editor chunk (editor-*.js, only forms with a Text
+				// Editor field load it).
+				globIgnores: [
+					"**/assets/editor-*.js",
+					"**/assets/icon-nodes-*.js",
+					...STATE_CHUNKS.map((s) => `**/assets/${s}-*.js`),
+				],
 			},
 			manifest: {
 				name: "Creche Finance Reports",
@@ -92,9 +111,25 @@ export default defineConfig({
 			},
 		}),
 	],
+	build: {
+		rollupOptions: {
+			output: {
+				// The lazily loaded TipTap/ProseMirror chunk gets a stable name
+				// (it was "index-*" or "LinkField-*", depending on the build) so
+				// the PWA precache can leave it out.
+				chunkFileNames: (chunk) =>
+					chunk.moduleIds.some((id) => id.includes("/node_modules/@tiptap/core/"))
+						? "assets/editor-[hash].js"
+						: "assets/[name]-[hash].js",
+			},
+		},
+	},
 	resolve: {
 		alias: {
 			"@": path.resolve(__dirname, "src"),
+			// ~15 kB subset instead of all of feather-icons (~157 kB) in the
+			// chunk every page loads - see src/shims/feather-icons.js
+			"feather-icons": path.resolve(__dirname, "src/shims/feather-icons.js"),
 		},
 	},
 });

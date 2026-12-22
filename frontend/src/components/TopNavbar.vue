@@ -32,7 +32,9 @@
 						v-if="appLogo"
 						:src="appLogo"
 						class="h-7 max-w-[7rem] flex-shrink-0 object-contain object-left"
+						:style="logoStyle"
 						alt=""
+						@load="saveLogoRatio($event.target)"
 					/>
 					<span class="truncate text-base font-semibold text-ink-gray-8">{{
 						appName
@@ -285,7 +287,7 @@ import ProfileMenu from "@/components/ProfileMenu.vue";
 import LucideIcon from "@/components/LucideIcon.vue";
 import FlowMark from "@/components/FlowMark.vue";
 import { flowAvailable, flowOpen, openFlow } from "@/data/flow";
-import { appLogo, appName } from "@/data/branding";
+import { appLogo, appName, readLogoRatio, saveLogoRatio } from "@/data/branding";
 import { useNavEntries } from "@/composables/useNavEntries";
 import { sidebarCollapsed, sidebarWidth } from "@/data/sidebar";
 import { openCommandPalette } from "@/data/commandPalette";
@@ -301,6 +303,14 @@ const flowShortcut =
 		? "⌘I"
 		: "Ctrl I";
 const { activeModule } = useNavEntries();
+
+// Width of the logo before it loads (ratio remembered from the last load), so
+// the app name and breadcrumbs don't slide right when the image arrives.
+// h-7 = 28px tall, max-w-[7rem] = 112px.
+const logoStyle = computed(() => {
+	const ratio = appLogo.value && readLogoRatio(appLogo.value);
+	return ratio ? { width: `${Math.min(112, 28 * ratio)}px` } : undefined;
+});
 
 const theme = computed({
 	get: () => currentTheme.value,

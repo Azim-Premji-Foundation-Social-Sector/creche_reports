@@ -4,7 +4,11 @@
 			{{ field.label }}<span v-if="field.reqd" class="text-red-500">*</span>
 		</label>
 		<div class="flex items-center gap-1.5">
-			<div class="link-field-combobox min-w-0 flex-1">
+			<div
+				class="link-field-combobox min-w-0 flex-1"
+				@focusin="activate"
+				@pointerdown="activate"
+			>
 				<Combobox
 					open-on-focus
 					open-on-click
@@ -26,6 +30,19 @@
 					@click="openLinkedRecord"
 				/>
 			</Tooltip>
+			<!-- Same-size invisible stand-in while there is no value, so the field
+      keeps one width: the button appearing when the record's value loaded
+      (or one was picked) squeezed the combobox ~30px sideways. -->
+			<Button
+				v-else-if="linkedSlug"
+				variant="ghost"
+				size="sm"
+				icon="lucide-arrow-up-right"
+				class="invisible"
+				tabindex="-1"
+				aria-hidden="true"
+				disabled
+			/>
 			<!-- Extension point for a caller-supplied affordance next to the
       combobox (e.g. DynamicField.vue's isUserLink case - a user hover-card
       preview). -->
@@ -152,6 +169,7 @@ import {
 	toast,
 } from "frappe-ui";
 import { routeSlugForDoctype } from "@/data/doctypeRoutes";
+import { linkTitle, ensureLinkTitle } from "@/data/linkTitles";
 import DynamicField from "@/components/DynamicField.vue";
 
 const props = defineProps({
@@ -173,10 +191,33 @@ const emit = defineEmits(["update:modelValue"]);
 // The linked doctype's own title_field (if set) is what a user actually
 // recognizes a record by - falling back to `name` (Frappe's own default
 // display rule) when the doctype doesn't define one.
+//
+// Nothing below is fetched until the field is first focused or clicked: a
+// form with five Link fields used to fire 15 requests on load (meta, create
+// permission and up to 1000 options each) just to show five labels. Until
+// then the current value is labelled from the shared, batched link-title
+// lookup (data/linkTitles.js).
+const activated = ref(false);
+let lastRecordsKey = null;
+function activate() {
+	if (activated.value) return;
+	activated.value = true;
+	metaResource.fetch();
+	if (props.field.options) createPermissionResource.fetch();
+}
+watch(
+	() => [props.field.options, props.modelValue],
+	([doctype, value]) => {
+		if (doctype && value) ensureLinkTitle(doctype, String(value));
+	},
+	{ immediate: true }
+);
+
 const metaResource = useCall({
 	url: `/api/v2/doctype/${props.field.options}/meta`,
 	method: "GET",
 	cacheKey: `creche-reports-meta-${props.field.options}`,
+	immediate: false,
 });
 const titleField = computed(() => metaResource.data?.title_field || "name");
 
@@ -216,9 +257,16 @@ watch(
 		JSON.stringify(props.filters),
 		filtersPending.value,
 		!!metaResource.data,
+		activated.value,
 	],
 	() => {
-		if (!props.field.options || filtersPending.value || !metaResource.data) return;
+		if (!activated.value || !props.field.options || filtersPending.value || !metaResource.data)
+			return;
+		// The cached meta and the fresh one both count as "loaded", which used
+		// to send the same request twice: fetch once per doctype + filters.
+		const key = `${props.field.options}|${JSON.stringify(props.filters)}|${titleField.value}`;
+		if (key === lastRecordsKey) return;
+		lastRecordsKey = key;
 		recordsResource.fetch();
 	},
 	{ immediate: true }
@@ -236,22 +284,27 @@ const createPermissionResource = useCall({
 watch(
 	() => props.field.options,
 	(doctype) => {
-		if (doctype) createPermissionResource.fetch();
-	},
-	{ immediate: true }
+		if (doctype && activated.value) createPermissionResource.fetch();
+	}
 );
 const canCreate = computed(() => !!createPermissionResource.data);
 
 const options = computed(() => {
 	if (filtersPending.value) return [];
-	const rows = recordsResource.data || [];
+	let rows = recordsResource.data || [];
+	// Not opened yet (or still loading): offer just the current value, so the
+	// closed field shows its title.
+	if (!rows.length && props.modelValue) {
+		const value = String(props.modelValue);
+		rows = [{ name: value, __label: linkTitle(props.field.options, value) || value }];
+	}
 	// r.name is coerced to a string - an autoincrement-named doctype comes
 	// back from the API as a JSON number, while modelValue is always a
 	// string. Combobox matches modelValue against each option's `value` by
 	// strict equality, so a number vs string mismatch would otherwise show
 	// the raw stored value instead of the record's title_field label.
 	const opts = rows.map((r) => ({
-		label: r[titleField.value] || r.name,
+		label: r.__label || r[titleField.value] || r.name,
 		value: String(r.name),
 	}));
 	if (props.allowClear) {

@@ -78,6 +78,11 @@ const strip = ref(null);
 const width = ref(0);
 let observer = null;
 onMounted(() => {
+	// Measure now, not only in the observer's first callback: that comes after
+	// the first paint, so the tiles drew 2-up (tall) and then jumped to one row,
+	// shoving the page down (most of the dashboard's layout shift). Updating
+	// here re-renders in a microtask, before anything is painted.
+	width.value = strip.value?.getBoundingClientRect().width || 0;
 	observer = new ResizeObserver(([e]) => (width.value = e.contentRect.width));
 	observer.observe(strip.value);
 });
