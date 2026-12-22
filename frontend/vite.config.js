@@ -46,8 +46,20 @@ export default defineConfig({
 		// manually clear anything.
 		VitePWA({
 			registerType: "autoUpdate",
-			injectRegister: "script-defer", // not a render-blocking <script> in <head>
+			// Registered by src/data/pwa.js from creche_reports/pwa.py instead,
+			// so the worker can control /creche-reports/ (see the comment above).
+			injectRegister: false,
 			manifestFilename: "manifest.webmanifest",
+			// The plugin would also add the manifest and its icons as RELATIVE
+			// precache URLs (resolved against /api/method/ -> 404, and one failed
+			// precache URL fails the whole install). globPatterns already picks
+			// up the same files with absolute URLs, so drop the plugin's copies.
+			includeManifestIcons: false,
+			integration: {
+				beforeBuildServiceWorker(options) {
+					options.workbox.additionalManifestEntries = [];
+				},
+			},
 			workbox: {
 				// Default globPatterns misses font files, so the ~550KB Inter
 				// variable-font pair (regular + italic) was refetched over the
@@ -60,6 +72,28 @@ export default defineConfig({
 				// build) would otherwise keep accumulating in the Cache Storage
 				// quota indefinitely across deploys.
 				cleanupOutdatedCaches: true,
+				skipWaiting: true,
+				clientsClaim: true,
+				// The worker is served from /api/method/..., so precache URLs
+				// must be absolute and the Workbox runtime inlined (no
+				// importScripts of a file next to it).
+				modifyURLPrefix: { "": "/assets/creche_reports/frontend/" },
+				inlineWorkboxRuntime: true,
+				// Pages always come from the network (their HTML carries the
+				// session's csrf token and boot data, so a cached copy would be
+				// stale); with no connection, the offline page instead.
+				navigateFallback: null,
+				runtimeCaching: [
+					{
+						urlPattern: ({ request }) => request.mode === "navigate",
+						handler: "NetworkOnly",
+						options: {
+							precacheFallback: {
+								fallbackURL: "/assets/creche_reports/frontend/offline.html",
+							},
+						},
+					},
+				],
 				// (User Guide screenshots are .webp, which globPatterns leaves
 				// out on purpose: ~1 MB that only the guide page needs.)
 				// Rarely-used chunks are fetched on demand instead of being
@@ -78,7 +112,9 @@ export default defineConfig({
 				short_name: "Creche Reports",
 				description:
 					"Budgets, disbursement and utilisation reporting for Azim Premji Foundation creche partners.",
+				id: "/creche-reports/",
 				start_url: "/creche-reports/dashboard",
+				scope: "/creche-reports/",
 				display: "standalone",
 				background_color: "#ffffff",
 				theme_color: "#ffffff",
