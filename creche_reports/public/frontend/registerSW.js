@@ -1,1 +1,0 @@
-if('serviceWorker' in navigator) {window.addEventListener('load', () => {navigator.serviceWorker.register('/assets/creche_reports/frontend/sw.js', { scope: '/assets/creche_reports/frontend/' })})}
