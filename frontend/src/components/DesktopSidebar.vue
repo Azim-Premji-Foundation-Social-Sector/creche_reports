@@ -45,6 +45,16 @@
 					<LucideIcon name="arrow-up-right" class="sb-chevron" />
 				</template>
 			</a>
+			<RouterLink
+				:to="{ name: 'UserGuide' }"
+				class="sb-row"
+				:class="{ active: route.name === 'UserGuide' }"
+				:title="collapsed ? 'User Guide' : undefined"
+				:aria-current="route.name === 'UserGuide' ? 'page' : undefined"
+			>
+				<LucideIcon name="book-open" class="sb-icon" />
+				<span v-if="!collapsed" class="sb-text">User Guide</span>
+			</RouterLink>
 			<a
 				href="/app/notification-log"
 				class="sb-row"
@@ -132,6 +142,7 @@
 
 <script setup>
 import { ref } from "vue";
+import { useRoute } from "vue-router";
 import LucideIcon from "@/components/LucideIcon.vue";
 import { useNavEntries } from "@/composables/useNavEntries";
 import { helpDeskUrl } from "@/data/branding";
@@ -146,6 +157,7 @@ import {
 	toggleSidebar,
 } from "@/data/sidebar";
 
+const route = useRoute();
 const { navEntries } = useNavEntries();
 
 // Collapsed to the icon rail (shared with TopNavbar)

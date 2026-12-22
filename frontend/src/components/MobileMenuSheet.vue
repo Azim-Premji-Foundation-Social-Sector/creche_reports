@@ -111,6 +111,7 @@
 
 <script setup>
 import { computed, ref } from "vue";
+import { useRoute } from "vue-router";
 import { Avatar } from "frappe-ui";
 import LucideIcon from "@/components/LucideIcon.vue";
 import { session, logoutResource } from "@/data/session";
@@ -121,6 +122,7 @@ const open = defineModel("open", { type: Boolean, default: false });
 const close = () => (open.value = false);
 
 const userName = computed(() => session.full_name || session.user || "");
+const route = useRoute();
 const { navEntries } = useNavEntries();
 
 // Consecutive top-level pages share one untitled card; each sidebar group is
@@ -142,6 +144,12 @@ const groups = computed(() => {
 	const support = [];
 	if (helpDeskUrl.value)
 		support.push({ label: "Help Desk", icon: "life-buoy", href: helpDeskUrl.value });
+	support.push({
+		label: "User Guide",
+		icon: "book-open",
+		to: { name: "UserGuide" },
+		isActive: route.name === "UserGuide",
+	});
 	support.push({
 		label: "Notifications",
 		icon: "bell",
