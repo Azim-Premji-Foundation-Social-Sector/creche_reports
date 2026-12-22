@@ -1,5 +1,6 @@
 {
  "actions": [],
+ "allow_bulk_edit": 1,
  "allow_import": 1,
  "autoname": "BGD-.####",
  "creation": "2026-05-04 10:30:40.318208",
@@ -20,10 +21,10 @@
   "start_date",
   "end_date",
   "date_of_approval",
+  "total_budget",
   "budget_status",
   "budget_items_and_allocated_amount_section",
-  "budget_items_list",
-  "total_budget"
+  "budget_items_list"
  ],
  "fields": [
   {
@@ -170,6 +171,7 @@
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
+ "link_display_mode": "Search",
  "links": [
   {
    "link_doctype": "Creche Disbursement",
@@ -180,7 +182,7 @@
    "link_fieldname": "budget_reference_id"
   }
  ],
- "modified": "2026-05-15 12:05:16.405332",
+ "modified": "2026-12-22 12:10:46.579115",
  "modified_by": "Administrator",
  "module": "Creche Finance Reports",
  "name": "Creche Budget",

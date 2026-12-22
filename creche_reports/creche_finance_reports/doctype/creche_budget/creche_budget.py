@@ -12,12 +12,14 @@ class CrecheBudget(Document):
 	from typing import TYPE_CHECKING
 
 	if TYPE_CHECKING:
-		from creche_reports.creche_child.doctype.budget_items.budget_items import BudgetItems
 		from frappe.types import DF
+
+		from creche_reports.creche_child.doctype.budget_items.budget_items import BudgetItems
 
 		block: DF.Link | None
 		budget_items_list: DF.Table[BudgetItems]
 		budget_reference_name: DF.Data
+		budget_status: DF.Literal["Active", "Closed"]
 		date_of_approval: DF.Date
 		district: DF.Link | None
 		end_date: DF.Date
