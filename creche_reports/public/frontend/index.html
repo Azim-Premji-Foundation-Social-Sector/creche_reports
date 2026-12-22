@@ -2,8 +2,15 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#171717" media="(prefers-color-scheme: dark)" />
+    <!-- Installed app (PWA): iOS reads these instead of the manifest -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Creche Reports" />
+    <link rel="apple-touch-icon" href="/assets/creche_reports/frontend/pwa-icons/apple-touch-icon.png" />
     <link rel="icon" id="app-favicon" href="/assets/creche_reports/frontend/favicon.png" />
     <title>Creche Finance Reports</title>
     <script>
@@ -39,9 +46,9 @@
         } catch (e) {}
       })()
     </script>
-    <script type="module" crossorigin src="/assets/creche_reports/frontend/assets/index-DsDKZx9D.js"></script>
+    <script type="module" crossorigin src="/assets/creche_reports/frontend/assets/index-Kb9B0NKT.js"></script>
     <link rel="stylesheet" crossorigin href="/assets/creche_reports/frontend/assets/index-CyodDwwR.css">
-  <link rel="manifest" href="/assets/creche_reports/frontend/manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="/assets/creche_reports/frontend/registerSW.js" defer></script></head>
+  <link rel="manifest" href="/assets/creche_reports/frontend/manifest.webmanifest"></head>
   <body>
     <div id="app"></div>
   

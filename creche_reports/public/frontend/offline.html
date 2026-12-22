@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#171717" media="(prefers-color-scheme: dark)" />
+    <title>Offline - Creche Finance Reports</title>
+    <style>
+      :root {
+        --bg: #f8f8f8;
+        --card: #ffffff;
+        --ink: #171717;
+        --muted: #6b6b6b;
+        --btn: #171717;
+        --btn-ink: #ffffff;
+        color-scheme: light dark;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0f0f0f;
+          --card: #1c1c1c;
+          --ink: #f2f2f2;
+          --muted: #9a9a9a;
+          --btn: #f2f2f2;
+          --btn-ink: #171717;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
+        background: var(--bg);
+        color: var(--ink);
+        font: 15px/1.45 InterVar, Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        -webkit-tap-highlight-color: transparent;
+      }
+      main {
+        width: 100%;
+        max-width: 360px;
+        padding: 28px 24px;
+        border-radius: 14px;
+        background: var(--card);
+        text-align: center;
+      }
+      img { width: 56px; height: 56px; border-radius: 12px; }
+      h1 { margin: 16px 0 6px; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+      p { margin: 0 0 20px; color: var(--muted); font-size: 14px; }
+      button {
+        min-height: 44px;
+        width: 100%;
+        border: 0;
+        border-radius: 10px;
+        background: var(--btn);
+        color: var(--btn-ink);
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+        transition: transform 100ms ease-out, opacity 100ms ease-out;
+      }
+      button:active { transform: scale(0.97); opacity: 0.85; }
+      @media (prefers-reduced-motion: reduce) { button:active { transform: none; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/assets/creche_reports/frontend/pwa-icons/icon-any-192.png" alt="" />
+      <h1>You're offline</h1>
+      <p>Creche Finance Reports needs a connection to load your data. Check your network and try again.</p>
+      <button type="button" onclick="location.reload()">Try again</button>
+    </main>
+    <script>
+      // Come back by itself as soon as the connection returns.
+      window.addEventListener('online', function () { location.reload() })
+    </script>
+  </body>
+</html>
