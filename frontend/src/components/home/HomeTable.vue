@@ -9,7 +9,7 @@
 	be squeezed, e.g. beside the map in HomeGeoDialog), two to a row from sm. -->
 	<!-- In `cards` mode every card is the same size (auto-rows-fr + h-full) and
 	compact (user asked for smaller cards): phone-size text, tight padding,
-	as many ~15rem columns as fit. -->
+	as many ~13rem columns as fit. -->
 	<!-- Cards have no header row to click, so they get a "Sort by" field and
 	a direction toggle instead (same sort state as the table's headers). -->
 	<div
@@ -44,7 +44,7 @@
 	<ul
 		:class="
 			cards
-				? 'grid auto-rows-fr gap-2 sm:grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]'
+				? 'grid auto-rows-fr gap-2 sm:grid-cols-[repeat(auto-fill,minmax(13rem,1fr))]'
 				: 'space-y-2 sm:hidden'
 		"
 	>
@@ -58,7 +58,7 @@
 				:type="clickable && !r.isTotal ? 'button' : undefined"
 				class="block w-full rounded-lg border text-left"
 				:class="[
-					cards ? 'h-full px-2.5 py-2' : 'p-3',
+					cards ? 'h-full px-2 py-1.5' : 'p-3',
 					r.isTotal
 						? 'border-outline-gray-2 bg-surface-gray-1'
 						: clickable
@@ -69,12 +69,17 @@
 			>
 				<div class="flex items-start gap-2">
 					<div class="min-w-0 flex-1">
-						<div class="truncate font-medium text-ink-gray-9" :title="String(r.label)">
+						<div
+							class="truncate font-medium text-ink-gray-9"
+							:class="cards ? 'text-sm leading-tight' : ''"
+							:title="String(r.label)"
+						>
 							{{ r.isTotal ? "Total" : r.label }}
 						</div>
 						<div
 							v-if="r.sub && !r.isTotal"
-							class="mt-0.5 truncate text-sm text-ink-gray-5"
+							class="truncate text-ink-gray-5"
+							:class="cards ? 'text-xs leading-tight' : 'mt-0.5 text-sm'"
 						>
 							{{ r.sub }}
 						</div>
@@ -82,30 +87,26 @@
 					<span
 						v-if="reportsCol"
 						class="shrink-0 tabular-nums text-ink-gray-7"
-						:class="cards ? 'text-sm' : 'text-base'"
+						:class="cards ? 'text-xs' : 'text-base'"
 					>
 						<CellValue :col="reportsCol" :row="r" :max="0" />
 					</span>
 					<span
 						v-if="clickable && !r.isTotal"
-						class="lucide-chevron-right mt-0.5 size-4 shrink-0 text-ink-gray-4"
+						class="lucide-chevron-right shrink-0 text-ink-gray-4"
+						:class="cards ? 'size-3.5' : 'mt-0.5 size-4'"
 						aria-hidden="true"
 					/>
 				</div>
 
-				<div
-					class="flex items-end justify-between gap-3"
-					:class="cards ? 'mt-1.5' : 'mt-3'"
-				>
-					<div class="min-w-0">
+				<div class="flex items-end justify-between gap-3" :class="cards ? 'mt-1' : 'mt-3'">
+					<div class="min-w-0" :class="cards ? 'flex items-baseline gap-1.5' : ''">
 						<div class="type-card-title !text-ink-gray-5">Utilised</div>
 						<div class="flex items-baseline gap-2">
 							<span
 								class="tabular-nums"
 								:class="
-									cards
-										? 'text-base font-semibold text-ink-gray-9'
-										: 'type-metric'
+									cards ? 'text-sm font-semibold text-ink-gray-9' : 'type-metric'
 								"
 								>{{ money(r.ut) }}</span
 							>
@@ -118,13 +119,15 @@
 					</div>
 					<div
 						v-if="hero"
-						class="pb-0.5 text-right"
-						:class="cards ? 'text-sm' : 'text-base'"
+						class="text-right"
+						:class="cards ? 'text-xs' : 'pb-0.5 text-base'"
 					>
 						<span class="font-semibold tabular-nums" :class="heroTone(r)">{{
 							pctLabel(...hero.get(r))
 						}}</span>
-						<span class="ml-1 text-sm text-ink-gray-5">{{ hero.of }}</span>
+						<span class="ml-1 text-ink-gray-5" :class="cards ? '' : 'text-sm'">{{
+							hero.of
+						}}</span>
 					</div>
 					<div v-else-if="hasCum" class="pb-0.5 text-right text-base">
 						<span class="font-semibold tabular-nums text-ink-gray-8">{{
@@ -135,11 +138,11 @@
 				</div>
 				<div
 					v-if="hero"
-					class="h-1.5 rounded-full bg-surface-gray-2"
-					:class="cards ? 'mt-1' : 'mt-2'"
+					class="rounded-full bg-surface-gray-2"
+					:class="cards ? 'mt-0.5 h-1' : 'mt-2 h-1.5'"
 				>
 					<div
-						class="h-1.5 rounded-full"
+						class="h-full rounded-full"
 						:class="heroOver(r) ? 'bg-red-400' : 'bg-blue-400'"
 						:style="{ width: `${heroWidth(r)}%` }"
 					/>
@@ -148,18 +151,18 @@
 				<dl
 					v-if="cardCols.length"
 					class="grid grid-cols-2 gap-x-4 border-t border-outline-gray-1"
-					:class="cards ? 'mt-1.5 gap-y-1 pt-1.5' : 'mt-3 gap-y-2.5 pt-3'"
+					:class="cards ? 'mt-1 gap-y-0.5 pt-1' : 'mt-3 gap-y-2.5 pt-3'"
 				>
 					<div v-for="c in cardCols" :key="c.key" class="min-w-0">
 						<dt
 							class="truncate text-ink-gray-5"
-							:class="cards ? 'text-xs' : 'text-sm'"
+							:class="cards ? 'text-2xs leading-tight' : 'text-sm'"
 						>
 							{{ c.label }}
 						</dt>
 						<dd
-							class="mt-0.5 truncate tabular-nums text-ink-gray-8"
-							:class="cards ? 'text-sm' : 'text-base'"
+							class="truncate tabular-nums text-ink-gray-8"
+							:class="cards ? 'text-xs leading-tight' : 'mt-0.5 text-base'"
 						>
 							<CellValue :col="c" :row="r" :max="0" total /><span
 								v-if="c.key === 'bank' && r.gap != null && Math.abs(r.gap) >= 1"
