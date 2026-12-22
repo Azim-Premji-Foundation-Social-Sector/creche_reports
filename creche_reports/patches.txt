@@ -8,3 +8,4 @@ creche_reports.patches.rename_sidebar_item_to_creche_sidebar_item
 creche_reports.patches.remove_ai_assistant
 creche_reports.patches.add_admin_sidebar_group
 creche_reports.patches.add_master_data_sidebar_group
+creche_reports.patches.rename_data_import_group_to_tools
