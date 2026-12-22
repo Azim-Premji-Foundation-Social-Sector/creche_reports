@@ -243,9 +243,6 @@ export const GUIDE_SECTIONS = [
         <li>${icon(
 			"layout-grid"
 		)}<strong>Switch to Desk</strong> - the full Frappe back office, for administrators.</li>
-        <li>${icon(
-			"refresh-cw"
-		)}<strong>Reload page</strong> - reloads the app, for example after an update.</li>
         <li>${icon("log-out")}<strong>Log out</strong> - signs you out on this device.</li>
       </ul>
 
