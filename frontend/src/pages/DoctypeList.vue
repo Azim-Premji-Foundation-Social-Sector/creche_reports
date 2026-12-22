@@ -336,8 +336,9 @@
       card's title and every in_list_view column shown as a label/value
       line below it. -->
 			<!-- Same visual language as the mobile menu sheet: white 12px-rounded
-      cards on the grey page (no border, shadow or coloured stripe), 17px
-      title, 15px values, 13px labels; status as a dot + label. -->
+      cards on the grey page (no border, shadow or coloured stripe), 16px
+      title, 14px values, 12px labels and meta (the phone type scale in
+      index.css); status as a dot + label. -->
 			<div v-if="showResults && isMobile" class="space-y-3">
 				<div
 					v-for="row in allRows"
@@ -345,23 +346,23 @@
 					class="record-card cursor-pointer overflow-hidden rounded-[12px] bg-surface-white"
 					@click="goToRow(row.name)"
 				>
-					<div class="flex items-start gap-3 px-4 pb-3 pt-3.5">
+					<div class="flex items-start gap-3 px-4 pb-2.5 pt-3">
 						<div class="min-w-0 flex-1">
 							<p
-								class="truncate text-[17px] font-semibold leading-snug tracking-[-0.01em] text-ink-gray-9"
+								class="truncate text-[16px] font-semibold leading-snug tracking-[-0.01em] text-ink-gray-9"
 							>
 								{{ cardTitle(row) }}
 							</p>
 							<p
 								v-if="cardTitle(row) !== row.name"
-								class="mt-0.5 truncate text-[13px] text-ink-gray-5"
+								class="mt-0.5 truncate text-[12px] tabular-nums text-ink-gray-5"
 							>
 								{{ row.name }}
 							</p>
 						</div>
 						<span
 							v-if="cardStatusColumn && row[cardStatusColumn.fieldname]"
-							class="mt-0.5 inline-flex flex-shrink-0 items-center gap-1.5 text-[13px] font-medium text-ink-gray-7"
+							class="mt-0.5 inline-flex flex-shrink-0 items-center gap-1.5 text-[12px] font-medium text-ink-gray-7"
 						>
 							<span
 								class="h-2 w-2 rounded-full"
@@ -380,22 +381,24 @@
 					</div>
 					<dl
 						v-if="cardBodyColumnsFor(row).length"
-						class="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-outline-gray-1 px-4 py-3"
+						class="grid grid-cols-2 gap-x-4 gap-y-2.5 border-t border-outline-gray-1 px-4 py-3"
 					>
 						<div
 							v-for="col in cardBodyColumnsFor(row)"
 							:key="col.fieldname"
 							class="min-w-0"
 						>
-							<dt class="truncate text-[13px] text-ink-gray-5">{{ col.label }}</dt>
-							<dd class="truncate text-[15px] text-ink-gray-8">
-								{{ formatValue(row[col.fieldname], col) || "-" }}
+							<dt class="truncate text-[12px] leading-tight text-ink-gray-5">
+								{{ col.label }}
+							</dt>
+							<dd class="mt-0.5 truncate text-[14px] text-ink-gray-8">
+								{{ cardValue(row[col.fieldname], col) || "-" }}
 							</dd>
 						</div>
 					</dl>
 					<p
 						v-if="row.modified"
-						class="border-t border-outline-gray-1 px-4 py-2.5 text-[13px] text-ink-gray-5"
+						class="border-t border-outline-gray-1 px-4 py-2 text-[12px] text-ink-gray-5"
 						:title="fullDatetime(row.modified)"
 					>
 						Updated {{ timeAgo(row.modified)
@@ -1042,6 +1045,21 @@ function formatValue(value, field) {
 	// A linked record shows by its title (name), not its ID.
 	if (isTitledLink(field)) return linkTitle(field.options, value);
 	return value;
+}
+
+// Phone cards read dates the way people say them ("1 Feb 2026"), not as
+// ISO strings; everything else is formatValue's.
+const CARD_DATE = new Intl.DateTimeFormat("en-IN", {
+	day: "numeric",
+	month: "short",
+	year: "numeric",
+});
+function cardValue(value, field) {
+	if (field.fieldtype === "Date" && /^\d{4}-\d{2}-\d{2}$/.test(String(value || ""))) {
+		const [y, m, d] = value.split("-").map(Number);
+		return CARD_DATE.format(new Date(y, m - 1, d));
+	}
+	return formatValue(value, field);
 }
 
 // Fetch the titles for every Link column on the rows currently loaded.
