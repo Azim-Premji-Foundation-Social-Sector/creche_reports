@@ -1,95 +1,99 @@
-import { reactive, watch } from 'vue'
-import { createResource, setConfig, frappeRequest } from 'frappe-ui'
-import router from '@/router'
+import { reactive, watch } from "vue";
+import { createResource, setConfig, frappeRequest } from "frappe-ui";
+import router from "@/router";
 
 // createResource() below fires an immediate fetch at module-evaluation time
 // (see initialUserCheck) - that's before main.js reaches its own imports
 // finishing, so the resourceFetcher must be configured here, at first point
 // of use, to guarantee it's set before any resource in this app can fetch.
-setConfig('resourceFetcher', frappeRequest)
+setConfig("resourceFetcher", frappeRequest);
 
 // `window.user` is set by frappe-ui's jinjaBootData Vite plugin from the
 // www/creche-reports.html Jinja context's `boot` dict in production builds
 // only - it's just a first-paint optimization. userResource.fetch() below
 // is the authoritative check.
 export const session = reactive({
-  user: window.user && window.user !== 'Guest' ? window.user : null,
-  user_image: null,
-  full_name: null,
-})
+	user: window.user && window.user !== "Guest" ? window.user : null,
+	user_image: null,
+	full_name: null,
+});
 
 export const userResource = createResource({
-  url: 'frappe.auth.get_logged_user',
-  cache: 'frappe-user',
-  // Explicit GET - frappe-ui's createResource defaults to POST when no
-  // method is given (see frappeRequest.js's `method: options.method ||
-  // 'POST'`), and Frappe only enforces CSRF on unsafe methods (POST/PUT/
-  // DELETE), never GET. This resource re-fetches periodically (router.js's
-  // recheckAuthIfStale, on tab focus) using window.csrf_token, which is
-  // stamped once at initial page load and never refreshed - logging into
-  // the desk (or anywhere else on the same site) in another tab rotates the
-  // session's real CSRF token server-side, so this tab's stale copy then
-  // fails CSRF validation on its next POST and this call's onError() below
-  // wrongly treats that as "logged out" and redirects to /login, even
-  // though the session itself is perfectly valid. GET sidesteps the check
-  // entirely, since there's nothing here to protect against CSRF anyway -
-  // it's a read-only "who am I" query, not a state change.
-  method: 'GET',
-  onSuccess(user) {
-    session.user = user
-    fetchUserDetails()
-  },
-  onError() {
-    session.user = null
-  },
-})
+	url: "frappe.auth.get_logged_user",
+	cache: "frappe-user",
+	// Explicit GET - frappe-ui's createResource defaults to POST when no
+	// method is given (see frappeRequest.js's `method: options.method ||
+	// 'POST'`), and Frappe only enforces CSRF on unsafe methods (POST/PUT/
+	// DELETE), never GET. This resource re-fetches periodically (router.js's
+	// recheckAuthIfStale, on tab focus) using window.csrf_token, which is
+	// stamped once at initial page load and never refreshed - logging into
+	// the desk (or anywhere else on the same site) in another tab rotates the
+	// session's real CSRF token server-side, so this tab's stale copy then
+	// fails CSRF validation on its next POST and this call's onError() below
+	// wrongly treats that as "logged out" and redirects to /login, even
+	// though the session itself is perfectly valid. GET sidesteps the check
+	// entirely, since there's nothing here to protect against CSRF anyway -
+	// it's a read-only "who am I" query, not a state change.
+	method: "GET",
+	onSuccess(user) {
+		session.user = user;
+		fetchUserDetails();
+	},
+	onError() {
+		session.user = null;
+	},
+});
 
 // `window.location.reload()` isn't awaited on purpose below - once this
 // starts resolving, letting the current call stack finish doesn't matter;
 // the page is about to be torn down anyway.
-export const initialUserCheck = userResource.fetch()
+export const initialUserCheck = userResource.fetch();
 
 export const userDetailsResource = createResource({
-  url: 'frappe.client.get_value',
-  makeParams: () => ({
-    doctype: 'User',
-    filters: session.user,
-    fieldname: ['user_image', 'full_name'],
-  }),
-  onSuccess(data) {
-    session.user_image = data?.user_image || null
-    session.full_name = data?.full_name || null
-  },
-})
+	url: "frappe.client.get_value",
+	makeParams: () => ({
+		doctype: "User",
+		filters: session.user,
+		fieldname: ["user_image", "full_name"],
+	}),
+	onSuccess(data) {
+		session.user_image = data?.user_image || null;
+		session.full_name = data?.full_name || null;
+	},
+});
 
 function fetchUserDetails() {
-  if (session.user) userDetailsResource.reload()
+	if (session.user) userDetailsResource.reload();
 }
 
 export const loginResource = createResource({
-  url: 'login',
-  makeParams({ email, password }) {
-    return {
-      usr: email,
-      pwd: password,
-    }
-  },
-  onSuccess() {
-    loginResource.error = null
-    userResource.reload().then(() => {
-      router.replace({ name: 'Dashboard' })
-    })
-  },
-})
+	url: "login",
+	makeParams({ email, password }) {
+		return {
+			usr: email,
+			pwd: password,
+		};
+	},
+	// A full page load, not router.replace: every module-level resource
+	// (sidebarItems.js, doctypeRoutes.js, ...) fired its GET when the login
+	// page loaded - as Guest, so it failed (or kept another user's IndexedDB
+	// copy) and nothing re-fetches it, leaving the sidebar empty until a manual
+	// refresh. Reloading also brings the new session's csrf_token and the page
+	// boot (user, routable_doctypes). Same as logout, which reloads too.
+	onSuccess() {
+		loginResource.error = null;
+		window.location.replace(router.resolve({ name: "Dashboard" }).href);
+	},
+});
 
 export const logoutResource = createResource({
-  url: 'logout',
-  onSuccess() {
-    session.user = null
-    userResource.reset()
-    window.location.reload()
-  },
-})
+	url: "logout",
+	onSuccess() {
+		session.user = null;
+		userResource.reset();
+		window.location.reload();
+	},
+});
 
 // router.js's own beforeEach guard only re-checks auth (and therefore only
 // ever redirects to /login) on navigation or when the tab regains focus -
@@ -104,10 +108,10 @@ export const logoutResource = createResource({
 // transitions, which are normal startup, not an expiry) and on not already
 // being on the Login route (nothing to redirect away from there).
 watch(
-  () => session.user,
-  (user, oldUser) => {
-    if (user || !oldUser) return
-    if (router.currentRoute.value.name === 'Login') return
-    router.replace({ name: 'Login' })
-  },
-)
+	() => session.user,
+	(user, oldUser) => {
+		if (user || !oldUser) return;
+		if (router.currentRoute.value.name === "Login") return;
+		router.replace({ name: "Login" });
+	}
+);
