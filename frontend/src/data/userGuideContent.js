@@ -365,7 +365,12 @@ export const GUIDE_SECTIONS = [
 
       <h3>Financial overview</h3>
       <ul>
-        <li>${icon("wallet")}<strong>Approved</strong> - the budget for the chosen period.</li>
+        <li>${icon(
+			"wallet"
+		)}<strong>Total budget</strong> - the full budget of every active (not Closed) budget in view, whatever the dates.</li>
+        <li>${icon(
+			"wallet"
+		)}<strong>Up to current month</strong> - the approved budget for the chosen dates (by default, up to the end of this month).</li>
         <li>${icon(
 			"send"
 		)}<strong>Disbursed</strong> - money released, with its share of Approved.</li>

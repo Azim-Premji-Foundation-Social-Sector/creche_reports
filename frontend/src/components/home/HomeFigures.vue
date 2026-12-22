@@ -2,7 +2,7 @@
 	<!-- The figure strip (Budget MIS Home): joined tiles on a neutral surface,
 	so only the figures that need attention carry colour. Laid out in equal
 	columns chosen from the strip's OWN width (it also sits inside dialogs):
-	all in one row when they fit at ~150px, else 4, else 2 - and the last
+	all in one row when they fit at ~195px, else 4, else 2 - and the last
 	tile spans what is left of its row, so no row ends with a hole or a
 	stretched orphan. Tiles named in `clickable` open that figure's drill-down. -->
 	<div
@@ -88,7 +88,9 @@ onMounted(() => {
 });
 onBeforeUnmount(() => observer?.disconnect());
 
-const TILE_MIN = 150; // px: a label like "YET TO DISBURSE" and a value fit
+// px: the longest label, "UP TO CURRENT MONTH", fits beside its chevron
+// (at 150 it was cut to "UP TO CURRENT M...").
+const TILE_MIN = 195;
 const cols = computed(() => {
 	const n = props.tiles.length;
 	if (!width.value) return Math.min(n, 2);
