@@ -35,7 +35,13 @@
 				:title="t.label"
 				:aria-label="t.label"
 				:aria-expanded="
-					t.key === 'menu' ? showMenu : t.key === 'flow' ? flowOpen : undefined
+					t.key === 'menu'
+						? showMenu
+						: t.key === 'profile'
+						? showProfile
+						: t.key === 'flow'
+						? flowOpen
+						: undefined
 				"
 				:data-flow-button="t.key === 'flow' ? '' : undefined"
 				@click="t.action"
@@ -43,27 +49,41 @@
 				<!-- Flow: an AI "sparkles" line icon in a teal->blue gradient
           (FlowIcon); the lens moves to it while the panel is open. -->
 				<FlowIcon v-if="t.key === 'flow'" class="tab-icon" />
+				<!-- Profile: the signed-in user's own avatar, ringed when open. -->
+				<span v-else-if="t.key === 'profile'" class="tab-avatar">
+					<Avatar
+						:image="session.user_image"
+						:label="userName"
+						size="sm"
+						shape="circle"
+					/>
+				</span>
 				<LucideIcon v-else :name="t.icon" class="tab-icon" />
 			</button>
 		</template>
 	</nav>
 
 	<MobileMenuSheet v-model:open="showMenu" />
+	<MobileMenuSheet v-model:open="showProfile" section="profile" />
 </template>
 
 <script setup>
 import { computed } from "vue";
 import { useRoute } from "vue-router";
+import { Avatar } from "frappe-ui";
 import LucideIcon from "@/components/LucideIcon.vue";
 import FlowIcon from "@/components/FlowIcon.vue";
 import MobileMenuSheet from "@/components/MobileMenuSheet.vue";
-import { showMobileMenu } from "@/data/mobileMenu";
+import { showMobileMenu, showMobileProfile } from "@/data/mobileMenu";
+import { session } from "@/data/session";
 import { openCommandPalette } from "@/data/commandPalette";
 import { flowAvailable, flowOpen, openFlow } from "@/data/flow";
 import { useBackButtonClose } from "@/composables/useBackButtonClose";
 
 const route = useRoute();
 const showMenu = showMobileMenu;
+const showProfile = showMobileProfile;
+const userName = computed(() => session.full_name || session.user || "");
 
 // Glyphs chosen for even visual weight and a centred silhouette (Flow draws
 // FlowIcon, a gradient AI `sparkles`, instead of its `icon`) and a
@@ -71,17 +91,27 @@ const showMenu = showMobileMenu;
 // the house beside them).
 const tabs = computed(() =>
 	[
-		{ key: "home", label: "Home", icon: "house" },
+		// Order asked for by the user: Menu, Search, Flow, Home, Profile.
+		{ key: "menu", label: "Menu", icon: "layout-grid", action: () => (showMenu.value = true) },
 		{ key: "search", label: "Search", icon: "search", action: openCommandPalette },
 		flowAvailable.value && { key: "flow", label: "Flow", icon: "sparkle", action: openFlow },
-		{ key: "menu", label: "Menu", icon: "layout-grid", action: () => (showMenu.value = true) },
+		{ key: "home", label: "Home", icon: "house" },
+		{ key: "profile", label: "Profile", action: () => (showProfile.value = true) },
 	].filter(Boolean)
 );
 
-// One tab is active at a time: an open overlay (Flow's panel, then the menu)
+// One tab is active at a time: an open overlay (Flow's panel, then a sheet)
 // wins over the page under it.
 const activeKey = computed(() =>
-	flowOpen.value ? "flow" : showMenu.value ? "menu" : route.name === "Dashboard" ? "home" : null
+	flowOpen.value
+		? "flow"
+		: showMenu.value
+		? "menu"
+		: showProfile.value
+		? "profile"
+		: route.name === "Dashboard"
+		? "home"
+		: null
 );
 const activeIndex = computed(() => tabs.value.findIndex((t) => t.key === activeKey.value));
 
@@ -89,11 +119,13 @@ const activeIndex = computed(() => tabs.value.findIndex((t) => t.key === activeK
 // dismiss any other overlay in a native app, instead of leaving the page.
 // (A navigation closes it from router.js's afterEach.)
 useBackButtonClose(showMenu);
+useBackButtonClose(showProfile);
 </script>
 
 <style scoped>
 .tab-bar {
-	--tab-w: 64px;
+	/* 64px tabs, narrower only when five would not fit a small phone */
+	--tab-w: min(64px, calc((100vw - 40px) / 5));
 	position: fixed;
 	z-index: 30;
 	left: 50%;
@@ -167,6 +199,17 @@ useBackButtonClose(showMenu);
 }
 .tab-active .tab-icon {
 	stroke-width: 2.25;
+}
+
+/* The avatar sits in the same 20px slot as the icons; open = a ring in the
+   active ink, the avatar's version of the icons' heavier stroke. */
+.tab-avatar {
+	display: flex;
+	border-radius: 9999px;
+	transition: box-shadow 200ms ease-out;
+}
+.tab-active .tab-avatar {
+	box-shadow: 0 0 0 1.5px var(--surface-white, #fff), 0 0 0 3px var(--ink-gray-9, #171717);
 }
 
 /* FlowIcon's gradient stops (AI teal -> blue), lighter on the dark bar.
