@@ -86,10 +86,11 @@
 				</div>
 			</div>
 
-			<div v-if="filteredRows.length" class="space-y-2">
+			<div v-if="filteredRows.length" ref="dragArea" class="relative space-y-2">
 				<div
 					v-for="row in shownRows"
 					:key="row.__key"
+					data-drag-row
 					class="rounded-xl border bg-surface-white p-3 shadow-sm dark:border-gray-800"
 					:class="
 						selectedKeys.includes(row.__key)
@@ -98,6 +99,19 @@
 					"
 				>
 					<div class="flex items-start gap-3">
+						<button
+							v-if="canReorder"
+							type="button"
+							class="drag-handle -my-2 -ml-2 h-11 w-8"
+							:data-drag-key="row.__key"
+							:aria-label="`Move row ${rows.indexOf(row) + 1}`"
+							aria-roledescription="drag handle"
+							@pointerdown="startDrag($event, row)"
+							@keydown="onHandleKey($event, row)"
+							@click.stop
+						>
+							<LucideIcon name="grip-vertical" class="h-4 w-4" />
+						</button>
 						<input
 							v-if="canManage"
 							type="checkbox"
@@ -155,6 +169,7 @@
 						</Dropdown>
 					</div>
 				</div>
+				<div v-if="drag.active" class="drop-line" :style="{ top: `${drag.lineY}px` }" />
 			</div>
 			<Button
 				v-if="filteredRows.length && hiddenRowCount"
@@ -177,68 +192,88 @@
 			</div>
 		</template>
 
-		<ListView
-			v-else
-			:key="gridKey"
-			:columns="listViewColumns"
-			:rows="shownRows"
-			row-key="__key"
-			:options="listViewOptions"
-			@update:selections="(sel) => (selectedKeys = Array.from(sel))"
-		>
-			<template #cell="{ column, row, item }">
-				<ListRowItem
-					:column="column"
-					:row="row"
-					:item="formatValue(item, column.docField)"
-				>
-					<template v-if="column.key === lastColumnKey" #suffix>
-						<div class="ml-auto flex items-center gap-1" @click.stop>
-							<Tooltip :text="canEditRow(row) ? 'Edit row' : 'View row'">
-								<Button
-									variant="ghost"
-									size="sm"
-									:icon="canEditRow(row) ? 'lucide-edit-2' : 'lucide-eye'"
-									@click="openRow(rows.indexOf(row))"
-								/>
-							</Tooltip>
-							<Dropdown
-								v-if="canEditRow(row)"
-								placement="bottom-end"
-								:options="rowActions(rows.indexOf(row))"
+		<div v-else ref="dragArea" class="relative">
+			<ListView
+				:key="gridKey"
+				:columns="listViewColumns"
+				:rows="shownRows"
+				row-key="__key"
+				:options="listViewOptions"
+				@update:selections="(sel) => (selectedKeys = Array.from(sel))"
+			>
+				<template #cell="{ column, row, item }">
+					<ListRowItem
+						:column="column"
+						:row="row"
+						:item="formatValue(item, column.docField)"
+					>
+						<template v-if="canReorder && column.key === firstColumnKey" #prefix>
+							<button
+								type="button"
+								class="drag-handle -ml-1 h-7 w-5"
+								:data-drag-key="row.__key"
+								:aria-label="`Move row ${rows.indexOf(row) + 1}`"
+								aria-roledescription="drag handle"
+								title="Drag to reorder"
+								@pointerdown="startDrag($event, row)"
+								@keydown="onHandleKey($event, row)"
+								@click.stop
 							>
-								<template #default="{ open }">
+								<LucideIcon name="grip-vertical" class="h-3.5 w-3.5" />
+							</button>
+						</template>
+						<template v-if="column.key === lastColumnKey" #suffix>
+							<div class="ml-auto flex items-center gap-1" @click.stop>
+								<Tooltip :text="canEditRow(row) ? 'Edit row' : 'View row'">
 									<Button
 										variant="ghost"
 										size="sm"
-										icon="lucide-more-horizontal"
-										tooltip="More actions"
+										:icon="canEditRow(row) ? 'lucide-edit-2' : 'lucide-eye'"
+										@click="openRow(rows.indexOf(row))"
 									/>
-								</template>
-							</Dropdown>
-						</div>
-					</template>
-				</ListRowItem>
-			</template>
-			<template #default="{ showGroupedRows, selectable }">
-				<ListHeader />
-				<template v-if="filteredRows.length">
-					<ListGroups v-if="showGroupedRows" />
-					<ListRows v-else />
+								</Tooltip>
+								<Dropdown
+									v-if="canEditRow(row)"
+									placement="bottom-end"
+									:options="rowActions(rows.indexOf(row))"
+								>
+									<template #default="{ open }">
+										<Button
+											variant="ghost"
+											size="sm"
+											icon="lucide-more-horizontal"
+											tooltip="More actions"
+										/>
+									</template>
+								</Dropdown>
+							</div>
+						</template>
+					</ListRowItem>
 				</template>
-				<!-- Rows exist but the search box filtered all of them out. -->
-				<div v-else-if="searchQuery" class="px-4 py-8 text-center text-sm text-ink-gray-5">
-					No rows match "{{ searchQuery }}".
-				</div>
-				<ListEmptyState v-else />
-				<SelectionBar
-					v-if="selectable"
-					duplicate
-					@duplicate="duplicateSelected"
-					@delete="confirmBulkRemove"
-				/>
-			</template>
-		</ListView>
+				<template #default="{ showGroupedRows, selectable }">
+					<ListHeader />
+					<template v-if="filteredRows.length">
+						<ListGroups v-if="showGroupedRows" />
+						<ListRows v-else />
+					</template>
+					<!-- Rows exist but the search box filtered all of them out. -->
+					<div
+						v-else-if="searchQuery"
+						class="px-4 py-8 text-center text-sm text-ink-gray-5"
+					>
+						No rows match "{{ searchQuery }}".
+					</div>
+					<ListEmptyState v-else />
+					<SelectionBar
+						v-if="selectable"
+						duplicate
+						@duplicate="duplicateSelected"
+						@delete="confirmBulkRemove"
+					/>
+				</template>
+			</ListView>
+			<div v-if="drag.active" class="drop-line" :style="{ top: `${drag.lineY}px` }" />
+		</div>
 		<div
 			v-if="!isMobile && hiddenRowCount"
 			class="mt-2 flex items-center justify-center gap-2"
@@ -324,6 +359,46 @@
 </template>
 
 <style>
+/* Row reordering (ChildTable drag handles). touch-action: none so a drag
+on a phone moves the row instead of scrolling the page. */
+.drag-handle {
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	border-radius: 0.25rem;
+	color: var(--ink-gray-4);
+	cursor: grab;
+	touch-action: none;
+}
+.drag-handle:hover {
+	color: var(--ink-gray-7);
+	background: var(--surface-gray-3);
+}
+.drag-handle:focus-visible {
+	outline: 2px solid var(--outline-gray-4);
+	outline-offset: 1px;
+}
+.drop-line {
+	position: absolute;
+	left: 0;
+	right: 0;
+	height: 2px;
+	margin-top: -1px;
+	border-radius: 1px;
+	background: var(--ink-gray-9);
+	pointer-events: none;
+	z-index: 2;
+}
+.is-dragging-row {
+	opacity: 0.4;
+}
+body.child-row-dragging,
+body.child-row-dragging * {
+	cursor: grabbing !important;
+	user-select: none;
+}
+
 /* Same data-dialog/[title] hook as LinkField.vue's quick-create dialog.
 Sized a bit taller than a simple popup since child-table rows here can run
 to several fields - scaled to screen size rather than a fixed height
@@ -359,7 +434,7 @@ regardless of viewport. */
 </style>
 
 <script setup>
-import { computed, ref, watch } from "vue";
+import { computed, onBeforeUnmount, reactive, ref, watch } from "vue";
 import {
 	Button,
 	TextInput,
@@ -436,6 +511,7 @@ const listViewColumns = computed(() =>
 // is rendered last, so they land at the right edge of the row instead of
 // needing a separate dedicated actions column.
 const lastColumnKey = computed(() => listViewColumns.value.at(-1)?.key);
+const firstColumnKey = computed(() => listViewColumns.value[0]?.key);
 
 const isMobile = useBreakpoints(breakpointsTailwind).smaller("sm");
 
@@ -726,7 +802,9 @@ function confirmBulkRemove() {
 
 function doRemoveRow(close) {
 	const toRemove = new Set(pendingRemoveIndices.value);
-	rows.value = rows.value.filter((_, i) => !toRemove.has(i));
+	const kept = rows.value.filter((_, i) => !toRemove.has(i));
+	renumber(kept);
+	rows.value = kept;
 	pendingRemoveIndices.value = [];
 	selectedKeys.value = [];
 	gridKey.value++;
@@ -761,6 +839,159 @@ function insertRowAbove(idx) {
 
 function insertRowBelow(idx) {
 	insertRowAt(idx + 1);
+}
+
+// Frappe keeps a saved row's own `idx` on save (Document.append only fills a
+// missing one), so the order the user sees must be written back into idx
+// after anything that moves rows, or a reorder/insert is lost on reload.
+function renumber(list = rows.value) {
+	list.forEach((row, i) => {
+		if (row.idx !== i + 1) row.idx = i + 1;
+	});
+}
+watch(
+	() => rows.value.map((r) => r.__key).join("|"),
+	(now, before) => {
+		if (before !== undefined) renumber();
+	}
+);
+
+// --- Drag to reorder -------------------------------------------------
+// A grip handle on each row (first column on desktop, card's left edge on a
+// phone). Pointer events, not HTML5 drag and drop, so it works with touch
+// too. Off while searching (the shown rows are not the real order) and on
+// read-only tables. Only the shown rows are targets; with "Show more" they
+// are always the first n rows, so their indexes are the real ones.
+// Keyboard: focus a handle, ArrowUp/ArrowDown moves the row one step.
+const canReorder = computed(
+	() => canManage.value && !searchQuery.value.trim() && rows.value.length > 1
+);
+const dragArea = ref(null);
+const drag = reactive({ active: false, key: null, target: 0, lineY: 0 });
+let dragEl = null;
+let pointerY = 0;
+let scrollParent = null;
+let autoScrollFrame = 0;
+let dragHandleEl = null;
+
+function rowElOf(handle) {
+	return handle.closest("[data-drag-row]") || handle.closest(".grid") || handle;
+}
+function getScrollParent(el) {
+	for (let node = el?.parentElement; node; node = node.parentElement) {
+		const { overflowY } = getComputedStyle(node);
+		if (/(auto|scroll)/.test(overflowY) && node.scrollHeight > node.clientHeight) return node;
+	}
+	return document.scrollingElement;
+}
+// The other rows (not the one being dragged), top to bottom.
+function otherRows() {
+	if (!dragArea.value) return [];
+	return [...dragArea.value.querySelectorAll("[data-drag-key]")]
+		.filter((h) => h.dataset.dragKey !== drag.key)
+		.map((h) => rowElOf(h).getBoundingClientRect());
+}
+function updateTarget() {
+	const others = otherRows();
+	let target = others.findIndex((r) => pointerY < r.top + r.height / 2);
+	if (target === -1) target = others.length;
+	drag.target = target;
+	if (!others.length || !dragArea.value) return;
+	const areaTop = dragArea.value.getBoundingClientRect().top;
+	const gapY =
+		target === 0
+			? others[0].top - 2
+			: target === others.length
+			? others.at(-1).bottom + 2
+			: (others[target - 1].bottom + others[target].top) / 2;
+	drag.lineY = gapY - areaTop;
+}
+function autoScroll() {
+	autoScrollFrame = 0;
+	if (!drag.active || !scrollParent) return;
+	const isRoot = scrollParent === document.scrollingElement;
+	const box = isRoot
+		? { top: 0, bottom: window.innerHeight }
+		: scrollParent.getBoundingClientRect();
+	const EDGE = 56;
+	let step = 0;
+	if (pointerY < box.top + EDGE) step = -Math.ceil((box.top + EDGE - pointerY) / 4);
+	else if (pointerY > box.bottom - EDGE) step = Math.ceil((pointerY - (box.bottom - EDGE)) / 4);
+	if (step) {
+		scrollParent.scrollTop += step;
+		updateTarget();
+		autoScrollFrame = requestAnimationFrame(autoScroll);
+	}
+}
+function startDrag(event, row) {
+	if (!canReorder.value || event.button !== 0) return;
+	event.preventDefault();
+	event.stopPropagation();
+	dragHandleEl = event.currentTarget;
+	dragHandleEl.setPointerCapture?.(event.pointerId);
+	drag.key = row.__key;
+	drag.active = true;
+	dragEl = rowElOf(dragHandleEl);
+	dragEl.classList.add("is-dragging-row");
+	document.body.classList.add("child-row-dragging");
+	scrollParent = getScrollParent(dragArea.value);
+	pointerY = event.clientY;
+	updateTarget();
+	dragHandleEl.addEventListener("pointermove", onDragMove);
+	dragHandleEl.addEventListener("pointerup", endDrag);
+	dragHandleEl.addEventListener("pointercancel", cleanupDrag);
+	window.addEventListener("keydown", onDragEscape, true);
+}
+function onDragMove(event) {
+	pointerY = event.clientY;
+	updateTarget();
+	if (!autoScrollFrame) autoScrollFrame = requestAnimationFrame(autoScroll);
+}
+function cleanupDrag() {
+	dragEl?.classList.remove("is-dragging-row");
+	document.body.classList.remove("child-row-dragging");
+	if (dragHandleEl) {
+		dragHandleEl.removeEventListener("pointermove", onDragMove);
+		dragHandleEl.removeEventListener("pointerup", endDrag);
+		dragHandleEl.removeEventListener("pointercancel", cleanupDrag);
+	}
+	window.removeEventListener("keydown", onDragEscape, true);
+	cancelAnimationFrame(autoScrollFrame);
+	autoScrollFrame = 0;
+	dragEl = dragHandleEl = scrollParent = null;
+	drag.active = false;
+}
+function endDrag() {
+	const { key, target } = drag;
+	cleanupDrag();
+	const from = rows.value.findIndex((r) => r.__key === key);
+	if (from !== -1) moveRow(from, target);
+}
+// Escape drops the drag without moving anything.
+function onDragEscape(event) {
+	if (event.key !== "Escape") return;
+	event.preventDefault();
+	event.stopPropagation();
+	cleanupDrag();
+}
+onBeforeUnmount(cleanupDrag);
+
+// In place (same reason as addRow): `to` is the position among the other rows.
+function moveRow(from, to) {
+	if (from === to || to < 0 || to > rows.value.length - 1) return;
+	const [row] = rows.value.splice(from, 1);
+	rows.value.splice(to, 0, row);
+}
+function onHandleKey(event, row) {
+	const step = event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0;
+	if (!step) return;
+	event.preventDefault();
+	const from = rows.value.indexOf(row);
+	moveRow(from, from + step);
+	// The handle is re-rendered at the row's new place: keep focus on it.
+	requestAnimationFrame(() =>
+		dragArea.value?.querySelector(`[data-drag-key="${CSS.escape(row.__key)}"]`)?.focus()
+	);
 }
 
 // Dropdown options for a row's "..." menu (Duplicate/Insert Above/Insert
