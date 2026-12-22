@@ -29,41 +29,43 @@
 			@keydown.right.prevent="setSidebarWidth(sidebarWidth + 16)"
 		/>
 		<nav class="sb-list" aria-label="Pages">
-			<!-- Support links first, a divider, then the Creche Sidebar Items -->
-			<p v-if="!collapsed" class="sb-label">Support</p>
-			<a
-				v-if="helpDeskUrl"
-				:href="helpDeskUrl"
-				target="_blank"
-				rel="noopener noreferrer"
-				class="sb-row"
-				:title="collapsed ? 'Help Desk (opens in a new tab)' : undefined"
-			>
-				<LucideIcon name="life-buoy" class="sb-icon" />
-				<template v-if="!collapsed">
-					<span class="sb-text">Help Desk</span>
-					<LucideIcon name="arrow-up-right" class="sb-chevron" />
-				</template>
-			</a>
-			<RouterLink
-				:to="{ name: 'UserGuide' }"
-				class="sb-row"
-				:class="{ active: route.name === 'UserGuide' }"
-				:title="collapsed ? 'User Guide' : undefined"
-				:aria-current="route.name === 'UserGuide' ? 'page' : undefined"
-			>
-				<LucideIcon name="book-open" class="sb-icon" />
-				<span v-if="!collapsed" class="sb-text">User Guide</span>
-			</RouterLink>
-			<a
-				href="/app/notification-log"
-				class="sb-row"
-				:title="collapsed ? 'Notifications' : undefined"
-			>
-				<LucideIcon name="bell" class="sb-icon" />
-				<span v-if="!collapsed" class="sb-text">Notifications</span>
-			</a>
-			<hr class="sb-divider" />
+			<!-- Support links first (pinned to the top while the list scrolls; no
+        heading - user's request), a divider, then the Creche Sidebar Items -->
+			<div class="sb-pinned">
+				<a
+					v-if="helpDeskUrl"
+					:href="helpDeskUrl"
+					target="_blank"
+					rel="noopener noreferrer"
+					class="sb-row"
+					:title="collapsed ? 'Help Desk (opens in a new tab)' : undefined"
+				>
+					<LucideIcon name="life-buoy" class="sb-icon" />
+					<template v-if="!collapsed">
+						<span class="sb-text">Help Desk</span>
+						<LucideIcon name="arrow-up-right" class="sb-chevron" />
+					</template>
+				</a>
+				<RouterLink
+					:to="{ name: 'UserGuide' }"
+					class="sb-row"
+					:class="{ active: route.name === 'UserGuide' }"
+					:title="collapsed ? 'User Guide' : undefined"
+					:aria-current="route.name === 'UserGuide' ? 'page' : undefined"
+				>
+					<LucideIcon name="book-open" class="sb-icon" />
+					<span v-if="!collapsed" class="sb-text">User Guide</span>
+				</RouterLink>
+				<a
+					href="/app/notification-log"
+					class="sb-row"
+					:title="collapsed ? 'Notifications' : undefined"
+				>
+					<LucideIcon name="bell" class="sb-icon" />
+					<span v-if="!collapsed" class="sb-text">Notifications</span>
+				</a>
+				<hr class="sb-divider" />
+			</div>
 
 			<template v-for="e in navEntries" :key="e.label">
 				<RouterLink
@@ -265,17 +267,6 @@ white row. */
 	overscroll-behavior: contain;
 	padding: 4px 10px 10px;
 }
-.desk-sidebar .sb-label {
-	padding: 14px 10px 6px;
-	font-size: 0.6875rem;
-	font-weight: 600;
-	letter-spacing: 0.06em;
-	text-transform: uppercase;
-	color: var(--ink-gray-5, #7c7c7c);
-}
-.desk-sidebar .sb-label:first-child {
-	padding-top: 10px;
-}
 
 /* The one row style: pages, modules, sub-pages, Collapse */
 .desk-sidebar .sb-row {
@@ -360,6 +351,16 @@ both themes), bold dark text and a dark icon - no solid block colour */
 	margin: 2px 0 6px 17px;
 	padding-left: 10px;
 	border-left: 1px solid var(--hairline);
+}
+.desk-sidebar .sb-pinned {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	display: flex;
+	flex-shrink: 0;
+	flex-direction: column;
+	gap: 1px;
+	background: var(--sb-ground);
 }
 .desk-sidebar .sb-divider {
 	flex-shrink: 0;
