@@ -7,13 +7,36 @@
 			:options="options"
 			:placeholder="`Select ${targetDoctype}...`"
 			@update:model-value="onUpdate"
-		/>
+		>
+			<!-- frappe-ui's own footer (Clear All / Select All), plus Desk's
+      "Create a new <DocType>" when the user may create one. -->
+			<template #footer="{ clearAll, selectAll, query }">
+				<div
+					class="flex items-center justify-between gap-2 border-t border-outline-gray-1 px-2 py-1.5"
+				>
+					<Button
+						v-if="canCreate && targetSlug"
+						variant="ghost"
+						size="sm"
+						icon-left="lucide-plus"
+						@click="createNew(query)"
+						>Create a new {{ targetDoctype }}</Button
+					>
+					<div class="ml-auto flex items-center gap-1">
+						<Button variant="ghost" size="sm" @click="clearAll">Clear All</Button>
+						<Button variant="ghost" size="sm" @click="selectAll">Select All</Button>
+					</div>
+				</div>
+			</template>
+		</MultiSelect>
 	</div>
 </template>
 
 <script setup>
-import { computed, watch } from "vue";
-import { MultiSelect, useCall } from "frappe-ui";
+import { computed, onBeforeUnmount, watch } from "vue";
+import { useRouter } from "vue-router";
+import { Button, MultiSelect, useCall } from "frappe-ui";
+import { routeSlugForDoctype } from "@/data/doctypeRoutes";
 
 const props = defineProps({
 	field: { type: Object, required: true },
@@ -84,4 +107,41 @@ function onUpdate(values) {
 		values.map((v) => ({ [linkFieldname.value]: v }))
 	);
 }
+
+// Desk offers "Create a new <DocType>" only with create permission on it.
+const createPermissionResource = useCall({
+	url: "/api/v2/method/frappe.client.has_permission",
+	method: "GET",
+	params: () => ({ doctype: targetDoctype.value, docname: "", perm_type: "create" }),
+	immediate: false,
+	transform: (data) => data?.has_permission,
+});
+watch(
+	targetDoctype,
+	(value) => {
+		if (value) createPermissionResource.fetch();
+	},
+	{ immediate: true }
+);
+const canCreate = computed(() => !!createPermissionResource.data);
+const targetSlug = computed(() => routeSlugForDoctype(targetDoctype.value));
+
+// Same as LinkField: the full new form in a new tab (no unsaved-changes guard
+// on in-app navigation), typed text as its name, options reloaded on return.
+const router = useRouter();
+function createNew(query) {
+	const text = String(query || "").trim();
+	const { href } = router.resolve({
+		name: "DoctypeNew",
+		params: { doctypeRoute: targetSlug.value },
+		query: text ? { __newname: text } : {},
+	});
+	window.open(href, "_blank");
+	window.removeEventListener("focus", reloadOptions);
+	window.addEventListener("focus", reloadOptions, { once: true });
+}
+function reloadOptions() {
+	if (targetDoctype.value) targetRecordsResource.fetch();
+}
+onBeforeUnmount(() => window.removeEventListener("focus", reloadOptions));
 </script>

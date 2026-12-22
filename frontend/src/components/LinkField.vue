@@ -1,6 +1,6 @@
 <template>
 	<div>
-		<label class="mb-1.5 block text-sm text-ink-gray-7">
+		<label v-if="!bare" class="mb-1.5 block text-sm text-ink-gray-7">
 			{{ field.label }}<span v-if="field.reqd" class="text-red-500">*</span>
 		</label>
 		<div class="flex items-center gap-1.5">
@@ -16,13 +16,17 @@
 					:loading="recordsResource.loading"
 					:disabled="disabled"
 					:placeholder="
-						filtersPending ? 'Select a value above first' : `Select ${field.label}`
+						bare
+							? field.label
+							: filtersPending
+							? 'Select a value above first'
+							: `Select ${field.label}`
 					"
 					:model-value="modelValue"
 					@update:model-value="(value) => $emit('update:modelValue', value || null)"
 				/>
 			</div>
-			<Tooltip v-if="linkedRoute" :text="`Open ${field.label}`">
+			<Tooltip v-if="linkedRoute && !bare" :text="`Open ${field.label}`">
 				<Button
 					variant="ghost"
 					size="sm"
@@ -34,7 +38,7 @@
       keeps one width: the button appearing when the record's value loaded
       (or one was picked) squeezed the combobox ~30px sideways. -->
 			<Button
-				v-else-if="linkedSlug"
+				v-else-if="linkedSlug && !bare"
 				variant="ghost"
 				size="sm"
 				icon="lucide-arrow-up-right"
@@ -48,7 +52,7 @@
       preview). -->
 			<slot name="suffix" />
 		</div>
-		<p v-if="field.description" class="mt-1.5 text-p-xs text-ink-gray-5">
+		<p v-if="field.description && !bare" class="mt-1.5 text-p-xs text-ink-gray-5">
 			{{ field.description }}
 		</p>
 
@@ -131,6 +135,22 @@ scrolls inside the dialog instead of overflowing past it. */
 [data-dialog="link-quick-create"].dialog-overlay {
 	z-index: 1050;
 }
+/* "Create a new <DocType>" (marked by .link-create-marker) stays pinned to the
+bottom of the dropdown's scrolling list, like Desk's, instead of sitting after
+up to 1000 records. Unscoped: the dropdown is teleported to <body>. */
+[data-slot="item"]:has(.link-create-marker) {
+	position: sticky;
+	/* Flush with the list's bottom edge: bottom:0 stopped at the viewport's
+	0.25rem padding and rows scrolled through that strip, half-visible under
+	the row (user's report). The second shadow paints over the strip. */
+	bottom: -0.25rem;
+	z-index: 1;
+	margin-top: 0.25rem;
+	box-shadow: 0 -1px 0 var(--outline-gray-1), 0 0.25rem 0 var(--surface-modal, #fff);
+}
+[data-slot="item"]:has(.link-create-marker):not([data-highlighted]) {
+	background: var(--surface-modal, #fff);
+}
 .link-quick-create-panel {
 	width: 100%;
 	height: 32rem;
@@ -155,7 +175,7 @@ scrolls inside the dialog instead of overflowing past it. */
 </style>
 
 <script setup>
-import { computed, reactive, ref, watch } from "vue";
+import { computed, h, onBeforeUnmount, reactive, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import {
 	Combobox,
@@ -185,6 +205,9 @@ const props = defineProps({
 	// leaving the field blank with no way back to "unfiltered".
 	allowClear: { type: Boolean, default: false },
 	disabled: { type: Boolean, default: false },
+	// Just the dropdown, the field's label as its placeholder: no label above,
+	// description or open-record button (DoctypeList's quick filters).
+	bare: { type: Boolean, default: false },
 });
 const emit = defineEmits(["update:modelValue"]);
 
@@ -287,7 +310,12 @@ watch(
 		if (doctype && activated.value) createPermissionResource.fetch();
 	}
 );
-const canCreate = computed(() => !!createPermissionResource.data);
+// Framework metadata (a User Permission's Allow, a Role link, ...) is built in
+// Desk, never from a form here, so no "Create a new DocType" row for it.
+const NO_CREATE_DOCTYPES = new Set(["DocType", "Role", "Module Def", "Role Profile"]);
+const canCreate = computed(
+	() => !!createPermissionResource.data && !NO_CREATE_DOCTYPES.has(props.field.options)
+);
 
 const options = computed(() => {
 	if (filtersPending.value) return [];
@@ -314,13 +342,20 @@ const options = computed(() => {
 		// picked, matching DynamicField.vue's own Select fields.
 		opts.unshift({ label: "Select option", value: "" });
 	}
+	// Desk's "Create a new <DocType>": shown whatever is typed, pinned to the
+	// bottom of the dropdown (see .link-create-marker below) so a long list
+	// does not hide it, and the typed text becomes the new record's title.
 	if (canCreate.value && !props.allowClear && !filtersPending.value) {
 		opts.push({
 			type: "custom",
 			key: "__create__",
-			label: `+ Create New ${props.field.label}`,
+			label: `Create a new ${props.field.options}`,
+			icon: "lucide-plus",
 			condition: () => true,
-			onClick: openCreateDialog,
+			slots: {
+				suffix: () => h("span", { class: "link-create-marker", "aria-hidden": "true" }),
+			},
+			onClick: ({ query }) => openCreateDialog(query),
 		});
 	}
 	return opts;
@@ -371,18 +406,45 @@ const createFields = computed(() => {
 	);
 });
 
-function openCreateDialog() {
-	// A doctype with its own generic page here: go to its full "new" form.
-	// Only an unregistered one falls back to the quick popup.
+function openCreateDialog(query = "") {
+	const text = String(query || "").trim();
+	// A doctype with its own generic page here: its full "new" form, in a NEW
+	// tab - this app has no unsaved-changes guard on in-app navigation, so
+	// going there in this tab silently threw away the form being filled in.
+	// The typed text prefills the new record's name (prompt-named doctypes)
+	// or its title field, and the options reload when this tab is back in
+	// focus, so the new record can be picked straight away.
 	if (linkedSlug.value) {
-		router.push({ name: "DoctypeNew", params: { doctypeRoute: linkedSlug.value } });
+		const query = {};
+		if (text && isPromptNamed.value) query.__newname = text;
+		else if (text && titleField.value !== "name") query[titleField.value] = text;
+		const { href } = router.resolve({
+			name: "DoctypeNew",
+			params: { doctypeRoute: linkedSlug.value },
+			query,
+		});
+		window.open(href, "_blank");
+		window.removeEventListener("focus", reloadOptions);
+		window.addEventListener("focus", reloadOptions, { once: true });
 		return;
 	}
+	// Only a doctype with no page here falls back to the quick popup.
 	for (const key of Object.keys(newRecordValues)) delete newRecordValues[key];
-	newRecordName.value = "";
+	newRecordName.value = isPromptNamed.value ? text : "";
+	if (
+		text &&
+		!isPromptNamed.value &&
+		createFields.value.some((f) => f.fieldname === titleField.value)
+	)
+		newRecordValues[titleField.value] = text;
 	createError.value = null;
 	showCreateDialog.value = true;
 }
+
+function reloadOptions() {
+	if (activated.value && !filtersPending.value) recordsResource.fetch();
+}
+onBeforeUnmount(() => window.removeEventListener("focus", reloadOptions));
 
 async function submitNewRecord() {
 	if (isPromptNamed.value && !newRecordName.value.trim()) {
