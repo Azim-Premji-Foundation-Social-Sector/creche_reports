@@ -130,7 +130,7 @@
 						<div class="flex min-h-7 items-center">
 							<h2 class="type-section-title">States</h2>
 						</div>
-						<Skeleton height="34rem" />
+						<Skeleton height="680px" />
 					</section>
 					<section class="flex flex-col gap-2 max-lg:hidden">
 						<div class="flex min-h-7 items-center">
@@ -242,7 +242,7 @@
 								<TabButtons v-model="shade" class="ml-auto" :buttons="shades" />
 							</div>
 							<div
-								class="h-[380px] rounded-lg border border-outline-gray-2 p-3 lg:h-auto lg:min-h-[380px] lg:flex-1"
+								class="h-[380px] rounded-lg border border-outline-gray-2 p-3 lg:h-[680px]"
 							>
 								<HomeIndiaMap
 									:values="mapValues"
@@ -255,46 +255,88 @@
 								/>
 							</div>
 						</section>
-						<section class="flex min-w-0 flex-col gap-2">
-							<div class="flex min-h-7 flex-wrap items-center gap-3">
-								<h2 class="type-section-title">
-									Month by month · {{ rangeText }}
-								</h2>
-								<TabButtons
-									v-model="monthView"
-									class="ml-auto"
-									:buttons="MONTH_VIEWS"
-								/>
-							</div>
-							<!-- The charts sit in a bordered box; the list is its own bordered
-							table, so it gets no second box around it (user's request). -->
-							<div
-								class="min-w-0 flex-1"
-								:class="
-									monthView !== 'table'
-										? 'rounded-lg border border-outline-gray-2 p-3'
-										: ''
-								"
+						<div class="flex min-w-0 flex-col gap-4">
+							<!-- Pending utilisation: one card, its four figures spread across
+							the full width. Counted by get_pending_utilisation_summary under
+							the same filters; a click opens the Desk Creche Dashboard's
+							partner-wise drill-down (PendingUtilisationModal). Partners
+							have their own late-report banner instead. -->
+							<button
+								v-if="!data.is_partner"
+								type="button"
+								class="group rounded-lg border border-outline-gray-2 bg-surface-white px-4 py-3 text-left outline-none transition-colors hover:bg-surface-gray-1 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-400 disabled:cursor-default"
+								:disabled="!pending.data"
+								title="See who has reports pending"
+								@click="pendingOpen = true"
 							>
-								<HomeMonthChart
-									v-if="monthView !== 'table'"
-									:rows="monthRows"
-									:data="data"
-									:partner="data.is_partner"
-									:mode="monthView === 'monthly' ? 'monthly' : 'cash'"
-									@open="(r) => openRecord('month', r)"
-								/>
-								<HomeTable
-									v-else
-									level="month"
-									equal
-									:rows="monthRows"
-									:partner="data.is_partner"
-									:total="monthTotal"
-									@open="(r) => openRecord('month', r)"
-								/>
-							</div>
-						</section>
+								<div class="flex items-center gap-1">
+									<span class="type-card-title !text-ink-gray-5"
+										>Pending utilisation</span
+									>
+									<span
+										class="lucide-chevron-right ml-auto size-4 shrink-0 text-ink-gray-4 transition-colors group-hover:text-ink-gray-7"
+										aria-hidden="true"
+									/>
+								</div>
+								<dl class="mt-2 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
+									<div
+										v-for="f in pendingFigures"
+										:key="f.label"
+										class="flex min-w-0 flex-col-reverse sm:border-l sm:border-outline-gray-1 sm:pl-4 sm:first:border-l-0 sm:first:pl-0"
+									>
+										<dt class="truncate text-sm text-ink-gray-6">
+											{{ f.label }}
+										</dt>
+										<dd
+											class="type-metric truncate tabular-nums"
+											:class="f.tone"
+										>
+											{{ f.value }}
+										</dd>
+									</div>
+								</dl>
+							</button>
+							<section class="flex min-w-0 flex-1 flex-col gap-2">
+								<div class="flex min-h-7 flex-wrap items-center gap-3">
+									<h2 class="type-section-title">
+										Month by month · {{ rangeText }}
+									</h2>
+									<TabButtons
+										v-model="monthView"
+										class="ml-auto"
+										:buttons="MONTH_VIEWS"
+									/>
+								</div>
+								<!-- The charts sit in a bordered box; the list is its own bordered
+							table, so it gets no second box around it (user's request). -->
+								<div
+									class="min-w-0 flex-1"
+									:class="
+										monthView !== 'table'
+											? 'rounded-lg border border-outline-gray-2 p-3'
+											: ''
+									"
+								>
+									<HomeMonthChart
+										v-if="monthView !== 'table'"
+										:rows="monthRows"
+										:data="data"
+										:partner="data.is_partner"
+										:mode="monthView === 'monthly' ? 'monthly' : 'cash'"
+										@open="(r) => openRecord('month', r)"
+									/>
+									<HomeTable
+										v-else
+										level="month"
+										equal
+										:rows="monthRows"
+										:partner="data.is_partner"
+										:total="monthTotal"
+										@open="(r) => openRecord('month', r)"
+									/>
+								</div>
+							</section>
+						</div>
 					</div>
 				</template>
 			</template>
@@ -328,6 +370,12 @@
 			:stat="overviewStat"
 			:partners="overviewPartners"
 		/>
+		<PendingUtilisationModal
+			v-if="pendingOpen || seen.pending"
+			v-model="pendingOpen"
+			:partners="pending.data?.partners || []"
+			:cutoff="pending.data?.cutoff || ''"
+		/>
 		<HomeMetricDialog
 			v-if="data && (metricOpen || seen.metric)"
 			v-model="metricOpen"
@@ -358,6 +406,9 @@ const OverviewStripModal = defineAsyncComponent(() =>
 );
 const HomeRecordDialog = defineAsyncComponent(() =>
 	import("@/components/home/HomeRecordDialog.vue")
+);
+const PendingUtilisationModal = defineAsyncComponent(() =>
+	import("@/components/dashboard/PendingUtilisationModal.vue")
 );
 const HomeMetricDialog = defineAsyncComponent(() =>
 	import("@/components/home/HomeMetricDialog.vue")
@@ -613,7 +664,7 @@ const recordOpen = ref(false);
 const geoOpen = ref(false);
 const metricOpen = ref(false);
 // once opened, a dialog stays mounted so it can animate closed
-const seen = reactive({ record: false, geo: false, metric: false });
+const seen = reactive({ record: false, geo: false, metric: false, pending: false });
 watch(recordOpen, (v) => v && (seen.record = true));
 watch(geoOpen, (v) => v && (seen.geo = true));
 watch(metricOpen, (v) => v && (seen.metric = true));
@@ -697,6 +748,66 @@ const filterScope = computed(() =>
 		})
 		.join(" · ")
 );
+
+// --- pending utilisation (Desk Creche Dashboard's card) ---------------------
+// The server counts it (from the last disbursement to the month before the
+// End date, Active budgets only), so the filters are sent as the Desk page's
+// filter dict: partner names map to their ids via the budgets in the payload.
+const pendingOpen = ref(false);
+watch(pendingOpen, (v) => v && (seen.pending = true));
+const pendingFilters = computed(() => {
+	const d = data.value;
+	const ids = new Set();
+	if (sel.partner.size)
+		for (const b of d?.budgets || []) if (sel.partner.has(b.partner)) ids.add(b.partner_id);
+	return {
+		partner_id: [...ids],
+		budget_ref: [...sel.budget],
+		grant_id: [...sel.grant],
+		state: [...sel.state],
+		district: [...sel.district],
+		block: [...sel.block],
+		...(qTo.value ? { end_date: qTo.value } : {}),
+	};
+});
+const pending = useCall({
+	url: "/api/v2/method/creche_reports.api.creche_dashboard.get_pending_utilisation_summary",
+	method: "GET",
+	params: () => ({ filters: JSON.stringify(pendingFilters.value) }),
+	immediate: false,
+});
+watch(
+	() => (data.value && !data.value.is_partner ? JSON.stringify(pendingFilters.value) : null),
+	(v) => v && pending.reload(),
+	{ immediate: true }
+);
+const pendingFigures = computed(() => {
+	const list = pending.data?.partners;
+	const cutoff = pending.data?.cutoff;
+	const through = cutoff
+		? new Date(cutoff).toLocaleDateString("en-IN", { month: "short", year: "numeric" })
+		: "—";
+	if (!list)
+		return ["Partners", "Reports not filed", "Most overdue", "Checked through"].map(
+			(label) => ({ label, value: "…" })
+		);
+	const months = list.reduce((n, p) => n + (p.missing_count || 0), 0);
+	const late = list.reduce((n, p) => Math.max(n, p.max_days_overdue || 0), 0);
+	return [
+		{ label: list.length === 1 ? "Partner" : "Partners", value: String(list.length) },
+		{
+			label: months === 1 ? "Report not filed" : "Reports not filed",
+			value: String(months),
+			tone: months ? "!text-ink-amber-3" : "",
+		},
+		{
+			label: "Most overdue",
+			value: late ? `${late} days` : "—",
+			tone: late > 60 ? "!text-ink-red-4" : "",
+		},
+		{ label: "Checked through", value: through },
+	];
+});
 
 // --- partner banner -------------------------------------------------------
 const ownBudgets = computed(() => new Set((data.value?.budgets || []).map((_, i) => i)));

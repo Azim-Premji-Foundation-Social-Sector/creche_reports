@@ -384,12 +384,11 @@ export const GUIDE_SECTIONS = [
         <li>${icon(
 			"banknote"
 		)}<strong>Reported bank</strong> - the bank and cash balance partners reported, and the gap from the expected figure.</li>
-        <li>${icon(
-			"file-check"
-		)}<strong>Reports</strong> - utilisation reports received out of those expected, and how many are late.</li>
       </ul>
       <p>Click any tile to see that figure broken down by budget, partner, state, month and more, together with the disbursements and utilisation reports behind it. Each entry links to its record.</p>
       ${shot(dashboardMetricImage, "Utilised broken down by budget reference")}
+      <h3>Pending utilisation</h3>
+      <p>Above <strong>Month by month</strong>, the <strong>Pending utilisation</strong> card shows how many partners have utilisation reports not filed, how many reports that is, the most overdue in days, and the month checked through. Only active budgets count, from their last disbursement up to the month before the End date. Click the card to see each partner's budgets and missing months, send a reminder email, or export the list to Excel.</p>
 
       <h3>States and Month by month</h3>
       <p><strong>States</strong> shades the map of India by Approved, Disbursed or Utilised (tabs above it). Hover over a state for its figures; click it to open that state's districts.</p>
