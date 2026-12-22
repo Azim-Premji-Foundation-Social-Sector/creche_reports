@@ -20,8 +20,9 @@ def get_csrf_token():
 	return frappe.sessions.get_csrf_token()
 
 
-@frappe.whitelist(allow_guest=True)
-def get_social_login_providers(redirect_to=None):
+# Guest on purpose: the login page lists the providers before anyone is signed in.
+@frappe.whitelist(allow_guest=True)  # nosemgrep: frappe-semgrep-rules.rules.security.guest-whitelisted-method
+def get_social_login_providers(redirect_to: str | None = None):
 	"""The same Social Login Key rows/logic Frappe's own desk login page
 	renders server-side (frappe.www.login) - re-implemented as a whitelisted
 	JSON endpoint since this app's login page is a Vue SPA route, not that
