@@ -2,7 +2,7 @@ import { createRouter, createWebHistory, START_LOCATION } from "vue-router";
 import { session, initialUserCheck, userResource } from "@/data/session";
 import { doctypeForRouteSlug, initialRoutableDoctypesLoad } from "@/data/doctypeRoutes";
 import { pageTitle } from "@/data/pageTitle";
-import { showMobileMenu } from "@/data/mobileMenu";
+import { showMobileMenu, showMobileProfile } from "@/data/mobileMenu";
 import { showCommandPalette } from "@/data/commandPalette";
 
 const routes = [
@@ -145,6 +145,7 @@ if (typeof document !== "undefined") {
 // of calling history.back(), which would undo this very navigation.
 router.afterEach(() => {
 	showMobileMenu.value = false;
+	showMobileProfile.value = false;
 	showCommandPalette.value = false;
 });
 

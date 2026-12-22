@@ -13,7 +13,7 @@
 			class="fixed inset-0 z-40 flex flex-col justify-end"
 			role="dialog"
 			aria-modal="true"
-			aria-label="Menu"
+			:aria-label="isProfile ? 'Profile' : 'Menu'"
 			@click.self="close"
 		>
 			<div class="pointer-events-none absolute inset-0 bg-black/40" />
@@ -29,7 +29,23 @@
 				<!-- grabber + header: dragging here always moves the sheet -->
 				<div class="flex-shrink-0 px-4 pb-2 pt-2" data-sheet-handle>
 					<div class="mx-auto mb-3 h-[5px] w-9 rounded-full bg-surface-gray-4" />
-					<div class="flex items-center gap-3">
+					<!-- Menu: a plain title. Profile: who is signed in. -->
+					<div v-if="!isProfile" class="flex items-center gap-3">
+						<p
+							class="min-w-0 flex-1 truncate pl-1 text-[17px] font-semibold tracking-[-0.01em] text-ink-gray-9"
+						>
+							Menu
+						</p>
+						<button
+							type="button"
+							class="close-btn"
+							aria-label="Close menu"
+							@click="close"
+						>
+							<LucideIcon name="x" class="h-4 w-4" />
+						</button>
+					</div>
+					<div v-else class="flex items-center gap-3">
 						<Avatar
 							:image="session.user_image"
 							:label="userName"
@@ -47,7 +63,7 @@
 						<button
 							type="button"
 							class="close-btn"
-							aria-label="Close menu"
+							aria-label="Close profile"
 							@click="close"
 						>
 							<LucideIcon name="x" class="h-4 w-4" />
@@ -119,15 +135,21 @@ import { appName, appVersion, helpDeskUrl } from "@/data/branding";
 import { useNavEntries } from "@/composables/useNavEntries";
 
 const open = defineModel("open", { type: Boolean, default: false });
+// "menu" (the Menu tab: pages + support) or "profile" (the Profile tab: who is
+// signed in, account actions, log out).
+const props = defineProps({ section: { type: String, default: "menu" } });
+const isProfile = computed(() => props.section === "profile");
 const close = () => (open.value = false);
 
 const userName = computed(() => session.full_name || session.user || "");
 const route = useRoute();
 const { navEntries } = useNavEntries();
 
-// Consecutive top-level pages share one untitled card; each sidebar group is
-// its own titled card; then support, account and log out.
-const groups = computed(() => {
+// Menu: consecutive top-level pages share one untitled card; each sidebar
+// group is its own titled card; then support. Profile: account, log out.
+const groups = computed(() => (isProfile.value ? profileGroups() : menuGroups()));
+
+function menuGroups() {
 	const out = [];
 	let loose = null;
 	for (const entry of navEntries.value) {
@@ -158,6 +180,11 @@ const groups = computed(() => {
 		action: () => goTo("/app/notification-log"),
 	});
 	out.push({ label: "Support", rows: support });
+	return out;
+}
+
+function profileGroups() {
+	const out = [];
 	out.push({
 		label: "Account",
 		rows: [
@@ -203,7 +230,7 @@ const groups = computed(() => {
 		],
 	});
 	return out;
-});
+}
 
 function navRow(item) {
 	return { label: item.label, icon: item.iconName, to: item.to, isActive: item.isActive };
