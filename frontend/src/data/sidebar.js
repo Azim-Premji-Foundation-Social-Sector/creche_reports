@@ -38,3 +38,9 @@ export const sidebarCollapsed = ref(true);
 export function toggleSidebar() {
 	sidebarCollapsed.value = !sidebarCollapsed.value;
 }
+
+// True while the mouse rests on the collapsed rail: DesktopSidebar draws it
+// open (pushing the page) and TopNavbar widens its logo block to match - the
+// Budget MIS behaviour (user's request). `sidebarCollapsed` stays the pinned
+// state; what is drawn is `sidebarCollapsed && !sidebarHover`.
+export const sidebarHover = ref(false);

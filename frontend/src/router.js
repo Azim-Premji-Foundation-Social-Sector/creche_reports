@@ -208,6 +208,16 @@ router.beforeEach(async (to, from, next) => {
 	// read) lands on Dashboard instead of rendering a page with no doctype to
 	// fetch metadata for.
 	if (to.params.doctypeRoute) {
+		// A push by NAME ({ name: "DoctypeNew", params: { doctypeRoute:
+		// "data-import" } }, as DoctypeList's New button does) renders that
+		// generic record even when its URL belongs to a dedicated route
+		// declared earlier (/data-import/new -> the guided DataImportPage).
+		// Re-resolve by path so the URL always decides the page.
+		const byPath = router.resolve(to.fullPath);
+		if (byPath.name !== to.name) {
+			next({ path: to.fullPath });
+			return;
+		}
 		const doctype = doctypeForRouteSlug(to.params.doctypeRoute);
 		if (!doctype) {
 			next({ name: "Dashboard" });

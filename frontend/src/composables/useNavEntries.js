@@ -39,8 +39,17 @@ export function useNavEntries() {
 				: { name: "DoctypeList", params: { doctypeRoute: entry.route } },
 			isActive: namedRoute
 				? route.name === namedRoute
-				: !!route.params.doctypeRoute && route.params.doctypeRoute === entry.route,
+				: !!currentSlug() && currentSlug() === entry.route,
 		};
+	}
+
+	// The list slug the current page belongs to. The guided Data Import page
+	// (/data-import/new, /data-import/<name>) has its own routes with no
+	// :doctypeRoute, but it is still the Data Import list's form.
+	function currentSlug() {
+		if (route.name === "DataImportNew" || route.name === "DataImportView")
+			return "data-import";
+		return route.params.doctypeRoute;
 	}
 
 	// One list, leaves and groups interleaved in sequence_id order.
