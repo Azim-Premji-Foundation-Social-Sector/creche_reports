@@ -168,10 +168,25 @@ export function summarise(recs, ctx) {
 		gap: bank == null ? null : bank - (di - ut),
 		creches: sumCreches(ctx.data, budgets),
 		budgets: budgets.size,
+		...activeBudgetTotal(ctx.data, budgets),
 		reportsIn,
 		reportsExpected: expectedDue,
 		late,
 	};
+}
+
+// The full sanctioned amount (not prorated to the dates) of the active (not
+// Closed) budgets among these - the "Total budget" tile.
+function activeBudgetTotal(data, budgets) {
+	let total = 0;
+	let n = 0;
+	for (const b of budgets) {
+		const bud = data?.budgets?.[b];
+		if (!bud || bud.status === "Closed") continue;
+		total += bud.total || 0;
+		n += 1;
+	}
+	return { totalBudget: total, activeBudgets: n };
 }
 
 function sumCreches(data, budgets) {
@@ -378,10 +393,20 @@ export function sameSet(a, b) {
 export function figureTiles(s, fmt, { partner = false, headFiltered = false } = {}) {
 	const disb = partner ? "Received" : "Disbursed";
 	const utOverDi = s.di ? s.ut / s.di : 0;
-	const tiles = [
+	const tiles = [];
+	// Before Approved (user's request): the whole budget of the active budgets in
+	// view, while Approved is only the part that falls in the chosen dates.
+	if (!headFiltered)
+		tiles.push({
+			key: "tb",
+			label: "Total budget",
+			value: fmt(s.totalBudget || 0),
+			desc: `${s.activeBudgets || 0} active budget${s.activeBudgets === 1 ? "" : "s"}`,
+		});
+	tiles.push(
 		{
 			key: "ap",
-			label: "Approved",
+			label: "Up to current month",
 			value: fmt(s.ap),
 			desc: `${s.budgets} budget${s.budgets === 1 ? "" : "s"} · ${s.creches} creches`,
 		},
@@ -410,8 +435,8 @@ export function figureTiles(s, fmt, { partner = false, headFiltered = false } = 
 				: s.ut > s.di
 				? `${fmt(s.ut - s.di)} more than ${partner ? "received" : "disbursed"}`
 				: `Of ${disb.toLowerCase()}`,
-		},
-	];
+		}
+	);
 	if (!headFiltered) {
 		tiles.push(
 			{
