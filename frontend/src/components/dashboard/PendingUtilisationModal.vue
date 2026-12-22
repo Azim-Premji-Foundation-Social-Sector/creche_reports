@@ -3,16 +3,13 @@
 		<template #body-content>
 			<div class="pending-util-body flex flex-col">
 				<div
-					class="flex flex-shrink-0 flex-wrap items-center justify-between gap-3 border-b pb-3 dark:border-gray-800"
+					class="flex flex-shrink-0 flex-wrap items-center justify-between gap-3 border-b border-outline-gray-1 pb-3"
 				>
 					<div class="flex items-center gap-2">
 						<span
-							class="flex h-6 w-6 items-center justify-center rounded-full bg-amber-50 dark:bg-amber-900/30"
+							class="flex h-6 w-6 items-center justify-center rounded-full bg-surface-gray-2"
 						>
-							<LucideIcon
-								name="clock"
-								class="h-3.5 w-3.5 text-amber-600 dark:text-amber-400"
-							/>
+							<LucideIcon name="clock" class="h-3.5 w-3.5 text-ink-gray-6" />
 						</span>
 						<p class="text-xs text-ink-gray-5">
 							Cutoff date:
@@ -52,12 +49,9 @@
 						class="flex flex-col items-center justify-center gap-2 py-12"
 					>
 						<span
-							class="flex h-12 w-12 items-center justify-center rounded-full bg-green-50 dark:bg-green-900/30"
+							class="flex h-12 w-12 items-center justify-center rounded-full bg-surface-green-2"
 						>
-							<LucideIcon
-								name="circle-check-big"
-								class="h-6 w-6 text-green-600 dark:text-green-400"
-							/>
+							<LucideIcon name="circle-check-big" class="h-6 w-6 text-ink-green-3" />
 						</span>
 						<p class="text-sm font-medium text-ink-gray-7">
 							All partners are up to date
@@ -68,23 +62,17 @@
 					</div>
 
 					<table v-else class="drill-table w-full min-w-max text-left text-sm">
-						<thead
-							class="type-label sticky top-0 z-10 bg-amber-50 dark:bg-amber-900/30"
-						>
+						<thead class="type-label sticky top-0 z-10 bg-surface-gray-1">
 							<tr>
 								<th class="px-3 py-2 font-medium">#</th>
 								<th class="px-3 py-2 font-medium">Partner</th>
 								<th class="px-3 py-2 font-medium">Budget Reference</th>
-								<th
-									class="px-3 py-2 text-right font-medium text-amber-700 dark:text-amber-400"
-								>
-									Months Pending
-								</th>
+								<th class="px-3 py-2 text-right font-medium">Months Pending</th>
 								<th class="px-3 py-2 font-medium">Months</th>
 								<th class="px-3 py-2 font-medium">Action</th>
 							</tr>
 						</thead>
-						<tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+						<tbody class="divide-y divide-outline-gray-1">
 							<tr v-if="!filteredPartners.length">
 								<td colspan="6" class="px-3 py-6 text-center text-ink-gray-5">
 									No results for '{{ searchQuery }}'
@@ -97,7 +85,7 @@
 								<tr
 									v-for="(b, bi) in p.budgets"
 									:key="b.budget_id"
-									class="hover:bg-gray-50 dark:hover:bg-gray-800/50"
+									class="hover:bg-surface-gray-1"
 								>
 									<td
 										v-if="bi === 0"
@@ -118,7 +106,7 @@
 									</td>
 									<td class="px-3 py-2 text-right">
 										<span
-											class="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
+											class="inline-flex items-center rounded-full bg-surface-amber-1 px-2 py-0.5 text-xs font-semibold text-ink-amber-3"
 										>
 											{{ b.missing_months.length }}
 										</span>
@@ -131,8 +119,8 @@
 												class="inline-flex items-center rounded-full px-2 py-0.5 text-xs"
 												:class="
 													m.days_overdue > 0
-														? 'bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-400'
-														: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'
+														? 'bg-surface-red-1 text-ink-red-4'
+														: 'bg-surface-amber-1 text-ink-amber-3'
 												"
 											>
 												{{ shortMonth(m.month)
@@ -202,7 +190,7 @@
 					<textarea
 						v-model="draft.body"
 						rows="8"
-						class="w-full rounded-lg border border-outline-gray-1 bg-surface-white px-3 py-2 text-sm text-ink-gray-9 focus:border-gray-300 focus:outline-none focus:ring-1 focus:ring-gray-300"
+						class="w-full rounded-lg border border-outline-gray-1 bg-surface-white px-3 py-2 text-sm text-ink-gray-9 focus:border-outline-gray-3 focus:outline-none focus:ring-1 focus:ring-outline-gray-3"
 					/>
 				</div>
 				<ErrorMessage :message="sendError" />
