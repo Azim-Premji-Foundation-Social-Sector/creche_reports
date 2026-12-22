@@ -1,9 +1,9 @@
-import { computed, ref, watch } from 'vue'
-import { useDebounceFn } from '@vueuse/core'
-import { useRoute, useRouter } from 'vue-router'
-import navIcon from '@/components/navIcon'
-import { fetchV2 } from '@/composables/useApiV2'
-import { sidebarItemsResource } from '@/data/sidebarItems'
+import { computed, ref, watch } from "vue";
+import { useDebounceFn } from "@vueuse/core";
+import { useRoute, useRouter } from "vue-router";
+import navIcon from "@/components/navIcon";
+import { fetchV2 } from "@/composables/useApiV2";
+import { sidebarItemsResource } from "@/data/sidebarItems";
 
 // Shared "awesome bar" search logic - originally built inline inside
 // AppSidebar.vue (the desktop rail's own Search box), extracted here so it
@@ -26,93 +26,111 @@ import { sidebarItemsResource } from '@/data/sidebarItems'
 // imported, same reasoning as every other small shared map in this app -
 // see api/sidebar.py's own comment on ROUTE_BY_DOCTYPE).
 const NAMED_ROUTE_BY_SLUG = {
-  dashboard: 'Dashboard',
-  'budget-import-template': 'BudgetImportTemplate',
-  'utilisation-import-template': 'UtilisationImportTemplate',
-  'budget-utilisation-report': 'BudgetUtilisationReport',
-}
+	dashboard: "Dashboard",
+	"budget-import-template": "BudgetImportTemplate",
+	"utilisation-import-template": "UtilisationImportTemplate",
+	"budget-utilisation-report": "BudgetUtilisationReport",
+};
 
 export function useGlobalSearch() {
-  const route = useRoute()
-  const router = useRouter()
+	const route = useRoute();
+	const router = useRouter();
 
-  function toNavItem(entry) {
-    const namedRoute = entry.namedRoute || NAMED_ROUTE_BY_SLUG[entry.route]
-    return {
-      label: entry.label,
-      icon: navIcon(entry.icon || 'file-text'),
-      to: namedRoute ? { name: namedRoute } : { name: 'DoctypeList', params: { doctypeRoute: entry.route } },
-      isActive: namedRoute ? route.name === namedRoute : route.params.doctypeRoute === entry.route,
-    }
-  }
+	function toNavItem(entry) {
+		const namedRoute = entry.namedRoute || NAMED_ROUTE_BY_SLUG[entry.route];
+		return {
+			label: entry.label,
+			icon: navIcon(entry.icon || "file-text"),
+			to: namedRoute
+				? { name: namedRoute }
+				: { name: "DoctypeList", params: { doctypeRoute: entry.route } },
+			isActive: namedRoute
+				? route.name === namedRoute
+				: route.params.doctypeRoute === entry.route,
+		};
+	}
 
-  // Dashboard and Budget Utilisation Report used to be hardcoded here too -
-  // both now representable as a Sidebar Item itself (see AppSidebar.vue's
-  // own note on its NAMED_ROUTE_BY_SLUG entries), so neither is hardcoded
-  // any more, to avoid showing twice once an admin adds the matching record.
-  const fixedNavItems = computed(() => [])
+	// Dashboard and Budget Utilisation Report used to be hardcoded here too -
+	// both now representable as a Sidebar Item itself (see AppSidebar.vue's
+	// own note on its NAMED_ROUTE_BY_SLUG entries), so neither is hardcoded
+	// any more, to avoid showing twice once an admin adds the matching record.
+	// The User Guide is not a Sidebar Item, so it is listed here.
+	const fixedNavItems = computed(() => [
+		{
+			label: "User Guide",
+			icon: navIcon("book-open"),
+			to: { name: "UserGuide" },
+			isActive: route.name === "UserGuide",
+		},
+	]);
 
-  const topLevelDoctypeItems = computed(() =>
-    (sidebarItemsResource.data || []).filter((item) => !item.is_group).map(toNavItem),
-  )
-  const doctypeGroupItems = computed(() =>
-    (sidebarItemsResource.data || [])
-      .filter((item) => item.is_group)
-      .flatMap((group) => group.children.map(toNavItem)),
-  )
+	const topLevelDoctypeItems = computed(() =>
+		(sidebarItemsResource.data || []).filter((item) => !item.is_group).map(toNavItem)
+	);
+	const doctypeGroupItems = computed(() =>
+		(sidebarItemsResource.data || [])
+			.filter((item) => item.is_group)
+			.flatMap((group) => group.children.map(toNavItem))
+	);
 
-  const searchQuery = ref('')
-  const recordSearchResults = ref([])
-  const recordSearchLoading = ref(false)
+	const searchQuery = ref("");
+	const recordSearchResults = ref([]);
+	const recordSearchLoading = ref(false);
 
-  const navSearchResults = computed(() => {
-    const all = [...fixedNavItems.value, ...topLevelDoctypeItems.value, ...doctypeGroupItems.value]
-    const q = searchQuery.value.trim().toLowerCase()
-    // No query yet -> show every page as a browsable list (same "recent/
-    // default items" pattern as Linear/VSCode's own command palettes),
-    // instead of CommandPalette rendering completely blank (just the input,
-    // no groups at all) until the user types the first character.
-    if (!q) return all
-    return all.filter((item) => item.label.toLowerCase().includes(q))
-  })
+	const navSearchResults = computed(() => {
+		const all = [
+			...topLevelDoctypeItems.value,
+			...doctypeGroupItems.value,
+			...fixedNavItems.value,
+		];
+		const q = searchQuery.value.trim().toLowerCase();
+		// No query yet -> show every page as a browsable list (same "recent/
+		// default items" pattern as Linear/VSCode's own command palettes),
+		// instead of CommandPalette rendering completely blank (just the input,
+		// no groups at all) until the user types the first character.
+		if (!q) return all;
+		return all.filter((item) => item.label.toLowerCase().includes(q));
+	});
 
-  const runRecordSearch = useDebounceFn(async (query) => {
-    recordSearchLoading.value = true
-    try {
-      recordSearchResults.value = await fetchV2('creche_reports.api.sidebar.global_search', { query })
-    } catch (e) {
-      recordSearchResults.value = []
-    } finally {
-      recordSearchLoading.value = false
-    }
-  }, 350)
+	const runRecordSearch = useDebounceFn(async (query) => {
+		recordSearchLoading.value = true;
+		try {
+			recordSearchResults.value = await fetchV2("creche_reports.api.sidebar.global_search", {
+				query,
+			});
+		} catch (e) {
+			recordSearchResults.value = [];
+		} finally {
+			recordSearchLoading.value = false;
+		}
+	}, 350);
 
-  watch(searchQuery, (q) => {
-    const query = q.trim()
-    if (!query) {
-      recordSearchResults.value = []
-      recordSearchLoading.value = false
-      return
-    }
-    runRecordSearch(query)
-  })
+	watch(searchQuery, (q) => {
+		const query = q.trim();
+		if (!query) {
+			recordSearchResults.value = [];
+			recordSearchLoading.value = false;
+			return;
+		}
+		runRecordSearch(query);
+	});
 
-  function reset() {
-    searchQuery.value = ''
-    recordSearchResults.value = []
-    recordSearchLoading.value = false
-  }
+	function reset() {
+		searchQuery.value = "";
+		recordSearchResults.value = [];
+		recordSearchLoading.value = false;
+	}
 
-  function openHit(hit) {
-    router.push({ name: 'DoctypeForm', params: { doctypeRoute: hit.route, name: hit.name } })
-  }
+	function openHit(hit) {
+		router.push({ name: "DoctypeForm", params: { doctypeRoute: hit.route, name: hit.name } });
+	}
 
-  return {
-    searchQuery,
-    navSearchResults,
-    recordSearchResults,
-    recordSearchLoading,
-    reset,
-    openHit,
-  }
+	return {
+		searchQuery,
+		navSearchResults,
+		recordSearchResults,
+		recordSearchLoading,
+		reset,
+		openHit,
+	};
 }

@@ -326,6 +326,7 @@ const ROUTE_LABELS = {
 	BudgetUtilisationReport: "Budget Utilisation Report",
 	BudgetImportTemplate: "Budget Import Template",
 	UtilisationImportTemplate: "Utilisation Import Template",
+	UserGuide: "User Guide",
 };
 const title = computed(() => pageTitle.value || ROUTE_LABELS[route.name] || route.name || "");
 
@@ -359,6 +360,17 @@ const breadcrumbItems = computed(() => {
 			});
 		}
 		return trail;
+	}
+
+	// User Guide: Dashboard / User Guide / topic (the page sets pageTitle to
+	// the open topic's title).
+	if (route.name === "UserGuide") {
+		if (!route.params.topicId) return [...trail, { label: "User Guide" }];
+		return [
+			...trail,
+			{ label: "User Guide", route: { name: "UserGuide" } },
+			{ label: pageTitle.value || route.params.topicId },
+		];
 	}
 
 	// A page (Budget Utilisation Report, import templates, ...).

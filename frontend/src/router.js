@@ -42,6 +42,15 @@ const routes = [
 		name: "UtilisationImportTemplate",
 		component: () => import("@/pages/UtilisationImportTemplate.vue"),
 	},
+	// The User Guide: /user-guide is the topic index, /user-guide/<topic>
+	// one article (see data/userGuideContent.js). Before the generic
+	// /:doctypeRoute routes, which would otherwise claim the path.
+	{
+		path: "/user-guide/:topicId?",
+		name: "UserGuide",
+		component: () => import("@/pages/UserGuide.vue"),
+		props: true,
+	},
 	// Guided Data Import (before the generic doctype routes, which would
 	// otherwise render Frappe's raw Data Import form for these paths).
 	{
