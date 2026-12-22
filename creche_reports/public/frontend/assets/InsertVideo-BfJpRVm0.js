@@ -1,1 +1,0 @@
-import{B as r,a0 as s,a1 as t,a2 as d}from"./index-C12qCsjv.js";const p=r({__name:"InsertVideo",props:{editor:{}},setup(e){const o=e;function a(){o.editor.chain().focus().selectAndUploadVideo().run()}return(n,i)=>s(n.$slots,"default",t(d({onClick:a})))}});export{p as default};
