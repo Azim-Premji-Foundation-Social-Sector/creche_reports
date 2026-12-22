@@ -4,6 +4,25 @@
   and Notifications are at the top of the sidebar. Profile and password use Frappe's own pages:
   the user's Desk record and /update-password (asks for the current one). -->
 	<Dropdown :options="options" placement="right" :offset="6">
+		<!-- Identity card at the top of the menu: who is signed in. -->
+		<template #group-label="{ group }">
+			<div
+				v-if="group.key === 'me'"
+				class="account-header flex w-full flex-col items-center gap-1 rounded-xl px-4 pb-3.5 pt-4 text-center"
+			>
+				<Avatar
+					:image="session.user_image"
+					:label="userName"
+					size="3xl"
+					shape="circle"
+					class="account-avatar mb-1 flex-shrink-0"
+				/>
+				<p class="account-name max-w-full truncate text-ink-gray-9">{{ userName }}</p>
+				<p v-if="showEmail" class="max-w-full truncate text-xs text-ink-gray-5">
+					{{ session.user }}
+				</p>
+			</div>
+		</template>
 		<template #default="{ open }">
 			<button
 				type="button"
@@ -24,6 +43,8 @@ import { Avatar, Dropdown } from "frappe-ui";
 import { session, logoutResource } from "@/data/session";
 
 const userName = computed(() => session.full_name || session.user || "");
+// Administrator's email is its own name - show it once.
+const showEmail = computed(() => !!session.user && session.user !== userName.value);
 
 // Same tab by default; a new tab (no opener) for external sites.
 function goTo(url, target = "_self") {
@@ -34,6 +55,7 @@ function goTo(url, target = "_self") {
 const options = computed(() => [
 	{
 		// The first group's label names the account the menu belongs to.
+		key: "me",
 		group: session.user || "Account",
 		items: [
 			{
@@ -97,5 +119,39 @@ const options = computed(() => [
 .profile-trigger:focus-visible {
 	outline: 2px solid var(--ink-gray-8, #262626);
 	outline-offset: 2px;
+}
+
+.account-name {
+	font-size: 0.8125rem;
+	font-weight: 600;
+	line-height: 1.25rem;
+}
+[data-slot="group-label"]:has(.account-header) {
+	height: auto;
+	padding: 0 0 0.375rem;
+}
+.dropdown-content:has(.account-header) {
+	width: 17rem;
+	border-radius: 0.875rem;
+	overflow: hidden;
+}
+/* Soft tinted identity card with a hairline under it. */
+.account-header {
+	background: linear-gradient(180deg, var(--surface-blue-1, #eff6ff) 0%, transparent 100%);
+	border-bottom: 1px solid var(--outline-gray-1, #ededed);
+	border-radius: 0.625rem 0.625rem 0 0;
+}
+.account-avatar {
+	box-shadow: 0 0 0 3px var(--surface-white, #fff), 0 0 0 4px var(--outline-gray-2, #e2e2e2);
+}
+/* Roomier rows inside this menu only. */
+.dropdown-content:has(.account-header) [role="menuitem"] {
+	min-height: 2.25rem;
+	padding: 0 0.625rem;
+	font-size: 0.8125rem;
+	border-radius: 0.5rem;
+}
+.dropdown-content:has(.account-header) [data-slot="group"] {
+	padding: 0.375rem;
 }
 </style>

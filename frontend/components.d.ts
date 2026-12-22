@@ -20,7 +20,6 @@ declare module 'vue' {
     FilterBar: typeof import('./src/components/dashboard/FilterBar.vue')['default']
     FilterEditor: typeof import('./src/components/FilterEditor.vue')['default']
     FlowIcon: typeof import('./src/components/FlowIcon.vue')['default']
-    FlowMark: typeof import('./src/components/FlowMark.vue')['default']
     FormTabSections: typeof import('./src/components/FormTabSections.vue')['default']
     HomeFacetCard: typeof import('./src/components/home/HomeFacetCard.vue')['default']
     HomeFigures: typeof import('./src/components/home/HomeFigures.vue')['default']

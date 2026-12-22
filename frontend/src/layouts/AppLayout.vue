@@ -14,7 +14,12 @@
 		<TopNavbar />
 		<div class="flex min-h-0 flex-1">
 			<DesktopSidebar />
-			<main class="min-w-0 flex-1 overflow-y-auto bg-surface-white px-5 py-4 sm:px-6">
+			<!-- Any press on the page folds an open sidebar back to the rail
+      (user's request). Capture phase, and the click itself still goes through. -->
+			<main
+				class="min-w-0 flex-1 overflow-y-auto bg-surface-white px-5 py-4 sm:px-6"
+				@pointerdown.capture="collapseSidebar"
+			>
 				<slot />
 			</main>
 		</div>
@@ -44,6 +49,11 @@ import CommandPaletteItem from "@/components/CommandPaletteItem.vue";
 import { showCommandPalette } from "@/data/commandPalette";
 import { useGlobalSearch } from "@/composables/useGlobalSearch";
 import { useKeyboardShortcuts } from "@/composables/useKeyboardShortcuts";
+import { sidebarCollapsed } from "@/data/sidebar";
+
+function collapseSidebar() {
+	if (!sidebarCollapsed.value) sidebarCollapsed.value = true;
+}
 
 // Below Tailwind's own `sm` (640px) switches to the bottom-nav mobile
 // shell instead of the persistent desktop sidebar - matches every other

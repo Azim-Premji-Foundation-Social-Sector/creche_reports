@@ -104,23 +104,24 @@
 			/>
 			<!-- Opens Flow's own chat panel; only shown when Frappe loaded Flow's
       launcher for this user (see data/flow.js). Ctrl/Cmd+I toggles it too.
-      A white pill (h-7) with a teal->blue->amber gradient ring and gradient
-      sparkle - the one coloured control in the bar; filled with the gradient
-      while the panel is open (flowOpen). Same mark and ring as the phone tab
-      bar's Flow disc (MobileNav.vue, FlowMark.vue). -->
+      A frappe-ui "subtle" control (gray fill, like the toolbar's fields) whose
+      only colour is the AI sparkles icon (FlowIcon, same as the phone tab
+      bar); the shortcut is only in the tooltip. Pressed look (darker fill)
+      while the panel is open (flowOpen). -->
 			<button
 				v-if="flowAvailable"
 				type="button"
 				class="flow-btn"
 				:class="{ 'is-open': flowOpen }"
-				:title="`Ask Flow · ${flowShortcut}`"
-				:aria-label="flowOpen ? 'Close Flow' : 'Open Flow'"
-				:aria-expanded="flowOpen"
+				:title="`${flowOpen ? 'Close' : 'Ask'} Flow · ${flowShortcut}`"
+				:aria-label="flowOpen ? 'Close Flow' : 'Ask Flow'"
+				:aria-pressed="flowOpen"
+				aria-keyshortcuts="Control+I Meta+I"
 				data-flow-button
 				@click="openFlow"
 			>
-				<FlowMark class="flow-btn-icon" :plain="flowOpen" />
-				<span class="flow-btn-label">Ask Flow</span>
+				<FlowIcon class="flow-btn-icon" />
+				<span>Ask Flow</span>
 			</button>
 			<Button
 				variant="ghost"
@@ -197,76 +198,52 @@ flex gap already before it. */
 	color: var(--ink-gray-9);
 	font-weight: 600;
 }
-/* Flow (assistant) trigger: white pill with a gradient ring (a gradient
-border-box behind a solid padding-box). Gradient stops are --flow-a/b/c, also
-read by FlowMark's sparkle; lighter steps in dark theme. frappe-ui's tokens
-are plain colour variables - var(--surface-white), never rgb(var(...)). */
+/* Flow (assistant) trigger: frappe-ui subtle button look (h-7, rounded,
+gray-2 fill). frappe-ui's tokens are plain colour variables -
+var(--surface-gray-2), never rgb(var(...)). FlowIcon's gradient stops are
+--flow-ai-a/b, lighter in dark theme (as in MobileNav.vue). */
 .flow-btn {
-	--flow-a: #0f9d8a;
-	--flow-b: #2f6fde;
-	--flow-c: #f59e0b;
-	--flow-grad: linear-gradient(120deg, var(--flow-a), var(--flow-b) 55%, var(--flow-c));
+	--flow-ai-a: #0d9488;
+	--flow-ai-b: #2563eb;
 	display: inline-flex;
 	align-items: center;
 	gap: 0.375rem;
 	height: 1.75rem;
-	padding: 0 0.75rem 0 0.5625rem;
-	border: 1.5px solid transparent;
-	border-radius: 9999px;
-	/* A faint wash of the gradient inside the ring, so it reads as a button
-	   (a bare ring on the dark bar looked like a radio/target). */
-	background: linear-gradient(
-				120deg,
-				color-mix(in srgb, var(--flow-a) 14%, var(--surface-white, #fff)),
-				color-mix(in srgb, var(--flow-b) 14%, var(--surface-white, #fff)) 55%,
-				color-mix(in srgb, var(--flow-c) 14%, var(--surface-white, #fff))
-			)
-			padding-box,
-		var(--flow-grad) border-box;
-	color: var(--ink-gray-9, #171717);
-	font-size: 0.8125rem;
-	font-weight: 600;
+	padding: 0 0.5rem;
+	border-radius: 0.375rem;
+	background: var(--surface-gray-2);
+	color: var(--ink-gray-8);
+	font-size: 0.875rem;
+	font-weight: 500;
 	line-height: 1;
 	white-space: nowrap;
-	transition: box-shadow 150ms ease, transform 100ms ease;
+	transition: background-color 120ms ease;
 }
 [data-theme="dark"] .flow-btn {
-	--flow-a: #2dd4bf;
-	--flow-b: #60a5fa;
-	--flow-c: #fbbf24;
+	--flow-ai-a: #2dd4bf;
+	--flow-ai-b: #60a5fa;
 }
 .flow-btn:hover {
-	box-shadow: 0 2px 10px -2px color-mix(in srgb, var(--flow-b) 45%, transparent);
+	background: var(--surface-gray-3);
 }
-.flow-btn:active {
-	transform: scale(0.97);
+.flow-btn:active,
+.flow-btn.is-open {
+	background: var(--surface-gray-4);
+	color: var(--ink-gray-9);
 }
 .flow-btn:focus-visible {
-	outline: 2px solid var(--flow-b);
+	outline: 2px solid var(--outline-gray-4);
 	outline-offset: 2px;
-}
-/* Panel open: the gradient fills the pill, text and mark turn white. */
-.flow-btn.is-open {
-	background: var(--flow-grad) border-box;
-	color: #fff;
 }
 .flow-btn-icon {
 	width: 1rem;
 	height: 1rem;
 	flex-shrink: 0;
-	transition: transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-.flow-btn:hover .flow-btn-icon {
-	transform: rotate(-15deg) scale(1.1);
+	stroke-width: 1.75;
 }
 @media (prefers-reduced-motion: reduce) {
-	.flow-btn,
-	.flow-btn-icon {
+	.flow-btn {
 		transition: none;
-	}
-	.flow-btn:active,
-	.flow-btn:hover .flow-btn-icon {
-		transform: none;
 	}
 }
 @media (prefers-reduced-motion: reduce) {
@@ -285,7 +262,7 @@ import { useRoute } from "vue-router";
 import { Button } from "frappe-ui";
 import ProfileMenu from "@/components/ProfileMenu.vue";
 import LucideIcon from "@/components/LucideIcon.vue";
-import FlowMark from "@/components/FlowMark.vue";
+import FlowIcon from "@/components/FlowIcon.vue";
 import { flowAvailable, flowOpen, openFlow } from "@/data/flow";
 import { appLogo, appName, readLogoRatio, saveLogoRatio } from "@/data/branding";
 import { useNavEntries } from "@/composables/useNavEntries";
@@ -296,7 +273,7 @@ import { pageTitle } from "@/data/pageTitle";
 
 const route = useRoute();
 
-// Shortcut hint on the Flow button: Flow binds Ctrl+I, and Cmd+I on a Mac.
+// Shortcut in the Flow button's tooltip: Flow binds Ctrl+I, and Cmd+I on a Mac.
 const flowShortcut =
 	typeof navigator !== "undefined" &&
 	/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
