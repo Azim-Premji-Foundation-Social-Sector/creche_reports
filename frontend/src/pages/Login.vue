@@ -1,219 +1,180 @@
 <template>
-	<!-- dark:bg-gray-900, not -950 - this app's gray palette (frappe-ui's own
-  Tailwind preset, see colorPalette.js/colors.json) only defines shades up
-  to 900, with no 950 at all. Tailwind silently drops a class referencing a
-  shade that doesn't exist in the active palette instead of erroring, so
-  dark:bg-gray-950 was compiling to NO CSS rule whatsoever - the page just
-  stayed on its light bg-white background while every dark:text-gray-*
-  class on it (100/400/600, which DO exist) correctly switched to
-  light-colored text, producing light text on a light background. -->
-	<div class="flex min-h-screen flex-col bg-surface-white lg:flex-row">
-		<!-- Left: brand panel with a mocked finance "preview card" instead of
-    scattered icons - something that actually looks like what this app
-    does, giving the panel real content instead of empty decorative space. -->
+	<div class="login-shell flex h-dvh flex-col overflow-y-auto bg-surface-white">
 		<div
-			class="relative hidden flex-col justify-between overflow-hidden p-10 text-white lg:flex lg:w-[46%] xl:w-2/5"
-			:style="{
-				background: `linear-gradient(160deg, ${accentColor}, ${shade(accentColor, -30)})`,
-			}"
+			class="relative flex flex-1 items-center justify-center overflow-hidden px-6 py-10 sm:px-8"
 		>
-			<div
-				class="pointer-events-none absolute inset-0 opacity-[0.06]"
-				aria-hidden="true"
-				style="
-					background-image: linear-gradient(white 1px, transparent 1px),
-						linear-gradient(90deg, white 1px, transparent 1px);
-					background-size: 2.75rem 2.75rem;
-				"
-			/>
-
-			<div class="login-in relative z-10 flex items-center gap-3" style="--login-delay: 0ms">
-				<img
-					v-if="appLogo"
-					:src="appLogoOnDark"
-					class="h-16 w-24 flex-shrink-0 rounded-lg bg-white object-contain p-1"
-					alt=""
-				/>
-				<span class="text-lg font-semibold leading-tight">{{ appName }}</span>
+			<!-- Ambient wash + drifting finance icons (as in Budget MIS). Decoration only,
+      kept to the edges so they never sit behind the form. -->
+			<div class="login-blob login-blob-a" aria-hidden="true" />
+			<div class="login-blob login-blob-b" aria-hidden="true" />
+			<!-- From lg: the programme's story (ProgrammeFlow). Smaller screens have no
+      room beside the form for it, so they keep the light drifting icons. -->
+			<ProgrammeFlow class="hidden lg:block" />
+			<div class="lg:hidden">
+				<span
+					v-for="(ic, i) in floatingIcons"
+					:key="i"
+					class="login-float"
+					:class="ic.cls"
+					:style="{
+						left: ic.x,
+						top: ic.y,
+						'--s': ic.size + 'px',
+						'--dur': ic.dur + 's',
+						'--delay': ic.delay + 's',
+					}"
+					aria-hidden="true"
+				>
+					<LucideIcon :name="ic.name" class="h-full w-full" />
+				</span>
 			</div>
 
-			<div class="login-in relative z-10" style="--login-delay: 80ms">
-				<h1 class="max-w-sm text-3xl font-semibold leading-tight">
-					{{
-						brandingResource.data?.login_headline ||
-						"Budgets, disbursements and utilisation, in one place."
-					}}
+			<div class="relative w-full max-w-sm">
+				<div class="mb-8 flex flex-col items-center gap-3 text-center">
+					<img
+						v-if="appLogo"
+						:src="appLogo"
+						class="login-logo-in h-14 object-contain sm:h-16"
+						alt=""
+					/>
+					<span
+						v-else
+						class="login-logo-in flex h-14 w-14 items-center justify-center rounded-2xl bg-[#1E5FA8] text-2xl font-semibold text-white"
+						aria-hidden="true"
+						>{{ appName.charAt(0) }}</span
+					>
+					<span
+						style="--d: 100ms"
+						class="login-step login-app-name text-xl tracking-tight text-ink-gray-9"
+					>
+						{{ appName }}
+					</span>
+				</div>
+				<h1
+					class="login-step text-center text-2xl font-semibold text-ink-gray-9"
+					style="--d: 160ms"
+				>
+					Welcome back
 				</h1>
-				<p class="mt-3 max-w-sm text-sm text-white/75">
-					{{
-						brandingResource.data?.login_description ||
-						"Track partner budgets, monitor utilisation, and keep reporting on schedule."
-					}}
+				<p class="login-step mt-1 text-center text-sm text-ink-gray-5" style="--d: 220ms">
+					Sign in to track creche programme funds released to partner NGOs and how they
+					are used.
 				</p>
 
-				<!-- A generic finance-themed illustration card, not a dashboard
-        preview - showing specific numbers here would be fabricated data
-        (this renders before login, with no access to anything real), so
-        this stays purely decorative: icon tiles + a label, no stats. -->
-				<div
-					class="login-float mt-8 flex w-full max-w-xs items-center gap-3 rounded-2xl bg-white/10 p-4 shadow-xl backdrop-blur-sm"
-				>
-					<span
-						class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-white/15"
+				<div class="login-step" style="--d: 280ms">
+					<form
+						class="login-form mt-8 flex flex-col gap-5 bg-surface-white sm:rounded-2xl sm:border sm:p-7 sm:shadow-lg"
+						:class="[
+							shake && 'login-form-shake',
+							loginResource.loading && 'login-busy',
+							loginResource.error ? 'sm:border-red-300' : 'sm:border-outline-gray-2',
+						]"
+						@submit.prevent="submit"
+						@animationend="shake = false"
 					>
-						<LucideIcon name="indian-rupee" class="h-5 w-5" />
-					</span>
-					<span
-						class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-white/15"
-					>
-						<LucideIcon name="landmark" class="h-5 w-5" />
-					</span>
-					<span
-						class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-white/15"
-					>
-						<LucideIcon name="trending-up" class="h-5 w-5" />
-					</span>
-					<span class="min-w-0 flex-1 truncate text-xs text-white/70"
-						>Budgets &amp; utilisation, tracked together</span
-					>
-				</div>
-			</div>
-
-			<p class="login-in relative z-10 text-xs text-white/50" style="--login-delay: 160ms">
-				&copy; {{ new Date().getFullYear() }} {{ appName
-				}}<span v-if="appVersion"> · {{ appVersion }}</span>
-			</p>
-		</div>
-
-		<!-- Mobile-only branded header strip - the left panel above is hidden
-    below `lg`, which used to leave mobile with no branding at all above a
-    plain white form. Same accent-gradient background as the left panel,
-    just condensed into a top strip with the logo + app name, matching the
-    reference "logo and background on top" layout. -->
-		<div
-			class="login-in relative flex items-center gap-3 overflow-hidden p-6 text-white lg:hidden"
-			:style="{
-				'--login-delay': '0ms',
-				background: `linear-gradient(160deg, ${accentColor}, ${shade(accentColor, -30)})`,
-			}"
-		>
-			<div
-				class="pointer-events-none absolute inset-0 opacity-[0.06]"
-				aria-hidden="true"
-				style="
-					background-image: linear-gradient(white 1px, transparent 1px),
-						linear-gradient(90deg, white 1px, transparent 1px);
-					background-size: 2.75rem 2.75rem;
-				"
-			/>
-			<img
-				v-if="appLogo"
-				:src="appLogoOnDark"
-				class="relative z-10 h-14 w-20 flex-shrink-0 rounded-lg bg-white object-contain p-1"
-				alt=""
-			/>
-			<span class="relative z-10 text-lg font-semibold leading-tight">{{ appName }}</span>
-		</div>
-
-		<!-- Right: the form - plain white/dark panel, no background pattern or
-    color. The mesh-gradient background tried here was explicitly reverted
-    (too much color/visual noise) - keeping this simple per that feedback. -->
-		<div class="flex flex-1 items-center justify-center bg-surface-white px-6 py-10 sm:px-10">
-			<div
-				class="login-in w-full max-w-sm rounded-2xl border border-outline-gray-1 bg-surface-white p-8 shadow-sm"
-				style="--login-delay: 40ms"
-			>
-				<div class="text-center">
-					<h2 class="type-page-title">Welcome back</h2>
-					<p class="mt-1 text-sm text-ink-gray-5">
-						Log in to continue to your dashboard.
-					</p>
-				</div>
-
-				<form class="mt-6 flex flex-col gap-5" @submit.prevent="submit">
-					<FormControl
-						type="text"
-						label="Email"
-						v-model="email"
-						autocomplete="username"
-						required
-					/>
-					<div>
-						<FormControl
-							:type="showPassword ? 'text' : 'password'"
-							label="Password"
-							v-model="password"
-							autocomplete="current-password"
-							required
-						>
-							<template #suffix>
-								<Button
-									variant="ghost"
-									size="sm"
-									type="button"
-									tabindex="-1"
-									:icon="showPassword ? 'lucide-eye-off' : 'lucide-eye'"
-									:tooltip="showPassword ? 'Hide password' : 'Show password'"
-									@click="showPassword = !showPassword"
-								/>
-							</template>
-						</FormControl>
+						<div class="login-field-in" style="animation-delay: 60ms">
+							<FormControl
+								type="text"
+								label="Email"
+								v-model="email"
+								autocomplete="username"
+								inputmode="email"
+								autocapitalize="none"
+								autocorrect="off"
+								spellcheck="false"
+								enterkeyhint="next"
+								required
+								@update:modelValue="clearError"
+							>
+								<template #prefix>
+									<LucideIcon name="mail" class="h-4 w-4 text-ink-gray-4" />
+								</template>
+							</FormControl>
+						</div>
+						<div class="login-field-in" style="animation-delay: 140ms">
+							<FormControl
+								:type="showPassword ? 'text' : 'password'"
+								label="Password"
+								v-model="password"
+								autocomplete="current-password"
+								enterkeyhint="go"
+								required
+								@update:modelValue="clearError"
+							>
+								<template #prefix>
+									<LucideIcon name="lock" class="h-4 w-4 text-ink-gray-4" />
+								</template>
+								<template #suffix>
+									<button
+										type="button"
+										tabindex="-1"
+										class="flex h-full items-center text-ink-gray-4 hover:text-ink-gray-6"
+										:aria-label="
+											showPassword ? 'Hide password' : 'Show password'
+										"
+										@click="showPassword = !showPassword"
+									>
+										<LucideIcon
+											:name="showPassword ? 'eye-off' : 'eye'"
+											class="h-4 w-4"
+										/>
+									</button>
+								</template>
+							</FormControl>
+							<button
+								type="button"
+								class="mt-1.5 text-xs text-ink-gray-5 hover:text-ink-gray-7 hover:underline"
+								@click="openForgotPassword"
+							>
+								Forgot password?
+							</button>
+						</div>
+						<ErrorMessage :message="loginResource.error" />
+						<!-- ghost, not solid: index.css paints every solid gray Button in the
+						App Setting accent with !important; this one keeps Budget MIS's blue. -->
 						<Button
 							variant="ghost"
-							size="sm"
-							class="mt-1 !px-0"
-							type="button"
-							@click="openForgotPassword"
+							:loading="loginResource.loading"
+							type="submit"
+							size="md"
+							class="login-submit-btn group !bg-[#1E5FA8] !text-white hover:!bg-[#154784] active:!bg-[#154784]"
 						>
-							Forgot password?
+							<span class="flex items-center justify-center gap-1.5">
+								Sign In
+								<LucideIcon
+									name="arrow-right"
+									class="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5"
+								/>
+							</span>
 						</Button>
-					</div>
-					<ErrorMessage :message="loginResource.error" />
-					<!-- size="md" (not "lg") - a shorter, more standard button height,
-          same size the rest of this form's own controls already use. -->
-					<Button
-						icon-left="lucide-log-in"
-						variant="solid"
-						:loading="loginResource.loading"
-						type="submit"
-						size="md"
-					>
-						Log in
-					</Button>
-				</form>
 
-				<!-- SSO: only shows once an admin actually configures a Social
-        Login Key with a client secret - see api/common.py's
-        get_social_login_providers, the same gate desk's own login page
-        applies. Nothing renders here at all until one exists. -->
-				<div v-if="ssoProviders.length" class="mt-6">
-					<div class="flex items-center gap-3">
-						<span class="h-px flex-1 bg-surface-gray-3" />
-						<span class="text-xs text-ink-gray-4">or continue with</span>
-						<span class="h-px flex-1 bg-surface-gray-3" />
-					</div>
-					<div class="mt-4 flex flex-col gap-2">
-						<a
-							v-for="provider in ssoProviders"
-							:key="provider.name"
-							:href="provider.auth_url"
-							class="flex items-center justify-center gap-2 rounded-lg border border-outline-gray-1 px-4 py-2.5 text-sm font-medium text-ink-gray-7 transition hover:bg-gray-50 dark:hover:bg-gray-800/50"
-						>
-							<img
-								v-if="provider.icon"
-								:src="provider.icon"
-								class="h-4 w-4"
-								alt=""
-							/>
-							Sign in with {{ provider.provider_name }}
-						</a>
-					</div>
+						<!-- SSO: only once an admin configures a Social Login Key
+            (api/common.py get_social_login_providers). -->
+						<template v-if="ssoProviders.length">
+							<div class="flex items-center gap-3">
+								<span class="h-px flex-1 bg-surface-gray-3" />
+								<span class="text-xs text-ink-gray-4">or</span>
+								<span class="h-px flex-1 bg-surface-gray-3" />
+							</div>
+							<div class="flex flex-col gap-2">
+								<a
+									v-for="provider in ssoProviders"
+									:key="provider.name"
+									:href="provider.auth_url"
+									class="login-sso-btn flex select-none items-center justify-center gap-2 rounded-lg border border-outline-gray-2 bg-surface-white px-4 py-3 text-sm font-medium text-ink-gray-7"
+								>
+									<img
+										v-if="provider.icon"
+										:src="provider.icon"
+										class="h-4 w-4"
+										alt=""
+									/>
+									Sign in with {{ provider.provider_name }}
+								</a>
+							</div>
+						</template>
+					</form>
 				</div>
-
-				<p class="mt-8 text-center text-xs text-ink-gray-4 lg:hidden">
-					&copy; {{ new Date().getFullYear() }} {{ appName
-					}}<span v-if="appVersion"> · {{ appVersion }}</span>
-				</p>
 			</div>
 		</div>
 
@@ -236,35 +197,140 @@
 				</p>
 			</template>
 			<template #actions>
-				<div class="flex w-full justify-end gap-2">
-					<Button icon-left="lucide-x" @click="showForgotPassword = false" size="sm"
-						>Close</Button
-					>
-					<Button
-						icon-left="lucide-send"
-						variant="solid"
-						:loading="resetLoading"
-						@click="submitForgotPassword"
-						size="sm"
-					>
-						Send reset link
-					</Button>
-				</div>
+				<Button
+					variant="solid"
+					theme="gray"
+					:loading="resetLoading"
+					class="w-full"
+					@click="submitForgotPassword"
+				>
+					Send reset link
+				</Button>
 			</template>
 		</Dialog>
 	</div>
 </template>
 
 <style scoped>
-.login-in {
-	animation: login-fade-in-up 0.5s ease-out both;
-	animation-delay: var(--login-delay, 0ms);
+/* Respect the notch / home indicator (viewport-fit=cover is set in index.html). */
+.login-shell {
+	padding-top: env(safe-area-inset-top, 0px);
+	padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-@keyframes login-fade-in-up {
+/* One calm entrance: a short rise + fade, logo first. */
+.login-step {
+	opacity: 0;
+	animation: login-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 280ms) forwards;
+}
+/* Logo: a soft spring pop, the first thing to land. */
+.login-logo-in {
+	opacity: 0;
+	animation: login-pop 0.7s cubic-bezier(0.34, 1.4, 0.64, 1) forwards;
+}
+@keyframes login-pop {
 	from {
 		opacity: 0;
-		transform: translateY(0.75rem);
+		transform: scale(0.85) translateY(6px);
+	}
+	to {
+		opacity: 1;
+		transform: scale(1) translateY(0);
+	}
+}
+
+/* Ambient blobs */
+.login-blob {
+	position: absolute;
+	border-radius: 9999px;
+	filter: blur(70px);
+	pointer-events: none;
+	opacity: 0.55;
+}
+.login-blob-a {
+	width: 22rem;
+	height: 22rem;
+	top: -6rem;
+	right: -5rem;
+	background: rgb(30 95 168 / 0.14);
+	animation: login-drift 16s ease-in-out infinite;
+}
+.login-blob-b {
+	width: 20rem;
+	height: 20rem;
+	bottom: -7rem;
+	left: -6rem;
+	background: rgb(251 146 60 / 0.12);
+	animation: login-drift 20s ease-in-out -8s infinite;
+}
+@keyframes login-drift {
+	0%,
+	100% {
+		transform: translate(0, 0) scale(1);
+	}
+	50% {
+		transform: translate(-24px, 28px) scale(1.08);
+	}
+}
+
+/* Floating finance icons */
+.login-float {
+	position: absolute;
+	width: var(--s, 32px);
+	height: var(--s, 32px);
+	color: #1e5fa8;
+	opacity: 0;
+	pointer-events: none;
+	animation: login-float-in 1s ease-out 0.4s forwards,
+		login-float-drift var(--dur, 10s) ease-in-out var(--delay, 0s) infinite;
+}
+.login-float-glyph {
+	display: block;
+	font-size: var(--s);
+	line-height: 1;
+	font-weight: 700;
+}
+@keyframes login-float-in {
+	to {
+		opacity: 0.14;
+	}
+}
+@keyframes login-float-drift {
+	0%,
+	100% {
+		transform: translate(0, 0) rotate(-4deg);
+	}
+	50% {
+		transform: translate(8px, -18px) rotate(6deg);
+	}
+}
+:global([data-theme="dark"] .login-float) {
+	color: #93c5fd;
+}
+
+/* While signing in, soften the form so the spinner on the button is the focus. */
+.login-form {
+	transition: opacity 200ms ease;
+}
+.login-busy {
+	opacity: 0.7;
+	pointer-events: none;
+}
+.login-field-in {
+	opacity: 0;
+	animation: login-rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* frappe-ui's text-size utilities carry their own weight, so a plain
+font-bold loses to them; a dedicated class sidesteps the cascade fight. */
+.login-app-name {
+	font-weight: 700;
+}
+
+@keyframes login-rise {
+	from {
+		opacity: 0;
+		transform: translateY(8px);
 	}
 	to {
 		opacity: 1;
@@ -272,59 +338,117 @@
 	}
 }
 
-/* The preview card drifts very gently, just enough to read as "alive"
-without distracting from the form on the other side of the screen. */
-.login-float {
-	animation: login-float 5s ease-in-out infinite;
+/* Press feedback on touch and mouse alike (:active), hover only where a
+real pointer exists, so nothing sticks after a tap. */
+:deep(.login-submit-btn),
+.login-sso-btn {
+	transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1), background-color 120ms ease;
+}
+:deep(.login-submit-btn:active),
+.login-sso-btn:active {
+	transform: scale(0.98);
+}
+@media (hover: hover) and (pointer: fine) {
+	.login-sso-btn:hover {
+		border-color: rgb(30 95 168 / 0.4);
+	}
 }
 
-@keyframes login-float {
-	0%,
-	100% {
-		transform: translateY(0);
+/* Invalid credentials: a short horizontal shake. */
+.login-form-shake {
+	animation: login-form-shake 0.4s ease-in-out;
+}
+@keyframes login-form-shake {
+	10%,
+	90% {
+		transform: translateX(-1px);
 	}
-	50% {
-		transform: translateY(-6px);
+	20%,
+	80% {
+		transform: translateX(2px);
+	}
+	30%,
+	50%,
+	70% {
+		transform: translateX(-4px);
+	}
+	40%,
+	60% {
+		transform: translateX(4px);
 	}
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.login-in,
+	.login-step,
+	.login-logo-in,
+	.login-field-in {
+		animation: none;
+		opacity: 1;
+	}
+	.login-blob {
+		animation: none;
+	}
 	.login-float {
 		animation: none;
+		opacity: 0.12;
+	}
+	.login-form-shake {
+		animation: none;
+	}
+	:deep(.login-submit-btn:active),
+	.login-sso-btn:active {
+		transform: none;
 	}
 }
 </style>
 
 <script setup>
-import { computed, onMounted, ref } from "vue";
+import { onMounted, ref, watch } from "vue";
 import { FormControl, Button, ErrorMessage, Dialog, call } from "frappe-ui";
 import LucideIcon from "@/components/LucideIcon.vue";
+import ProgrammeFlow from "@/components/login/ProgrammeFlow.vue";
 import { fetchV2 } from "@/composables/useApiV2";
 import { loginResource } from "@/data/session";
-import {
-	appName,
-	appLogo,
-	appLogoOnDark,
-	appVersion,
-	accentColor,
-	brandingResource,
-} from "@/data/branding";
+import { appName, appLogo } from "@/data/branding";
 
 const email = ref("");
 const password = ref("");
 const showPassword = ref(false);
 
-// Same darken-for-light/lighten-for-dark shading branding.js uses for the
-// accent's own hover/active shades - reused here just to build a two-stop
-// gradient for the brand panel out of the one configured accent color.
-function shade(hex, percent) {
-	const clean = hex.replace("#", "");
-	const num = parseInt(clean.length === 3 ? clean.replace(/(.)/g, "$1$1") : clean, 16);
-	const r = Math.max(0, Math.min(255, ((num >> 16) & 0xff) + percent));
-	const g = Math.max(0, Math.min(255, ((num >> 8) & 0xff) + percent));
-	const b = Math.max(0, Math.min(255, (num & 0xff) + percent));
-	return `rgb(${r}, ${g}, ${b})`;
+const shake = ref(false);
+
+// Background icons - childcare (the creche programme) mixed with funding (x/y are % of the page; the middle band is left
+// clear for the form) - placement as in Budget MIS's login.
+const floatingIcons = [
+	{ name: "baby", x: "6%", y: "14%", size: 34, dur: 9, delay: 0 },
+	{ name: "indian-rupee", x: "16%", y: "70%", size: 36, dur: 11, delay: -3 },
+	{ name: "hand-coins", x: "9%", y: "42%", size: 30, dur: 10, delay: -5 },
+	{ name: "chart-column", x: "86%", y: "62%", size: 36, dur: 12, delay: -2 },
+	{ name: "blocks", x: "78%", y: "84%", size: 32, dur: 9, delay: -6 },
+	{ name: "heart-handshake", x: "88%", y: "18%", size: 28, dur: 10, delay: -4 },
+	{ name: "chart-pie", x: "74%", y: "8%", size: 30, dur: 13, delay: -7 },
+	{ name: "sprout", x: "28%", y: "88%", size: 30, dur: 11, delay: -1, cls: "hidden sm:block" },
+	{
+		name: "house-heart",
+		x: "24%",
+		y: "8%",
+		size: 28,
+		dur: 12,
+		delay: -8,
+		cls: "hidden sm:block",
+	},
+];
+
+// Wrong credentials read as a rejection: shake the form once.
+watch(
+	() => loginResource.error,
+	(error) => {
+		if (error) shake.value = true;
+	}
+);
+
+function clearError() {
+	loginResource.error = null;
 }
 
 const ssoProviders = ref([]);
