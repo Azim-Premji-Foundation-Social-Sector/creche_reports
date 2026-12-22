@@ -8,7 +8,6 @@ from frappe.model.document import Document
 # Identity/access and framework-configuration doctypes that can never be a
 # sidebar link - they'd be confusing or unsafe to expose as ordinary nav items.
 ALWAYS_BLOCKED = {
-	"User",
 	"Role",
 	"Has Role",
 	"DocType",
@@ -16,7 +15,6 @@ ALWAYS_BLOCKED = {
 	"DocPerm",
 	"Custom Field",
 	"Custom DocPerm",
-	"User Permission",
 	"Role Permission for Page and Report",
 	"System Settings",
 	"Email Account",
@@ -34,6 +32,13 @@ ALWAYS_BLOCKED = {
 	"Client Script",
 	"App Setting",
 }
+
+# User management doctypes: allowed only in an item that only System Managers
+# can see (the item's own Allowed Roles, or a group child's Role, is exactly
+# System Manager). The link grants nothing - Frappe's own permissions still
+# decide what the page shows - but it should not appear in anyone else's nav.
+ADMIN_ONLY = {"User", "User Permission"}
+ADMIN_ROLE = "System Manager"
 
 
 class CrecheSidebarItem(Document):
@@ -75,12 +80,15 @@ class CrecheSidebarItem(Document):
 				frappe.throw(_("Pick either a Doctype or a Page, not both."))
 			if not self.target_doctype and not self.page_route:
 				frappe.throw(_("Pick a Doctype or a Page, unless this item is a Group."))
-			self._validate_target_doctype(self.target_doctype, ALWAYS_BLOCKED)
+			self._validate_target_doctype(self.target_doctype, ALWAYS_BLOCKED, self._admin_only_roles())
 
 		self._validate_sequence_id()
 		self._validate_group_items(ALWAYS_BLOCKED)
 
-	def _validate_target_doctype(self, target_doctype, always_blocked):
+	def _admin_only_roles(self):
+		return {row.role for row in self.allowed_roles or []} == {ADMIN_ROLE}
+
+	def _validate_target_doctype(self, target_doctype, always_blocked, admin_only=False):
 		# Any real doctype is fair game for a Sidebar Item's own generic list/
 		# form page now (see api/sidebar.py's _slug_for_doctype) - this is no
 		# longer limited to a fixed 6-doctype set, same as janadhikara's own
@@ -91,6 +99,12 @@ class CrecheSidebarItem(Document):
 			return
 		if target_doctype in always_blocked:
 			frappe.throw(_("{0} can't be linked to from the sidebar.").format(frappe.bold(target_doctype)))
+		if target_doctype in ADMIN_ONLY and not admin_only:
+			frappe.throw(
+				_("{0} can only be linked to from an item whose Allowed Roles (or Role) is just {1}.").format(
+					frappe.bold(target_doctype), frappe.bold(ADMIN_ROLE)
+				)
+			)
 
 	def _validate_sequence_id(self):
 		# Two top-level items tied on the same Sequence ID don't error - they
@@ -122,7 +136,11 @@ class CrecheSidebarItem(Document):
 				)
 			if not row.target_doctype and not row.page_route:
 				frappe.throw(_("Group Items List row {0}: pick a Target Doctype or a Page.").format(row.idx))
-			self._validate_target_doctype(row.target_doctype, always_blocked)
+			self._validate_target_doctype(
+				row.target_doctype,
+				always_blocked,
+				self._admin_only_roles() or row.role == ADMIN_ROLE,
+			)
 			# Unique within THIS group's own children only - a different
 			# group's children are an independent list, so the same number
 			# reused there is not a collision.
