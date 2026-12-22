@@ -384,9 +384,6 @@ export const GUIDE_SECTIONS = [
         <li>${icon(
 			"banknote"
 		)}<strong>Reported bank</strong> - the bank and cash balance partners reported, and the gap from the expected figure.</li>
-        <li>${icon(
-			"file-check"
-		)}<strong>Reports</strong> - utilisation reports received out of those expected, and how many are late.</li>
       </ul>
       <p>Click any tile to see that figure broken down by budget, partner, state, month and more, together with the disbursements and utilisation reports behind it. Each entry links to its record.</p>
       ${shot(dashboardMetricImage, "Utilised broken down by budget reference")}

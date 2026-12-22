@@ -470,14 +470,7 @@ export function figureTiles(s, fmt, { partner = false, headFiltered = false } = 
 			}
 		);
 	}
-	tiles.push({
-		key: "reports",
-		label: "Reports",
-		value: s.reportsExpected ? `${s.reportsIn} / ${s.reportsExpected}` : "—",
-		pct: s.late ? `${s.late} late` : "",
-		pctTone: "amber",
-		desc: "Due on the 5th",
-	});
+	// No "Reports" tile (removed at the user's request, 2026-12-22).
 	return tiles;
 }
 
