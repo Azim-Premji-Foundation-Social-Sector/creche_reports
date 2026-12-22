@@ -224,7 +224,7 @@ export const GUIDE_SECTIONS = [
 		)}<strong>Support</strong> at the top: <strong>Help Desk</strong> and <strong>Notifications</strong>.</li>
         <li>${icon(
 			"folder"
-		)}<strong>Modules</strong> such as <strong>Home</strong> or <strong>Data Import &amp; Templates</strong> fold open to show their pages. A dot next to a closed module means the page you are on is inside it.</li>
+		)}<strong>Modules</strong> such as <strong>Home</strong> or <strong>Tools</strong> fold open to show their pages. A dot next to a closed module means the page you are on is inside it.</li>
         <li>${icon(
 			"move-horizontal"
 		)}Drag the sidebar's right edge to make it wider or narrower; double-click the edge to reset it.</li>
@@ -742,7 +742,7 @@ export const GUIDE_SECTIONS = [
 		summary: "Upload a filled-in Excel or CSV file.",
 		image: dataImportNewImage,
 		html: `
-      <p><strong>Data Import</strong> (in the menu as <strong>Upload the Utilization</strong>, under <strong>Data Import &amp; Templates</strong>) brings the rows of an Excel or CSV file into the app as records. The list shows your past imports; click <strong>New</strong> to start one.</p>
+      <p><strong>Data Import</strong> (in the menu as <strong>Upload the Utilization</strong>, under <strong>Tools</strong>) brings the rows of an Excel or CSV file into the app as records. The list shows your past imports; click <strong>New</strong> to start one.</p>
       ${shot(dataImportListImage, "Past imports")}
 
       <h3>Step 1 - What are you importing?</h3>

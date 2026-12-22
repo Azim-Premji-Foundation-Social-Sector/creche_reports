@@ -364,7 +364,7 @@ def ensure_default_sidebar_items():
 	moved/renamed this way, not just one still sitting under its original
 	default name.
 
-	"Data Import & Templates" (and its two Import Template pages) isn't
+	"Tools" (formerly "Data Import & Templates", with its Import Template pages) isn't
 	seeded here either - it's no longer hardcoded anywhere in the frontend,
 	just an ordinary admin-created Sidebar Item group like any other (via
 	`page_route`, see CUSTOM_PAGES), so there's nothing default to recreate

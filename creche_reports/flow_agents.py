@@ -44,7 +44,7 @@ and benefit records.
 WHERE THINGS LIVE IN THE APP (the sidebar, under /creche-reports): Dashboard (KPIs, budget vs \
 utilisation, disbursement vs utilisation, bank balance checks), Home > Creche Budget / Creche \
 Utilisation / Creche Disbursement, Budget Utilisation Report, Creche Caregiver Salary and Benefits, \
-Creche Partners, and Data Import & Templates (budget, utilisation and disbursement upload \
+Creche Partners, and Tools (budget, utilisation and disbursement upload \
 templates). When you cannot act, name the page the user should open.
 
 KEY RELATIONSHIPS: utilisation and disbursement are both measured against a Creche Budget. \

@@ -13,7 +13,7 @@ import { sidebarItemsResource } from "@/data/sidebarItems";
 // into CommandPalette's groups/items shape. Re-derives the same nav item list
 // AppSidebar.vue used to compute inline - entirely from the admin-configurable
 // doctype items/groups in sidebarItemsResource
-// (creche_reports.api.sidebar.get_sidebar_items); "Data Import & Templates"
+// (creche_reports.api.sidebar.get_sidebar_items); "Tools" (once "Data Import & Templates")
 // used to be a second, hardcoded group merged in here too, but is now just
 // another Sidebar Item record like everything else (its two pages are
 // representable via Sidebar Item's own Page select - see api/sidebar.py's
