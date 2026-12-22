@@ -22,6 +22,7 @@
 					</div>
 					<div class="flex flex-wrap items-center gap-3">
 						<Switch
+							v-if="hasAmounts"
 							v-model="showFullNumbers"
 							label="Show full numbers"
 							size="sm"
@@ -240,7 +241,7 @@ const columns = computed(() => {
 			return [
 				{ label: "Partner", key: "partner_name" },
 				{ label: "Budgets", key: "budget_count", align: "right" },
-				{ label: "Total Budget", key: "total_budget", align: "right" },
+				{ label: "Total Budget", key: "total_budget", align: "right", money: true },
 			];
 		case "budgets":
 			return [
@@ -256,7 +257,7 @@ const columns = computed(() => {
 				{ label: "Start Date", key: "start_date" },
 				{ label: "End Date", key: "end_date" },
 				{ label: "Budget Status", key: "budget_status" },
-				{ label: "Budget", key: "budget", align: "right" },
+				{ label: "Budget", key: "budget", align: "right", money: true },
 			];
 		case "creches":
 			return [
@@ -290,6 +291,10 @@ const columns = computed(() => {
 			return [];
 	}
 });
+
+// "Show full numbers" only matters where a column holds money (Partners,
+// Allocated budgets); count-only lists (creches, states, ...) hide it.
+const hasAmounts = computed(() => columns.value.some((c) => c.money));
 
 const rows = computed(() => {
 	switch (props.stat) {
