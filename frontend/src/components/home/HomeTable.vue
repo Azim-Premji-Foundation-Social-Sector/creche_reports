@@ -8,7 +8,8 @@
 	<!-- `cards` keeps the card list at every width (used where the table would
 	be squeezed, e.g. beside the map in HomeGeoDialog), two to a row from sm. -->
 	<!-- In `cards` mode every card is the same size (auto-rows-fr + h-full) and
-	the text is a step larger: on desktop the phone sizes read too small. -->
+	compact (user asked for smaller cards): phone-size text, tight padding,
+	as many ~15rem columns as fit. -->
 	<!-- Cards have no header row to click, so they get a "Sort by" field and
 	a direction toggle instead (same sort state as the table's headers). -->
 	<div
@@ -40,7 +41,13 @@
 			</template>
 		</Button>
 	</div>
-	<ul :class="cards ? 'grid auto-rows-fr gap-2 sm:grid-cols-2' : 'space-y-2 sm:hidden'">
+	<ul
+		:class="
+			cards
+				? 'grid auto-rows-fr gap-2 sm:grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]'
+				: 'space-y-2 sm:hidden'
+		"
+	>
 		<li
 			:class="cards ? 'h-full' : ''"
 			v-for="r in [...shownRows, ...(total ? [{ ...total, isTotal: true }] : [])]"
@@ -51,7 +58,7 @@
 				:type="clickable && !r.isTotal ? 'button' : undefined"
 				class="block w-full rounded-lg border text-left"
 				:class="[
-					cards ? 'h-full px-3 py-2.5' : 'p-3',
+					cards ? 'h-full px-2.5 py-2' : 'p-3',
 					r.isTotal
 						? 'border-outline-gray-2 bg-surface-gray-1'
 						: clickable
@@ -62,24 +69,20 @@
 			>
 				<div class="flex items-start gap-2">
 					<div class="min-w-0 flex-1">
-						<div
-							class="truncate font-medium text-ink-gray-9"
-							:class="cards ? 'text-[1.0625rem]' : ''"
-							:title="String(r.label)"
-						>
+						<div class="truncate font-medium text-ink-gray-9" :title="String(r.label)">
 							{{ r.isTotal ? "Total" : r.label }}
 						</div>
 						<div
 							v-if="r.sub && !r.isTotal"
-							class="mt-0.5 truncate text-ink-gray-5"
-							:class="cards ? 'text-base' : 'text-sm'"
+							class="mt-0.5 truncate text-sm text-ink-gray-5"
 						>
 							{{ r.sub }}
 						</div>
 					</div>
 					<span
 						v-if="reportsCol"
-						class="shrink-0 text-base tabular-nums text-ink-gray-7"
+						class="shrink-0 tabular-nums text-ink-gray-7"
+						:class="cards ? 'text-sm' : 'text-base'"
 					>
 						<CellValue :col="reportsCol" :row="r" :max="0" />
 					</span>
@@ -90,11 +93,22 @@
 					/>
 				</div>
 
-				<div class="flex items-end justify-between gap-3" :class="cards ? 'mt-2' : 'mt-3'">
+				<div
+					class="flex items-end justify-between gap-3"
+					:class="cards ? 'mt-1.5' : 'mt-3'"
+				>
 					<div class="min-w-0">
 						<div class="type-card-title !text-ink-gray-5">Utilised</div>
 						<div class="flex items-baseline gap-2">
-							<span class="type-metric tabular-nums">{{ money(r.ut) }}</span>
+							<span
+								class="tabular-nums"
+								:class="
+									cards
+										? 'text-base font-semibold text-ink-gray-9'
+										: 'type-metric'
+								"
+								>{{ money(r.ut) }}</span
+							>
 							<span
 								v-if="share && r.share != null"
 								class="text-sm tabular-nums text-ink-gray-5"
@@ -102,15 +116,15 @@
 							>
 						</div>
 					</div>
-					<div v-if="hero" class="pb-0.5 text-right text-base">
+					<div
+						v-if="hero"
+						class="pb-0.5 text-right"
+						:class="cards ? 'text-sm' : 'text-base'"
+					>
 						<span class="font-semibold tabular-nums" :class="heroTone(r)">{{
 							pctLabel(...hero.get(r))
 						}}</span>
-						<span
-							class="ml-1 text-ink-gray-5"
-							:class="cards ? 'text-base' : 'text-sm'"
-							>{{ hero.of }}</span
-						>
+						<span class="ml-1 text-sm text-ink-gray-5">{{ hero.of }}</span>
 					</div>
 					<div v-else-if="hasCum" class="pb-0.5 text-right text-base">
 						<span class="font-semibold tabular-nums text-ink-gray-8">{{
@@ -122,7 +136,7 @@
 				<div
 					v-if="hero"
 					class="h-1.5 rounded-full bg-surface-gray-2"
-					:class="cards ? 'mt-1.5' : 'mt-2'"
+					:class="cards ? 'mt-1' : 'mt-2'"
 				>
 					<div
 						class="h-1.5 rounded-full"
@@ -134,23 +148,23 @@
 				<dl
 					v-if="cardCols.length"
 					class="grid grid-cols-2 gap-x-4 border-t border-outline-gray-1"
-					:class="cards ? 'mt-2 gap-y-1.5 pt-2' : 'mt-3 gap-y-2.5 pt-3'"
+					:class="cards ? 'mt-1.5 gap-y-1 pt-1.5' : 'mt-3 gap-y-2.5 pt-3'"
 				>
 					<div v-for="c in cardCols" :key="c.key" class="min-w-0">
 						<dt
 							class="truncate text-ink-gray-5"
-							:class="cards ? 'text-base' : 'text-sm'"
+							:class="cards ? 'text-xs' : 'text-sm'"
 						>
 							{{ c.label }}
 						</dt>
 						<dd
 							class="mt-0.5 truncate tabular-nums text-ink-gray-8"
-							:class="cards ? 'text-[1.0625rem]' : 'text-base'"
+							:class="cards ? 'text-sm' : 'text-base'"
 						>
 							<CellValue :col="c" :row="r" :max="0" total /><span
 								v-if="c.key === 'bank' && r.gap != null && Math.abs(r.gap) >= 1"
 								class="ml-1 text-ink-red-4"
-								:class="cards ? 'text-base' : 'text-sm'"
+								:class="cards ? 'text-xs' : 'text-sm'"
 								>{{ r.gap > 0 ? "+" : "−" }}{{ money(Math.abs(r.gap)) }} gap</span
 							>
 						</dd>
