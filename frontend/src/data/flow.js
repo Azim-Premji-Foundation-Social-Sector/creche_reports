@@ -24,9 +24,16 @@ if (typeof window !== "undefined" && !detect()) {
 }
 
 // Flow's own side panel, used as Flow ships it (Ctrl/Cmd+I toggles it too).
+// Closing is immediate. Opening refreshes the CSRF token first (the chat reads
+// it when it starts), but waits at most 800ms for it so a slow network never
+// makes the button feel dead; the token is also refreshed on load and focus.
 export async function openFlow() {
-	await refreshCsrfToken();
-	window.flow?.toggle();
+	if (!window.flow) return;
+	if (!flowPanelOpen()) {
+		await Promise.race([refreshCsrfToken(), new Promise((r) => setTimeout(r, 800))]);
+		if (flowPanelOpen()) return; // opened meanwhile (e.g. Ctrl/Cmd+I)
+	}
+	window.flow.toggle();
 }
 
 // Flow's launcher has no click-outside behaviour and only exposes toggle()/open(),
@@ -45,9 +52,39 @@ function flowPanelOpen() {
 // Ctrl/Cmd+I, Flow's own close button): watch its `inert` attribute inside the
 // launcher's shadow root. The launcher element can be added after load, so wait
 // for it on <body> first.
+// Flow docks its panel full-height on the right and pushes the page aside; we
+// show it as a side panel that slides OVER the page instead (user's request):
+// flush right, from under the navbar (so Ask Flow, theme and profile stay
+// usable) to the bottom, with a shadow on its page side; index.css cancels the
+// room Flow makes beside it. The launcher sets --left/--top/--width/--height
+// inline on .panel, so these rules override position and height but keep
+// --width (its left-edge drag still resizes it) and Flow's own slide from the
+// right. Phones keep Flow's full screen.
+const POPUP_STYLE = `
+@media (min-width: 640px) {
+	.panel {
+		left: auto !important;
+		right: 0;
+		top: 3.25rem !important;
+		height: calc(100vh - 3.25rem) !important;
+	}
+	.window {
+		border-width: 0 0 0 1px !important;
+		border-color: var(--outline-gray-2, rgba(128, 128, 128, 0.25)) !important;
+		box-shadow: -12px 0 32px -8px rgba(0, 0, 0, 0.16), -2px 0 6px -2px rgba(0, 0, 0, 0.06) !important;
+	}
+	.panel[inert] .window { box-shadow: none !important; }
+}`;
+
 function watchFlowPanel() {
 	const host = document.querySelector("flow-launcher");
 	if (!host?.shadowRoot) return false;
+	if (!host.shadowRoot.querySelector("style[data-creche-popup]")) {
+		const style = document.createElement("style");
+		style.dataset.crechePopup = "";
+		style.textContent = POPUP_STYLE;
+		host.shadowRoot.append(style);
+	}
 	const sync = () => (flowOpen.value = flowPanelOpen());
 	new MutationObserver(sync).observe(host.shadowRoot, {
 		subtree: true,

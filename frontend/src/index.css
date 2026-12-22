@@ -56,10 +56,12 @@ html {
 /* Phones: devicePixelRatio there is 2-3 because of dense screens, not OS
 display scaling, so --os-scale would shrink the root to ~51-72% and make
 every rem-sized text tiny next to px-sized chrome. Below the mobile-shell
-breakpoint (sm, 640px) use a fixed, readable root instead. */
+breakpoint (sm, 640px) use a fixed, readable root instead. 14px, not 16px:
+16px made every card, figure and field look oversized next to the desktop
+(user's request) - 14px is the clamp()'s own floor above. */
 @media (max-width: 639px) {
   html {
-    font-size: 16px;
+    font-size: 14px;
   }
 }
 body {
@@ -304,3 +306,10 @@ body:has(.dialog-overlay, [role="dialog"][aria-modal="true"]) nav[aria-label="Ma
 	transform: translate(-50%, 16px);
 }
 
+
+/* Flow's panel floats over the page as a popup (data/flow.js restyles it), so
+   cancel the room Flow's launcher makes for its docked panel: it puts
+   margin-right: var(--flow-dock-width) on <html> (data-flow-docked). */
+html[data-flow-docked] {
+	margin-right: 0 !important;
+}
