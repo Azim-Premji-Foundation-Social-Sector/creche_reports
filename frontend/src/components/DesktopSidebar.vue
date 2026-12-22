@@ -10,6 +10,8 @@
 		:class="{ collapsed, dragging }"
 		:style="{ width: collapsed ? SIDEBAR_RAIL_WIDTH : `${sidebarWidth}px` }"
 		:aria-label="collapsed ? 'Navigation (collapsed)' : 'Navigation'"
+		@pointerenter="onEnter"
+		@pointerleave="onLeave"
 	>
 		<!-- Drag handle on the right edge (open sidebar only): drag, arrow keys,
       or double-click to reset the width -->
@@ -128,22 +130,24 @@
 				type="button"
 				class="sb-row sb-collapse"
 				:class="{ 'justify-center': collapsed }"
-				:aria-label="collapsed ? 'Expand sidebar' : 'Collapse sidebar'"
+				:aria-label="sidebarCollapsed ? 'Pin sidebar open' : 'Collapse sidebar'"
 				:title="collapsed ? 'Expand sidebar' : undefined"
 				@click="toggleCollapsed"
 			>
 				<LucideIcon
-					:name="collapsed ? 'panel-left-open' : 'panel-left-close'"
+					:name="sidebarCollapsed ? 'panel-left-open' : 'panel-left-close'"
 					class="sb-icon"
 				/>
-				<span v-if="!collapsed" class="sb-text">Collapse</span>
+				<span v-if="!collapsed" class="sb-text">{{
+					sidebarCollapsed ? "Pin open" : "Collapse"
+				}}</span>
 			</button>
 		</div>
 	</aside>
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { computed, onBeforeUnmount, ref } from "vue";
 import { useRoute } from "vue-router";
 import LucideIcon from "@/components/LucideIcon.vue";
 import { useNavEntries } from "@/composables/useNavEntries";
@@ -155,6 +159,7 @@ import {
 	SIDEBAR_RAIL_WIDTH,
 	setSidebarWidth,
 	sidebarCollapsed,
+	sidebarHover,
 	sidebarWidth,
 	toggleSidebar,
 } from "@/data/sidebar";
@@ -162,8 +167,23 @@ import {
 const route = useRoute();
 const { navEntries } = useNavEntries();
 
-// Collapsed to the icon rail (shared with TopNavbar)
-const collapsed = sidebarCollapsed;
+// Hovering the icon rail (mouse only) expands it, pushing the page, after a
+// short delay so a pass of the pointer doesn't flash it; leaving folds it
+// back. `collapsed` is what is drawn; `sidebarCollapsed` (shared with
+// TopNavbar) is the pinned state - "Pin open" in the footer keeps it open.
+// Same as Budget MIS's DesktopSidebar (user's request).
+let hoverTimer = null;
+function onEnter(e) {
+	if (e.pointerType !== "mouse" || !sidebarCollapsed.value) return;
+	clearTimeout(hoverTimer);
+	hoverTimer = setTimeout(() => (sidebarHover.value = true), 120);
+}
+function onLeave() {
+	clearTimeout(hoverTimer);
+	sidebarHover.value = false;
+}
+onBeforeUnmount(() => clearTimeout(hoverTimer));
+const collapsed = computed(() => sidebarCollapsed.value && !sidebarHover.value);
 const toggleCollapsed = toggleSidebar;
 
 // ── Drag to resize (saved on release) ──
@@ -209,13 +229,13 @@ const truncates = (label) => label.length > 22;
 <style>
 /* Plain (unscoped) styles - see AppSidebar.vue for why. Neutral grays only.
 Motion: hover 150ms in / 120ms out, chevron turn 150ms, width 200ms.
-The ground is the page colour with 2.5% ink mixed in, so it reads as a
-separate surface in both themes; the current page sits on it as a raised
-white row. */
+The ground is white like the top bar (the branding above it flows into it,
+no divider); the current page is a soft gray-filled row. */
 .desk-sidebar {
 	--ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 	--hairline: var(--outline-gray-2, #e2e2e2);
-	--sb-ground: color-mix(in srgb, var(--ink-gray-9, #171717) 2.5%, var(--surface-white, #fff));
+	/* White, the same as the top bar above it (user's request). */
+	--sb-ground: var(--surface-white, #fff);
 	display: flex;
 	height: 100%;
 	flex-shrink: 0;

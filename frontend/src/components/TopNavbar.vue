@@ -9,8 +9,17 @@
   pageTitle.value reset in router.js's beforeEach, which is what keeps this
   from going stale across navigation. -->
 	<div
-		class="relative z-10 flex h-[3.25rem] flex-shrink-0 items-center justify-between gap-3 border-b border-outline-gray-1 bg-surface-white px-5"
+		class="relative z-10 flex h-[3.25rem] flex-shrink-0 items-center justify-between gap-3 bg-surface-white px-5"
 	>
+		<!-- The bar's bottom line. Sidebar open: it starts at the sidebar's edge,
+      no divider between the branding and the sidebar below it. Collapsed to
+      the rail: it runs the full width, under the branding too, since the
+      branding is wider than the rail (both user's requests). -->
+		<span
+			class="navbar-rule"
+			:style="{ left: sidebarCollapsed ? '0' : `${sidebarWidth}px` }"
+			aria-hidden="true"
+		/>
 		<div class="flex min-w-0 flex-1 items-center gap-2 self-stretch">
 			<!-- Logo and app name: a plain link to the Dashboard. While the
       sidebar is open this block is exactly as wide as it, with the sidebar's
@@ -152,6 +161,14 @@ out scoped + :deep()), so every class is prefixed crumb-. */
 }
 /* Logo block the width of the open sidebar, its right edge continuing the
 sidebar's border line. */
+.navbar-rule {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	height: 1px;
+	background: var(--outline-gray-1);
+	pointer-events: none;
+}
 .brand-cell {
 	border-right: 1px solid var(--outline-gray-2, #e2e2e2);
 }
@@ -266,10 +283,14 @@ import FlowIcon from "@/components/FlowIcon.vue";
 import { flowAvailable, flowOpen, openFlow } from "@/data/flow";
 import { appLogo, appName, readLogoRatio, saveLogoRatio } from "@/data/branding";
 import { useNavEntries } from "@/composables/useNavEntries";
-import { sidebarCollapsed, sidebarWidth } from "@/data/sidebar";
+import { sidebarCollapsed as pinnedCollapsed, sidebarHover, sidebarWidth } from "@/data/sidebar";
 import { openCommandPalette } from "@/data/commandPalette";
 import { currentTheme } from "@/data/theme";
 import { pageTitle } from "@/data/pageTitle";
+
+// What the sidebar is drawn as: collapsed unless pinned open or hovered
+// (DesktopSidebar), so the logo block and the bar's line follow it.
+const sidebarCollapsed = computed(() => pinnedCollapsed.value && !sidebarHover.value);
 
 const route = useRoute();
 
@@ -318,22 +339,27 @@ const breadcrumbItems = computed(() => {
 	const mod = activeModule.value;
 	if (mod) trail.push({ label: mod.label, route: mod.items[0]?.to });
 
+	// The guided Data Import page (DataImportPage.vue) owns /data-import/new
+	// and /data-import/<name>: same trail as the generic form under its list.
+	const isDataImport = route.name === "DataImportNew" || route.name === "DataImportView";
 	if (
 		route.name === "DoctypeList" ||
 		route.name === "DoctypeForm" ||
-		route.name === "DoctypeNew"
+		route.name === "DoctypeNew" ||
+		isDataImport
 	) {
-		const doctypeRoute = route.params.doctypeRoute;
+		const doctypeRoute = isDataImport ? "data-import" : route.params.doctypeRoute;
 		// The menu's label for this list, else the DocType name.
 		const navItem = mod?.items.find((i) => i.isActive);
-		const listLabel = navItem?.label || route.meta.resolvedDoctype || doctypeRoute;
+		const listLabel =
+			navItem?.label ||
+			route.meta.resolvedDoctype ||
+			(isDataImport ? "Data Import" : doctypeRoute);
 		trail.push({ label: listLabel, route: { name: "DoctypeList", params: { doctypeRoute } } });
 		if (route.name !== "DoctypeList") {
+			const isNewRecord = route.name === "DoctypeNew" || route.name === "DataImportNew";
 			trail.push({
-				label:
-					route.name === "DoctypeNew"
-						? `New ${listLabel}`
-						: pageTitle.value || route.params.name,
+				label: isNewRecord ? `New ${listLabel}` : pageTitle.value || route.params.name,
 			});
 		}
 		return trail;
