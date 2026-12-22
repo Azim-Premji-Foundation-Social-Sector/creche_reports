@@ -288,18 +288,89 @@ export function pctLabel(part, whole) {
 	return `${Math.round((part / whole) * 100)}%`;
 }
 
-// Distinct values of a facet among records, with how many budgets each covers.
-export function facetOptions(recs, k) {
+// The facet a card's options are grouped under in its dropdown.
+export const FACET_PARENT = {
+	district: "state",
+	block: "district",
+	budget: "partner",
+	grant: "partner",
+};
+
+// Budget MIS's filter-panel options: EVERY value of a facet in `all` (the
+// records in the date range), each with the approved amount and number of
+// budgets it has once every OTHER card's filter is applied. `has` is false
+// for a value those filters leave empty (the card greys it out).
+export function facetChoices(all, sel, k) {
+	const parentKey = FACET_PARENT[k];
 	const seen = new Map();
-	for (const r of recs) {
+	for (const r of all) {
 		const v = facetValue(r, k);
 		if (v === "" || v == null) continue;
-		if (!seen.has(v)) seen.set(v, new Set());
-		seen.get(v).add(r.b);
+		let o = seen.get(v);
+		if (!o) seen.set(v, (o = { v, ap: 0, ut: 0, budgets: new Set(), parents: new Set() }));
+		if (parentKey) o.parents.add(r[parentKey] || "");
+		if (matches(r, sel, k)) {
+			o.ap += r.ap || 0;
+			o.ut += r.ut || 0;
+			o.budgets.add(r.b);
+		}
 	}
-	return [...seen]
-		.map(([v, bs]) => ({ v, n: bs.size }))
-		.sort((a, b) => String(a.v).localeCompare(String(b.v)));
+	return [...seen.values()].map((o) => ({
+		v: o.v,
+		ap: o.ap,
+		ut: o.ut,
+		n: o.budgets.size,
+		has: o.budgets.size > 0,
+		parents: [...o.parents].sort(),
+	}));
+}
+
+// What the page search suggests: every value of these facets in the records,
+// best (starts-with) matches first, five per facet.
+export const SEARCH_KEYS = ["partner", "budget", "grant", "state", "district", "block", "status"];
+export function searchIndex(recs) {
+	const sets = Object.fromEntries(SEARCH_KEYS.map((k) => [k, new Set()]));
+	for (const r of recs)
+		for (const k of SEARCH_KEYS) {
+			const v = facetValue(r, k);
+			if (v !== "" && v != null) sets[k].add(v);
+		}
+	return SEARCH_KEYS.map((k) => [k, [...sets[k]]]);
+}
+export function searchHits(index, term, perFacet = 5) {
+	const t = term.trim().toLowerCase();
+	if (t.length < 2) return [];
+	const out = [];
+	for (const [k, vals] of index) {
+		const hits = vals
+			.filter((v) => String(v).toLowerCase().includes(t))
+			.sort(
+				(a, b) =>
+					String(b).toLowerCase().startsWith(t) -
+						String(a).toLowerCase().startsWith(t) || String(a).localeCompare(String(b))
+			)
+			.slice(0, perFacet);
+		for (const v of hits) out.push({ k, v, i: out.length });
+	}
+	return out;
+}
+
+// Filters live in the URL (Budget MIS): ?f_partner=A&f_partner=B&from=...&to=...
+// so a filtered view can be shared, survives a reload, and Back undoes a change.
+const asList = (v) => (v == null ? [] : Array.isArray(v) ? v : [v]).filter((x) => x !== "");
+export function selFromQuery(q) {
+	return Object.fromEntries(LEVELS.map((k) => [k, new Set(asList(q[`f_${k}`]).map(String))]));
+}
+export function queryWithSel(sel, base = {}) {
+	const q = {};
+	for (const [k, v] of Object.entries(base)) if (!k.startsWith("f_")) q[k] = v;
+	for (const k of LEVELS) if (sel[k]?.size) q[`f_${k}`] = [...sel[k]].map(String);
+	return q;
+}
+export function sameSet(a, b) {
+	if (a.size !== b.size) return false;
+	for (const v of a) if (!b.has(v)) return false;
+	return true;
 }
 
 // The figure-strip tiles for a summary. `words` swaps "Disbursed" for
