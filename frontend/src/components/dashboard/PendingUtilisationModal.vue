@@ -42,7 +42,7 @@
 				</div>
 
 				<div
-					class="pending-util-scroll mt-3 min-h-0 flex-1 overflow-x-auto overflow-y-auto"
+					class="pending-util-scroll mt-3 min-h-0 flex-1 overflow-y-auto max-sm:overflow-x-auto sm:overflow-x-hidden"
 				>
 					<div
 						v-if="!partners.length"
@@ -61,15 +61,33 @@
 						</p>
 					</div>
 
-					<table v-else class="drill-table w-full min-w-max text-left text-sm">
+					<!-- Fixed column widths so long names and the month pills WRAP
+					inside their cells: the table always fits the dialog, with no
+					sideways scroll (user's request). Phones keep a minimum width. -->
+					<table
+						v-else
+						class="drill-table w-full table-fixed text-left text-sm max-sm:min-w-[40rem]"
+					>
+						<colgroup>
+							<col class="w-10" />
+							<col class="w-[22%]" />
+							<col class="w-[24%]" />
+							<col class="w-[5.5rem]" />
+							<col />
+							<col class="w-32" />
+						</colgroup>
 						<thead class="type-label sticky top-0 z-10 bg-surface-gray-1">
 							<tr>
-								<th class="px-3 py-2 font-medium">#</th>
-								<th class="px-3 py-2 font-medium">Partner</th>
-								<th class="px-3 py-2 font-medium">Budget Reference</th>
-								<th class="px-3 py-2 text-right font-medium">Months Pending</th>
-								<th class="px-3 py-2 font-medium">Months</th>
-								<th class="px-3 py-2 font-medium">Action</th>
+								<th class="px-3 py-2 align-bottom font-medium">#</th>
+								<th class="px-3 py-2 align-bottom font-medium">Partner</th>
+								<th class="px-3 py-2 align-bottom font-medium">
+									Budget Reference
+								</th>
+								<th class="px-3 py-2 text-right align-bottom font-medium">
+									Months Pending
+								</th>
+								<th class="px-3 py-2 align-bottom font-medium">Months</th>
+								<th class="px-3 py-2 align-bottom font-medium">Action</th>
 							</tr>
 						</thead>
 						<tbody class="divide-y divide-outline-gray-1">
@@ -97,26 +115,26 @@
 									<td
 										v-if="bi === 0"
 										:rowspan="p.budgets.length"
-										class="px-3 py-2 align-top font-medium text-ink-gray-9"
+										class="break-words px-3 py-2 align-top font-medium text-ink-gray-9"
 									>
 										{{ p.partner_name }}
 									</td>
-									<td class="px-3 py-2 text-ink-gray-7">
+									<td class="break-words px-3 py-2 align-top text-ink-gray-7">
 										{{ b.budget_reference_name }}
 									</td>
-									<td class="px-3 py-2 text-right">
+									<td class="px-3 py-2 text-right align-top">
 										<span
 											class="inline-flex items-center rounded-full bg-surface-amber-1 px-2 py-0.5 text-xs font-semibold text-ink-amber-3"
 										>
 											{{ b.missing_months.length }}
 										</span>
 									</td>
-									<td class="px-3 py-2">
-										<div class="flex max-w-xs flex-wrap gap-1">
+									<td class="px-3 py-2 align-top">
+										<div class="flex flex-wrap gap-1">
 											<span
 												v-for="(m, mi) in b.missing_months"
 												:key="mi"
-												class="inline-flex items-center rounded-full px-2 py-0.5 text-xs"
+												class="inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs"
 												:class="
 													m.days_overdue > 0
 														? 'bg-surface-red-1 text-ink-red-4'
