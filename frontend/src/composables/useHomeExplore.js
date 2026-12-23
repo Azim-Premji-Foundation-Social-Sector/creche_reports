@@ -348,13 +348,30 @@ export function facetChoices(all, sel, k) {
 // Filters live in the URL (Budget MIS): ?f_partner=A&f_partner=B&from=...&to=...
 // so a filtered view can be shared, survives a reload, and Back undoes a change.
 const asList = (v) => (v == null ? [] : Array.isArray(v) ? v : [v]).filter((x) => x !== "");
+// Filters a bare URL starts with (user's request: only Active budgets, and
+// their partners etc., load by default). The URL leaves a default out; an
+// empty `?f_status=` means "every status" (the card cleared by hand).
+export const DEFAULT_SEL = { status: ["Active"] };
+export function isDefaultSel(sel, k) {
+	return sameSet(sel[k] || new Set(), new Set(DEFAULT_SEL[k] || []));
+}
 export function selFromQuery(q) {
-	return Object.fromEntries(LEVELS.map((k) => [k, new Set(asList(q[`f_${k}`]).map(String))]));
+	return Object.fromEntries(
+		LEVELS.map((k) => {
+			const key = `f_${k}`;
+			const vals = key in q || !DEFAULT_SEL[k] ? asList(q[key]) : DEFAULT_SEL[k];
+			return [k, new Set(vals.map(String))];
+		})
+	);
 }
 export function queryWithSel(sel, base = {}) {
 	const q = {};
 	for (const [k, v] of Object.entries(base)) if (!k.startsWith("f_")) q[k] = v;
-	for (const k of LEVELS) if (sel[k]?.size) q[`f_${k}`] = [...sel[k]].map(String);
+	for (const k of LEVELS) {
+		if (DEFAULT_SEL[k] && isDefaultSel(sel, k)) continue;
+		if (sel[k]?.size) q[`f_${k}`] = [...sel[k]].map(String);
+		else if (DEFAULT_SEL[k]) q[`f_${k}`] = "";
+	}
 	return q;
 }
 export function sameSet(a, b) {
