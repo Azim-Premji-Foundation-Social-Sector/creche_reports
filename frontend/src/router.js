@@ -94,9 +94,24 @@ const routes = [
 	{
 		path: "/:doctypeRoute/:name",
 		name: "DoctypeForm",
-		component: () => import("@/pages/DoctypeForm.vue"),
+		// DoctypeForm, or a doctype's own record page (User -> UserProfile,
+		// whose Edit goes on to DoctypeEdit below).
+		component: () => import("@/pages/DoctypeFormSwitch.vue"),
 		meta: { remountOnParamChange: true },
 		props: (route) => ({ doctype: route.meta.resolvedDoctype, name: route.params.name }),
+	},
+	// The edit page of a doctype whose record URL shows its own page.
+	{
+		path: "/:doctypeRoute/:name/edit",
+		name: "DoctypeEdit",
+		// The doctype's own edit page (User -> UserEdit), else DoctypeForm.
+		component: () => import("@/pages/DoctypeFormSwitch.vue"),
+		meta: { remountOnParamChange: true },
+		props: (route) => ({
+			doctype: route.meta.resolvedDoctype,
+			name: route.params.name,
+			edit: true,
+		}),
 	},
 	// Anything else (a mistyped or stale URL, an old bookmark) lands on the
 	// Dashboard, same as the post-login landing page.
