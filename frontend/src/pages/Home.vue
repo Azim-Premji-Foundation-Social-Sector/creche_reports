@@ -255,87 +255,95 @@
 								/>
 							</div>
 						</section>
-						<div class="flex min-w-0 flex-col gap-4">
-							<!-- Pending utilisation: one card, its four figures spread across
+						<!-- From lg this column is exactly as tall as the map's (the map sets
+						the row; this one is laid over it absolutely), and the month list
+						scrolls inside it (user's request). -->
+						<div class="min-w-0 lg:relative">
+							<div class="flex min-w-0 flex-col gap-4 lg:absolute lg:inset-0">
+								<!-- Pending utilisation: one card, its four figures spread across
 							the full width. Counted by get_pending_utilisation_summary under
 							the same filters; a click opens the Desk Creche Dashboard's
 							partner-wise drill-down (PendingUtilisationModal). Partners
 							have their own late-report banner instead. -->
-							<button
-								v-if="!data.is_partner"
-								type="button"
-								class="group rounded-lg border border-outline-gray-2 bg-surface-white px-4 py-3 text-left outline-none transition-colors hover:bg-surface-gray-1 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-400 disabled:cursor-default"
-								:disabled="!pending.data"
-								title="See who has reports pending"
-								@click="pendingOpen = true"
-							>
-								<div class="flex items-center gap-1">
-									<span class="type-card-title !text-ink-gray-5"
-										>Pending utilisation</span
-									>
-									<span
-										class="lucide-chevron-right ml-auto size-4 shrink-0 text-ink-gray-4 transition-colors group-hover:text-ink-gray-7"
-										aria-hidden="true"
-									/>
-								</div>
-								<dl class="mt-2 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
-									<div
-										v-for="f in pendingFigures"
-										:key="f.label"
-										class="flex min-w-0 flex-col-reverse sm:border-l sm:border-outline-gray-1 sm:pl-4 sm:first:border-l-0 sm:first:pl-0"
-									>
-										<dt class="truncate text-sm text-ink-gray-6">
-											{{ f.label }}
-										</dt>
-										<dd
-											class="type-metric truncate tabular-nums"
-											:class="f.tone"
-										>
-											{{ f.value }}
-										</dd>
-									</div>
-								</dl>
-							</button>
-							<section class="flex min-w-0 flex-1 flex-col gap-2">
-								<div class="flex min-h-7 flex-wrap items-center gap-3">
-									<h2 class="type-section-title">
-										Month by month · {{ rangeText }}
-									</h2>
-									<TabButtons
-										v-model="monthView"
-										class="ml-auto"
-										:buttons="MONTH_VIEWS"
-									/>
-								</div>
-								<!-- The charts sit in a bordered box; the list is its own bordered
-							table, so it gets no second box around it (user's request). -->
-								<div
-									class="min-w-0 flex-1"
-									:class="
-										monthView !== 'table'
-											? 'rounded-lg border border-outline-gray-2 p-3'
-											: ''
-									"
+								<button
+									v-if="!data.is_partner"
+									type="button"
+									class="group rounded-lg border border-outline-gray-2 bg-surface-white px-4 py-3 text-left outline-none transition-colors hover:bg-surface-gray-1 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-400 disabled:cursor-default"
+									:disabled="!pending.data"
+									title="See who has reports pending"
+									@click="pendingOpen = true"
 								>
-									<HomeMonthChart
-										v-if="monthView !== 'table'"
-										:rows="monthRows"
-										:data="data"
-										:partner="data.is_partner"
-										:mode="monthView === 'monthly' ? 'monthly' : 'cash'"
-										@open="(r) => openRecord('month', r)"
-									/>
-									<HomeTable
-										v-else
-										level="month"
-										equal
-										:rows="monthRows"
-										:partner="data.is_partner"
-										:total="monthTotal"
-										@open="(r) => openRecord('month', r)"
-									/>
-								</div>
-							</section>
+									<div class="flex items-center gap-1">
+										<span class="type-card-title !text-ink-gray-5"
+											>Pending utilisation</span
+										>
+										<span
+											class="lucide-chevron-right ml-auto size-4 shrink-0 text-ink-gray-4 transition-colors group-hover:text-ink-gray-7"
+											aria-hidden="true"
+										/>
+									</div>
+									<dl
+										class="mt-2 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4"
+									>
+										<div
+											v-for="f in pendingFigures"
+											:key="f.label"
+											class="flex min-w-0 flex-col-reverse sm:border-l sm:border-outline-gray-1 sm:pl-4 sm:first:border-l-0 sm:first:pl-0"
+										>
+											<dt class="truncate text-sm text-ink-gray-6">
+												{{ f.label }}
+											</dt>
+											<dd
+												class="type-metric truncate tabular-nums"
+												:class="f.tone"
+											>
+												{{ f.value }}
+											</dd>
+										</div>
+									</dl>
+								</button>
+								<section class="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+									<div class="flex min-h-7 flex-wrap items-center gap-3">
+										<h2 class="type-section-title">
+											Month by month · {{ rangeText }}
+										</h2>
+										<TabButtons
+											v-model="monthView"
+											class="ml-auto"
+											:buttons="MONTH_VIEWS"
+										/>
+									</div>
+									<!-- The charts sit in a bordered box; the list is its own bordered
+							table, so it gets no second box around it (user's request). -->
+									<div
+										class="flex min-h-0 min-w-0 flex-1 flex-col"
+										:class="
+											monthView !== 'table'
+												? 'overflow-auto rounded-lg border border-outline-gray-2 p-3'
+												: ''
+										"
+									>
+										<HomeMonthChart
+											v-if="monthView !== 'table'"
+											:rows="monthRows"
+											:data="data"
+											:partner="data.is_partner"
+											:mode="monthView === 'monthly' ? 'monthly' : 'cash'"
+											@open="(r) => openRecord('month', r)"
+										/>
+										<HomeTable
+											v-else
+											level="month"
+											equal
+											fill
+											:rows="monthRows"
+											:partner="data.is_partner"
+											:total="monthTotal"
+											@open="(r) => openRecord('month', r)"
+										/>
+									</div>
+								</section>
+							</div>
 						</div>
 					</div>
 				</template>
