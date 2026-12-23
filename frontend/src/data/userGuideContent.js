@@ -23,6 +23,7 @@ import dashboardImage from "@/assets/user-guide/dashboard.webp";
 import dashboardFacetImage from "@/assets/user-guide/dashboard-facet.webp";
 import dashboardMetricImage from "@/assets/user-guide/dashboard-metric.webp";
 import dashboardCashImage from "@/assets/user-guide/dashboard-cash.webp";
+import dashboardPendingImage from "@/assets/user-guide/dashboard-pending.webp";
 import sidebarOpenImage from "@/assets/user-guide/sidebar-open.webp";
 import profileMenuImage from "@/assets/user-guide/profile-menu.webp";
 import searchImage from "@/assets/user-guide/search.webp";
@@ -125,7 +126,7 @@ export const GUIDE_SECTIONS = [
       <ul>
         <li>${icon(
 			"wallet"
-		)}<strong>Approved</strong> - the total of a budget's expense lines, spread evenly over the months the budget runs.</li>
+		)}<strong>Approved</strong> - the total of a budget's expense lines. Each year's amount is spread evenly over that year's 12 months (Year 1 over the first 12 months from the start date, Year 2 over the next 12, and so on), stopping at the end date.</li>
         <li>${icon(
 			"send"
 		)}<strong>Disbursed</strong> (partners see <strong>Received</strong>) - the money actually released to the partner.</li>
@@ -136,17 +137,17 @@ export const GUIDE_SECTIONS = [
 			"landmark"
 		)}<strong>Bank balance</strong> - disbursed minus utilised is what <em>should</em> be in the partner's account; the utilisation report also says what <em>is</em> there, and the app shows the gap.</li>
       </ul>
-      <p>A month's utilisation report is due on the <strong>5th of the following month</strong>. A month with no report after that date counts as late.</p>
+      <p>A month's utilisation report is due on the <strong>5th of the following month</strong> (an administrator can change the day under Master Data &amp; Settings &gt; Utilisation Reminders). A month with no report after that date counts as late.</p>
 
       <h3>Who it's for</h3>
       <p>What you see depends on your role - nothing to set up yourself:</p>
       <ul>
         <li>${icon(
 			"shield"
-		)}<strong>Finance staff</strong> (Finance Head, SPOCS, PFO) see every partner, run the Budget Utilisation Report, and import budgets.</li>
+		)}<strong>Finance staff</strong> (Creche Finance Head, SPOCS, PFO) run the Budget Utilisation Report and import budgets and utilisation. The Finance Head sees every partner; SPOCS and PFO see the partners, budgets or places their access is set up for (all of them if none is set).</li>
         <li>${icon(
 			"shield"
-		)}<strong>Creche partners</strong> see only their own budgets. They file utilisation reports and can view their budgets and disbursements. Once a budget is <strong>Closed</strong>, a partner can still view it but can no longer change it or anything filed under it.</li>
+		)}<strong>Creche partners</strong> (the Creche Partner role) see only their own budgets. They file utilisation reports and can view their budgets and disbursements. Once a budget is <strong>Closed</strong>, a partner can still view it but can no longer change it or anything filed under it.</li>
       </ul>
       <p>So two people can open the same page and see different records, or one may not see a menu item at all. That is the app working as intended. This guide also only lists the pages your own role can open.</p>
 
@@ -162,7 +163,7 @@ export const GUIDE_SECTIONS = [
 		summary: "Signing in and resetting a forgotten password.",
 		image: loginImage,
 		html: `
-      <p>This is the first screen you see. The left panel shows the app's name; the sign-in form is on the right. On a phone, the panel shrinks to a strip at the top.</p>
+      <p>This is the first screen you see: the Foundation's logo and the app's name, <strong>Welcome back</strong>, and the sign-in form in a card in the middle of the screen. The same page is used on a computer and on a phone.</p>
 
       <h3>Signing in</h3>
       <ul>
@@ -172,17 +173,19 @@ export const GUIDE_SECTIONS = [
         <li>${icon(
 			"lock"
 		)}Type your <strong>Password</strong>. The eye button inside the field shows or hides what you typed.</li>
-        <li>${icon("log-in")}Click <strong>Log in</strong>. You land on the Dashboard.</li>
+        <li>${icon(
+			"log-in"
+		)}Click <strong>Sign In</strong>. You land on the Dashboard - or, if you opened a link to a particular page before signing in, on that page.</li>
         <li>${icon(
 			"triangle-alert"
-		)}If the details are wrong, the reason appears just above the button. Spaces before or after what you type are ignored, so check Caps Lock first.</li>
+		)}If the details are wrong, the form shakes and the reason appears just above the button. Spaces before or after what you type are ignored, so check Caps Lock first.</li>
       </ul>
 
       <h3>Signing in with another account provider</h3>
-      <p>If your organisation has set one up, a <strong>Sign in with ...</strong> button appears under <strong>or continue with</strong>. Click it to sign in on the provider's own page; you come back to the app afterwards. If you don't see the button, use your email and password.</p>
+      <p>If your organisation has set one up, a <strong>Sign in with ...</strong> button appears below <strong>Sign In</strong>, after the word <strong>or</strong>. Click it to sign in on the provider's own page; you come back to the app afterwards. If you don't see the button, use your email and password.</p>
 
       <h3>Forgot your password?</h3>
-      <p>Click <strong>Forgot password?</strong> under the password field. In the <strong>Reset Password</strong> box, check your email address and click <strong>Send reset link</strong>. If the address is registered, an email with a link to choose a new password is on its way.</p>
+      <p>Click <strong>Forgot password?</strong> under the password field. The <strong>Reset Password</strong> box opens with the email you already typed; check it and click <strong>Send reset link</strong>. If the address is registered, an email with a link to choose a new password is on its way.</p>
       ${shot(loginForgotImage, "The Reset Password box")}
 
       <h3>Staying signed in</h3>
@@ -201,27 +204,40 @@ export const GUIDE_SECTIONS = [
       <ul>
         <li>${icon(
 			"house"
-		)}<strong>Logo and breadcrumbs</strong> - the logo goes back to the Dashboard. The trail next to it shows where you are (Dashboard › module › list › record); click any step to go back to it.</li>
+		)}<strong>Logo and breadcrumbs</strong> - the logo goes back to the Dashboard. The trail next to it starts with a house (the Dashboard) and shows where you are (module › list › record); click any step to go back to it.</li>
         <li>${icon(
 			"search"
 		)}<strong>Search</strong> - finds pages and records. Shortcut <strong>Ctrl+K</strong> (<strong>⌘K</strong> on a Mac). See <em>Search</em>.</li>
         <li>${icon(
 			"sparkles"
-		)}<strong>Ask Flow</strong> - the AI assistant, for questions about your data. See <em>Ask Flow</em>.</li>
+		)}<strong>Ask Flow</strong> - the AI assistant, for questions about your data (shown only if Flow is turned on for you). See <em>Ask Flow</em>.</li>
         <li>${icon(
 			"sun"
 		)}<strong>Theme</strong> - switches between the light and dark look. Your choice is remembered on this device.</li>
         <li>${icon(
 			"circle-user-round"
-		)}<strong>Your picture</strong> - opens the account menu.</li>
+		)}<strong>Your picture</strong> (or initial) - opens the account menu.</li>
       </ul>
 
       <h3>The sidebar</h3>
-      <p>The sidebar on the left lists every page you can open. It starts as a narrow strip of icons - hover over an icon to see its name. Click the button at the bottom of the strip (<strong>Expand sidebar</strong>) to open it with names; it folds back when you click on the page, or with <strong>Collapse</strong>.</p>
+      <p>The sidebar on the left lists every page you can open. It starts as a narrow strip of icons. Rest the mouse on the strip and it opens with the page names, then folds back when the mouse leaves it. Clicking a module's icon on the strip opens the sidebar with that module unfolded.</p>
+      <p>The small button in the sidebar's bottom-right corner keeps it open or folds it back. Hover over the button to see what it will do:</p>
+      <ul>
+        <li>${icon(
+			"panel-left-open"
+		)}<strong>Expand sidebar</strong> - on the narrow strip, opens the sidebar and keeps it open.</li>
+        <li>${icon(
+			"pin"
+		)}<strong>Keep sidebar open</strong> - shown while the sidebar is open only because the mouse is on it; click it to stop it folding back when the mouse leaves.</li>
+        <li>${icon(
+			"panel-left-close"
+		)}<strong>Collapse sidebar</strong> - folds it back to the strip. Clicking anywhere on the page does the same.</li>
+      </ul>
+      <p>The sidebar always starts as the narrow strip when you open or reload the app.</p>
       <ul>
         <li>${icon(
 			"life-buoy"
-		)}<strong>Support</strong> at the top: <strong>Help Desk</strong> and <strong>Notifications</strong>.</li>
+		)}At the top, always in view while the list scrolls: <strong>Help Desk</strong> (when your organisation has one set up; it opens in a new tab), <strong>User Guide</strong> and <strong>Notifications</strong>.</li>
         <li>${icon(
 			"folder"
 		)}<strong>Modules</strong> such as <strong>Home</strong> or <strong>Tools</strong> fold open to show their pages. A dot next to a closed module means the page you are on is inside it.</li>
@@ -233,10 +249,11 @@ export const GUIDE_SECTIONS = [
 
       <h3>The account menu</h3>
       ${shot(profileMenuImage, "The account menu")}
+      <p>The top row shows who is signed in: your picture, name and email.</p>
       <ul>
         <li>${icon(
 			"user-round"
-		)}<strong>My profile</strong> - your user details (name, picture, email).</li>
+		)}<strong>My profile</strong> - your user details (name, picture, email), in the Desk view.</li>
         <li>${icon(
 			"key-round"
 		)}<strong>Change password</strong> - asks for your current password, then the new one.</li>
@@ -247,7 +264,7 @@ export const GUIDE_SECTIONS = [
       </ul>
 
       <h3>On a phone</h3>
-      <p>On a phone, a floating bar at the bottom of the screen replaces the sidebar. Its four buttons are <strong>Home</strong> (the Dashboard), <strong>Search</strong>, <strong>Flow</strong> and <strong>Menu</strong>. Menu opens a sheet with every page, Support, your account options and Log out - swipe it down to close it. There are no Back buttons inside the app; use your phone's own back gesture or button.</p>
+      <p>On a phone, a floating bar at the bottom of the screen replaces the sidebar. Its buttons are <strong>Menu</strong>, <strong>Search</strong>, <strong>Flow</strong> (if Flow is turned on for you), <strong>Home</strong> (the Dashboard) and your <strong>picture</strong>. Menu opens a sheet with every page and Support (Help Desk, User Guide, Notifications); your picture opens your account options, <strong>Reload page</strong> and Log out. Swipe a sheet down to close it. There are no Back buttons inside the app; use your phone's own back gesture or button.</p>
       <div class="guide-shot-row">
         ${shot(mobileDashboardImage, "The Dashboard on a phone", true)}
         ${shot(mobileMenuImage, "The Menu sheet on a phone", true)}
@@ -278,7 +295,7 @@ export const GUIDE_SECTIONS = [
       <ul>
         <li>${icon(
 			"file-text"
-		)}<strong>Pages</strong> - every page in your menu, listed before you type and narrowed down as you type.</li>
+		)}<strong>Pages</strong> - every page in your menu, plus this User Guide, listed before you type and narrowed down as you type.</li>
         <li>${icon(
 			"database"
 		)}<strong>Records</strong> - budgets, utilisation reports, disbursements, caregiver salary records and partners whose details match what you typed (up to 10). You only ever see records you are allowed to open.</li>
@@ -305,10 +322,10 @@ export const GUIDE_SECTIONS = [
 			"keyboard"
 		)}Or press <strong>Ctrl+I</strong> (<strong>⌘I</strong> on a Mac). The same keys close it.</li>
       </ul>
-      <p>The panel opens on the right and the page makes room for it, so you can keep working while you ask. Click anywhere outside the panel to close it.</p>
+      <p>The panel slides in over the right side of the page, below the top bar; the page itself stays where it is. Drag the panel's left edge to make it wider or narrower. Click anywhere outside the panel to close it. On a phone, Flow fills the whole screen.</p>
 
       <h3>Choosing the right assistant</h3>
-      <p>Pick <strong>Creche Reader</strong> in the panel. It is built for this app and can only <strong>read</strong> - it cannot create, change or delete anything. Other assistants in the list may be able to make changes, so use them only if you mean to.</p>
+      <p>Pick <strong>Creche Reader</strong> in the panel. It is built for this app and can only <strong>read</strong> - it cannot create, change or delete anything. Other assistants in the list may be able to make changes, so use them only if you mean to. If Creche Reader is not in the list, ask your administrator to turn it on.</p>
 
       <h3>What it can see</h3>
       <ul>
@@ -317,7 +334,7 @@ export const GUIDE_SECTIONS = [
 		)}Flow reads data <strong>as you</strong>: it sees exactly the records you can see, and nothing more. A partner's questions only cover that partner's own budgets.</li>
         <li>${icon(
 			"table"
-		)}Answers come as text and tables. Ask for "a table by month" or "a chart" and you get a table or a simple bar chart drawn with text.</li>
+		)}Answers come as short text and small tables - ask for "a table by month", for example. Flow does not draw charts.</li>
         <li>${icon(
 			"triangle-alert"
 		)}Check important figures against the Dashboard or the report before you share them.</li>
@@ -333,20 +350,20 @@ export const GUIDE_SECTIONS = [
 		summary: "Approved, disbursed and utilised - by period, place and partner.",
 		image: dashboardImage,
 		html: `
-      <p>The Dashboard is the first page after you sign in. It adds up every budget you can see for the dates and filters you choose. Partners see the same page for their own budgets, with <strong>Received</strong> in place of Disbursed and a banner when a utilisation report is late or due soon.</p>
+      <p>The Dashboard is the first page after you sign in. It adds up every budget you can see for the dates and filters you choose. Partners see the same page for their own budgets, with <strong>Received</strong> in place of Disbursed (and <strong>Yet to receive</strong> in place of Yet to disburse), and a banner when a utilisation report is late or due soon, with a <strong>Submit utilisation</strong> button.</p>
 
       <h3>Choosing dates and filters</h3>
-      <p>The row of boxes at the top sets what the whole page counts.</p>
+      <p>The row of fields at the top sets what the whole page counts. From a tablet width up it stays at the top of the screen while you scroll; on a phone it is one row you scroll sideways, with the buttons below it.</p>
       <ul>
         <li>${icon(
 			"calendar"
-		)}<strong>Start</strong> and <strong>End</strong> - the period. With Start blank (it shows <strong>All</strong>) the page starts at the first month of the earliest budget; End defaults to the end of this month.</li>
+		)}<strong>Start</strong> and <strong>End</strong> - the period. With Start blank (it shows <strong>All</strong>) the page starts at the first month of the earliest budget; End defaults to the end of this month. A period can be up to 10 years.</li>
         <li>${icon(
 			"list-filter"
-		)}<strong>Budget status</strong>, <strong>Partners</strong>, <strong>Budget references</strong>, <strong>Grant IDs</strong>, <strong>States</strong>, <strong>Districts</strong>, <strong>Blocks</strong> - click one to pick values. Each value shows its approved budget under your other filters, the ones you picked come first and then the largest; values your other filters leave empty are hidden (greyed out while you search). The list has a search box, <strong>Select all</strong> and <strong>Clear</strong>, and <strong>Done</strong> closes it. The box then shows your choice (or how many you chose) with an <strong>x</strong> to remove it.</li>
+		)}<strong>Budget status</strong>, <strong>Partners</strong>, <strong>Budget references</strong>, <strong>Grant IDs</strong>, <strong>States</strong>, <strong>Districts</strong>, <strong>Blocks</strong> - click one to pick values. <strong>Budget status starts at Active</strong>, so the page counts active budgets unless you change it. Each value shows its approved budget under your other filters; the ones you picked come first, then the largest (Budget status keeps its own order). Districts, blocks, budget references and grant IDs are grouped under their state, district or partner. Values your other filters leave empty are hidden (greyed out while you search). Under the search box, <strong>Select all</strong> (<strong>Select all matching</strong> while searching) and <strong>Clear</strong> act on the listed values; <strong>Done</strong> closes the list. The field then shows your choice (or how many you chose) with an <strong>x</strong> to remove it.</li>
         <li>${icon(
 			"eraser"
-		)}<strong>Clear filters</strong> removes every choice at once, including the Start and End dates. If your filters leave nothing, the page says so and offers <strong>Clear all filters</strong>.</li>
+		)}<strong>Clear filters</strong> puts every filter back to its starting point (Budget status back to Active) and clears the Start and End dates. It is greyed out while nothing has changed. If your filters leave nothing, the page says so and offers <strong>Clear all filters</strong>.</li>
         <li>${icon(
 			"link"
 		)}Your dates and filters are kept in the page address: reload or bookmark it, or send the link to a colleague, and the page opens the same way. Your browser's <strong>Back</strong> button undoes the last change (everything picked in one filter list counts as one change).</li>
@@ -358,13 +375,13 @@ export const GUIDE_SECTIONS = [
       ${shot(dashboardFacetImage, "Picking partners in a filter")}
 
       <h3>Operational overview</h3>
-      <p>Counts of <strong>Partners</strong>, <strong>Allocated budgets</strong>, <strong>Approved creches</strong>, <strong>Working states</strong>, <strong>Districts</strong> and <strong>Blocks</strong> for your current choices. Click a tile for the list behind it, with search and export. States, Districts and Blocks open a map you can drill into: click a state to see its districts, then a district to see its blocks, and <strong>Filter dashboard</strong> applies that place to the whole page.</p>
+      <p>Counts of <strong>Partners</strong>, <strong>Allocated budgets</strong>, <strong>Approved creches</strong>, <strong>Working states</strong>, <strong>Districts</strong> and <strong>Blocks</strong> for your current choices. Click a tile for the list behind it, with search and export (Partners and Allocated budgets also have <strong>Show full numbers</strong>). Working states, Districts and Blocks open a map you can drill into: click a state to see its districts, then a district to see its blocks, and <strong>Filter dashboard</strong> applies that place to the whole page.</p>
 
       <h3>Financial overview</h3>
       <ul>
         <li>${icon(
 			"wallet"
-		)}<strong>Total budget</strong> - the full budget of every active (not Closed) budget in view, whatever the dates.</li>
+		)}<strong>Total budget</strong> - the full budget of the budgets in view, whatever the dates. It follows the Budget status filter (so, by default, active budgets); with no status chosen it leaves out Closed budgets.</li>
         <li>${icon(
 			"wallet"
 		)}<strong>Up to current month</strong> - the approved budget for the chosen dates (by default, up to the end of this month).</li>
@@ -373,27 +390,44 @@ export const GUIDE_SECTIONS = [
 		)}<strong>Disbursed</strong> - money released, with its share of Approved.</li>
         <li>${icon(
 			"chart-pie"
-		)}<strong>Utilised</strong> - reported spending. It turns red when it is more than was disbursed.</li>
+		)}<strong>Utilised</strong> - reported spending, with its share of what was disbursed: green from 85%, red above 100% (and the line under it says how much more than disbursed).</li>
         <li>${icon("hourglass")}<strong>Yet to disburse</strong> - approved minus disbursed.</li>
         <li>${icon(
 			"landmark"
-		)}<strong>Expected bank</strong> - disbursed minus utilised: what should still be with the partner.</li>
+		)}<strong>Expected bank</strong> - disbursed minus utilised: what should still be with the partner. Red when it is below zero.</li>
         <li>${icon(
 			"banknote"
 		)}<strong>Reported bank</strong> - the bank and cash balance partners reported, and the gap from the expected figure.</li>
       </ul>
-      <p>Click any tile to see that figure broken down by budget, partner, state, month and more, together with the disbursements and utilisation reports behind it. Each entry links to its record.</p>
+      <p>Click any tile to see that figure broken down (<strong>Break down by</strong> budget, partner, state, month and more), together with the disbursements and utilisation reports behind it. Each entry links to its record.</p>
       ${shot(dashboardMetricImage, "Utilised broken down by budget reference")}
-      <h3>Pending utilisation</h3>
-      <p>Above <strong>Month by month</strong>, the <strong>Pending utilisation</strong> card shows how many partners have utilisation reports not filed, how many reports that is, the most overdue in days, and the month checked through. Only active budgets count, from their last disbursement up to the month before the End date. Click the card to see each partner's budgets and missing months, send a reminder email, or export the list to Excel.</p>
+
+      <h3>Bank balance gap, 85%+ partners and pending utilisation</h3>
+      <p>Above <strong>Month by month</strong> is one card with three figures. Partners see only the first.</p>
+      <ul>
+        <li>${icon(
+			"landmark"
+		)}<strong>Bank balance gap</strong> - expected bank minus reported bank, red when the bank is below what is expected. The line under it says <em>Bank below expected</em>, <em>Bank above expected</em>, <em>Matches expected</em> or <em>No report in this period</em>. Click it for the breakdown.</li>
+        <li>${icon(
+			"percent"
+		)}<strong>Partners with 85%+ disbursement utilisation</strong> - how many partners have used at least 85% of what was disbursed to them in the period. Click it to see those partners.</li>
+        <li>${icon(
+			"clock"
+		)}<strong>Pending Utilization Submission</strong> - how many partners have a utilisation report still to file (red when there are any), and the month checked through. Only active budgets count, from their last disbursement up to the month before the End date.</li>
+      </ul>
+      <p>Click <strong>Pending Utilization Submission</strong> for the list: each partner and budget reference, how many months are pending, and the missing months with how many days overdue each is. <strong>Send Email</strong> opens a reminder email you can edit and send; <strong>Export Excel</strong> downloads the list. Automatic reminder emails (as many as you like, each with its own timing, subject and message) are set up by an administrator under <strong>Master Data &amp; Settings &gt; Utilisation Reminders</strong>.</p>
+      ${shot(dashboardPendingImage, "The Pending Utilization Submission list")}
 
       <h3>States and Month by month</h3>
       <p><strong>States</strong> shades the map of India by Approved, Disbursed or Utilised (tabs above it). Hover over a state for its figures; click it to open that state's districts.</p>
-      <p><strong>Month by month</strong> lists each month, newest first, with approved, disbursed, utilised, the running total and reports received. Click a column heading to sort, and a row for that month's details. Switch to <strong>Cash position</strong> to see the budget, money released and money spent so far as lines - the shaded gap is green while money is still with partners and red when they have spent more than they received - or to <strong>Monthly</strong> for side-by-side columns per month.</p>
+      <p><strong>Month by month</strong> (with the period in its heading) starts as a <strong>List</strong> of each month, newest first, with Approved, Disbursed, Utilised, Cumulative utilised and Reports in. Click a row for that month's details. Switch to <strong>Cash position</strong> to see the budget, money released and money spent so far as lines - the shaded gap is green while money is still with partners and red when they have spent more than they received - or to <strong>Monthly</strong> for side-by-side columns per month. Click a month in either chart to open its details.</p>
       ${shot(dashboardCashImage, "The Cash position chart")}
 
+      <h3>Sorting</h3>
+      <p>Every table on the Dashboard and in its popups sorts: click a column heading, and click again to reverse. On a phone, tables become cards with a <strong>Sort by</strong> field and a direction button.</p>
+
       <h3>Looking deeper</h3>
-      <p>Any row in a popup can open its own details, including <strong>Line items</strong>: approved against utilised for every main head, sub head and expense line in the period.</p>
+      <p>Any row in a popup can open its own details, broken down by budget, partner, place or month, including <strong>Line items</strong>: one table grouped by main head (click a head's row to fold it), with each expense line's sub head, then Approved, Utilised, Utilised of approved and Balance. <strong>Show months</strong> adds a column per month (the <strong>Utilised | Approved</strong> switch picks which figure), <strong>Show line items</strong> shows or hides the lines under each head, and <strong>Only over-utilised</strong> keeps just the lines that spent more than approved.</p>
     `,
 	},
 	{
@@ -413,7 +447,7 @@ export const GUIDE_SECTIONS = [
 		)}<strong>Search by ID</strong> - type part of a record's ID, such as <strong>BGD-0007</strong>.</li>
         <li>${icon(
 			"list-filter"
-		)}The boxes next to it are quick filters for the most-used fields (on wider screens).</li>
+		)}The fields next to it are quick filters for the most-used fields (on wider screens). For a linked field such as a partner or budget, pick a value from its dropdown; the <strong>x</strong> clears it.</li>
         <li>${icon(
 			"funnel"
 		)}<strong>Filter</strong> - build your own conditions: <strong>Add a Filter</strong>, pick a field, a condition (Equals, Before, After, Like, In, ...) and a value, then <strong>Apply Filters</strong>. The button shows how many filters are on; <strong>Clear Filters</strong> removes them.</li>
@@ -427,26 +461,26 @@ export const GUIDE_SECTIONS = [
       </ul>
       ${shot(listFilterImage, "The Filter box")}
       ${shot(listColumnsImage, "Choosing columns")}
-      <p>At the bottom, choose 15, 30, 50 or 100 rows a page, or keep scrolling to load more. Click a row to open it. On a phone, each record is a card and Filter and Sort open from the bottom of the screen.</p>
+      <p>At the bottom, the count shows how many of the matching records are listed; choose 15, 30, 50 or 100 rows a page, or click <strong>Load More</strong> (or keep scrolling). Click a row to open it. On a phone, each record is a card and Filter and Sort open from the bottom of the screen.</p>
 
       <h3>Deleting several records</h3>
-      <p>Tick the boxes at the start of the rows, then click <strong>Delete</strong> in the bar that appears and confirm. This cannot be undone. You only see this if your role is allowed to delete.</p>
+      <p>Tick the boxes at the start of the rows, then click <strong>Delete</strong> in the bar that appears and confirm. This cannot be undone. If your role is not allowed to delete a record, the app refuses and the record stays.</p>
 
       <h3>Creating and editing a record</h3>
       <ul>
         <li>${icon("plus")}<strong>New</strong> (top right of a list) opens an empty form.</li>
         <li>${icon(
 			"asterisk"
-		)}Fields with a red <strong>*</strong> are required. Greyed-out fields fill themselves in - for example choosing a budget fills in its partner, grant and location.</li>
+		)}Fields with a red <strong>*</strong> are required. Some fields fill themselves in - for example choosing a budget fills in its partner, grant and location. Greyed-out fields cannot be typed in.</li>
         <li>${icon(
 			"link"
-		)}A linked field (such as <strong>Partner ID</strong>) is a dropdown you can type in to search. The arrow next to it opens the linked record.</li>
+		)}A linked field (such as <strong>Partner ID</strong>) is a dropdown you can type in to search. The arrow next to it opens the linked record. If what you need is not there and you are allowed to add one, <strong>Create a new ...</strong> at the bottom of the list opens a new form in a new tab, with what you typed already filled in; save it there and pick it in the first tab.</li>
         <li>${icon(
 			"save"
 		)}Click <strong>Save</strong> or press <strong>Ctrl+S</strong> (<strong>⌘S</strong>). A <strong>Not Saved</strong> badge shows while you have unsaved changes.</li>
         <li>${icon(
 			"triangle-alert"
-		)}If something is missing, the app names each field, for example "Total budget is required", and lists them under the form.</li>
+		)}If something is missing, a message names each field, for example "Budget reference name is required", and they are listed under the form (<strong>Required: ...</strong>), with problems in a table listed separately.</li>
         <li>${icon("copy")}Click the record ID next to the title to copy it.</li>
         <li>${icon(
 			"trash-2"
@@ -454,10 +488,24 @@ export const GUIDE_SECTIONS = [
       </ul>
 
       <h3>Tables inside a form</h3>
-      <p>Some forms hold a table of lines, such as a budget's expense lines. Use <strong>Add Row</strong> to add a line, <strong>Search rows</strong> to find one, and the pencil to edit a row in a larger box. The <strong>⋯</strong> menu on a row offers <strong>Duplicate</strong>, <strong>Insert Above</strong>, <strong>Insert Below</strong> and <strong>Remove</strong>. Removed rows are only gone once you save.</p>
+      <p>Some forms hold a table of lines, such as a budget's expense lines.</p>
+      <ul>
+        <li>${icon(
+			"plus"
+		)}<strong>Add Row</strong> adds a line, <strong>Search rows</strong> finds one, and the pencil edits a row in a larger box. Each table has its own <strong>Columns</strong> choice.</li>
+        <li>${icon(
+			"ellipsis"
+		)}The <strong>⋯</strong> menu on a row (<strong>⋮</strong> on a phone) offers <strong>Duplicate</strong>, <strong>Insert Above</strong>, <strong>Insert Below</strong> and <strong>Remove</strong>. Tick several rows to duplicate or remove them together. Removing asks you to confirm, and removed rows are only gone once you save.</li>
+        <li>${icon(
+			"grip-vertical"
+		)}Drag a row by its grip handle to move it (or focus the handle and use the <strong>Up/Down arrow keys</strong>; <strong>Esc</strong> cancels). Not while searching, or on a table you cannot edit.</li>
+        <li>${icon(
+			"list"
+		)}A long table shows its first 50 rows (20 on a phone), with <strong>Show more</strong> and <strong>Show all</strong> below.</li>
+      </ul>
 
       <h3>Connections</h3>
-      <p>A saved record may show <strong>Connections</strong> at the bottom: other records that point to it, such as the utilisation reports and disbursements filed under a budget. Click one to open it, or <strong>Add</strong> to create a new one already linked.</p>
+      <p>A saved record may show <strong>Connections</strong>: other records that point to it, such as the utilisation reports and disbursements filed under a budget. On a wide screen it is a panel to the right of the form; on a smaller one, a card above it. Each kind of record is a group with its count and total - click the group to fold it open or closed, or use the button next to <strong>Connections</strong> to expand or collapse them all. A group lists its first 5 records (<strong>Show more</strong> for the rest); click one to open it, <strong>New</strong> to create one already linked to this record, or <strong>Open list</strong> to see them all in their list.</p>
     `,
 	},
 	{
@@ -487,20 +535,20 @@ export const GUIDE_SECTIONS = [
 		)}<strong>Grant ID</strong>, <strong>Financial year</strong>, <strong>No of creches</strong>.</li>
         <li>${icon(
 			"calendar"
-		)}<strong>Start Date</strong>, <strong>End Date</strong>, <strong>Date of approval</strong> - the budget is spread evenly over the months from start to end.</li>
+		)}<strong>Start Date</strong>, <strong>End Date</strong>, <strong>Date of approval</strong> - Year 1 is spread over the first 12 months from the start date, Year 2 over the next 12, Year 3 over the 12 after that, up to the end date.</li>
         <li>${icon(
 			"circle-dot"
 		)}<strong>Budget Status</strong> - <strong>Active</strong> while the budget runs, <strong>Closed</strong> once it is finished. The Dashboard's Budget status filter uses it, and a partner can no longer change a closed budget or anything filed under it.</li>
       </ul>
 
       <h3>Budget items and allocated amount</h3>
-      <p>The <strong>Budget Items List</strong> holds one row per expense line. Choose the <strong>Type of expenses ID</strong> and its type, main head and sub head fill in; then enter <strong>Year 1</strong>, <strong>Year 2</strong>, <strong>Year 3</strong> and the <strong>Total Amount</strong>. <strong>Total budget</strong> is the sum of the lines and cannot be typed in.</p>
+      <p>The <strong>Budget Items List</strong> holds one row per expense line. Choose the <strong>Type of expenses ID</strong> and its type, main head and sub head fill in; then enter either the <strong>Year 1</strong>, <strong>Year 2</strong> and <strong>Year 3</strong> amounts or just a <strong>Total Amount</strong>. When you save, a line's year amounts are added up into its Total Amount; a line with only a total is split equally over the three years. <strong>Total budget</strong> is the sum of the lines and cannot be typed in.</p>
 
       <h3>The easiest way to create a budget</h3>
-      <p>A budget has a long list of expense lines, so finance staff normally create it from Excel instead of by hand: generate the file on <em>Budget Import Template</em>, fill in the amounts, and upload it with <em>Data Import</em>. The template already contains every expense line and the total formulas.</p>
+      <p>A budget has a long list of expense lines, so finance staff normally create it from Excel instead of by hand: generate the file on <em>Budget Import Template</em>, fill in the amounts, and upload it with <em>Data Import</em> (<strong>Tools › Upload the Utilization</strong> in the menu). The template already contains every expense line and the total formulas.</p>
 
       <h3>From a budget to its records</h3>
-      <p>At the bottom of a saved budget, <strong>Connections</strong> lists its <strong>Creche Disbursement</strong> and <strong>Creche utilisation</strong> records.</p>
+      <p>A saved budget's <strong>Connections</strong> panel lists its <strong>Creche Disbursement</strong> and <strong>Creche Utilisation</strong> records, with <strong>New</strong> to file one against this budget. See <em>Working with lists and forms</em>.</p>
     `,
 	},
 	{
@@ -512,7 +560,7 @@ export const GUIDE_SECTIONS = [
 		summary: "The monthly report of what was spent.",
 		image: utilisationFormImage,
 		html: `
-      <p>A <strong>Creche Utilisation</strong> record (IDs like <strong>CUT-0003</strong>) is a partner's report of what was spent from a budget in one month. One report is expected for every month a budget runs, due by the <strong>5th of the next month</strong>.</p>
+      <p>A <strong>Creche Utilisation</strong> record (IDs like <strong>CUT-0003</strong>) is a partner's report of what was spent from a budget in one month. One report is expected for every month a budget runs, due by the <strong>5th of the next month</strong> (or the day an administrator has set).</p>
       ${shot(utilisationListImage, "The Creche Utilisation list")}
 
       <h3>Filing a report</h3>
@@ -525,7 +573,7 @@ export const GUIDE_SECTIONS = [
 		)}Set the <strong>Financial year</strong> and <strong>Month</strong> the report is for (and the <strong>Date</strong>), and the <strong>No of running creches</strong> that month.</li>
         <li>${icon(
 			"list"
-		)}In <strong>Utilisation Items List</strong>, add a row per expense line with the <strong>Total Amount</strong> spent. <strong>Total Utilisation</strong> is the sum.</li>
+		)}In <strong>Utilisation Items List</strong>, add a row per expense line with the <strong>Total Amount</strong> spent. <strong>Total Utilisation</strong> is the total of the lines.</li>
         <li>${icon(
 			"landmark"
 		)}Enter the <strong>Bank + Cash Balance as at end of month reported</strong> and any <strong>Interest from Bank</strong>. The Dashboard compares this balance with what should be left (disbursed minus utilised).</li>
@@ -535,7 +583,7 @@ export const GUIDE_SECTIONS = [
       </ul>
 
       <h3>Using Excel instead</h3>
-      <p>With many expense lines it is quicker to use <em>Utilisation Import Template</em>: pick the budget and month, download the file with every line already listed, fill in the amounts and balances, and upload it with <em>Data Import</em>.</p>
+      <p>With many expense lines it is quicker to use <em>Utilisation Import Template</em>: pick the budget and month, download the file with every line already listed, fill in the amounts and balances, and upload it with <em>Data Import</em> (<strong>Tools › Upload the Utilization</strong>).</p>
 
       <h3>Good to know</h3>
       <ul>
@@ -566,7 +614,7 @@ export const GUIDE_SECTIONS = [
 		)}Choose the <strong>Budget reference ID</strong>. Grant, partner, state, block, district, financial year and budget status fill in from the budget.</li>
         <li>${icon(
 			"plus"
-		)}In the <strong>Disbursement</strong> table, click <strong>Add Row</strong> for each payment and enter the <strong>Date of Disbursement</strong> (today by default) and the <strong>Disbursed Amount</strong>.</li>
+		)}In the <strong>Disbursement</strong> table, click <strong>Add Row</strong> for each payment and enter the <strong>Date of Disbursement</strong> and the <strong>Disbursed Amount</strong>.</li>
         <li>${icon(
 			"calculator"
 		)}<strong>Total Disbursement</strong> is the sum of the rows, and <strong>Balence budget</strong> is what is still to be released.</li>
@@ -601,7 +649,7 @@ export const GUIDE_SECTIONS = [
       <p>Under <strong>Deductions if any from the salary/honorarium</strong>, answer Yes or No for <strong>PF</strong>, <strong>ESI</strong>, <strong>Health Insurance</strong>, <strong>Life Accidental Insurance</strong> and <strong>TDS</strong>. Answering Yes shows extra fields for the details - the employer and employee contribution percentages for PF and ESI, or the annual premium for insurance.</p>
 
       <h3>Exporting to Excel</h3>
-      <p>The list has an <strong>Export Excel</strong> button. Choose <strong>All Records</strong> or <strong>Submitted Only</strong> and click <strong>Export</strong> to download the records as a spreadsheet.</p>
+      <p>The list has an <strong>Export Excel</strong> button. Choose <strong>All Records</strong> or <strong>Submitted Only</strong> and click <strong>Export</strong> to download the records as a spreadsheet. Records are submitted in the Desk view (this app has no Submit button), so use All Records unless your team submits them there.</p>
     `,
 	},
 	{
@@ -616,11 +664,10 @@ export const GUIDE_SECTIONS = [
       <p><strong>Creche Partners</strong> (IDs like <strong>CRP-00002</strong>) is the list of partner organisations. Every budget, disbursement, utilisation report and caregiver salary record points to one of them.</p>
 
       <h3>Adding a partner</h3>
-      <p>Click <strong>New</strong>, type the <strong>Partner Name</strong> and click <strong>Save</strong>. You can also add a partner straight from a budget form: type in the <strong>Partner ID</strong> field and choose <strong>Create New</strong>.</p>
+      <p>Click <strong>New</strong>, type the <strong>Partner Name</strong> and click <strong>Save</strong>. You can also add a partner from a budget form: type the name in the <strong>Partner ID</strong> field and choose <strong>Create a new Creche Partners</strong> at the bottom of the list. The new partner form opens in a new tab with the name filled in; save it, then go back and pick it.</p>
 
       <h3>A partner's budgets</h3>
-      <p>Open a partner to see <strong>Connections</strong>: every <strong>Creche Budget</strong> for that partner, with a count. Click one to open it, or <strong>Add</strong> to start a new budget for the partner.</p>
-      <p>Partners themselves can view their own record here but not change it.</p>
+      <p>Open a partner to see <strong>Connections</strong>: every <strong>Creche Budget</strong> for that partner, with a count. Click one to open it, or <strong>New</strong> to start a new budget for the partner. The page is under <strong>Master Data &amp; Settings</strong> in the menu.</p>
     `,
 	},
 	{
@@ -635,20 +682,20 @@ export const GUIDE_SECTIONS = [
       <p>The <strong>Budget Utilisation Report</strong> puts every budget's approved amount, disbursements, utilisation and bank balance in one table, grouped the way you choose. It is for finance staff.</p>
 
       <h3>Grouping</h3>
-      <p>The buttons at the top left choose how rows are grouped: <strong>Partner Wise</strong> (the default), <strong>Budget Wise</strong>, <strong>State</strong>, <strong>District</strong> or <strong>Block</strong>. Group rows are shaded; click the arrow on one to fold it open or closed. A <strong>Grand Total</strong> row closes the table.</p>
+      <p>The buttons at the top left choose how rows are grouped: <strong>Partner Wise</strong> (the default), <strong>Budget Wise</strong>, <strong>State</strong>, <strong>District</strong> or <strong>Block</strong>. The first column's heading follows the grouping (for example <strong>Partner / Budget</strong> or <strong>State / Partner</strong>). Group rows are shaded; click the arrow on one to fold it open or closed. In <strong>Budget Wise</strong> every budget is its own row, with nothing to fold. A <strong>Grand Total</strong> row closes the table.</p>
       ${shot(reportBudgetWiseImage, "The report grouped Budget Wise")}
 
       <h3>Filters</h3>
       <ul>
         <li>${icon(
 			"list-filter"
-		)}<strong>Partner</strong>, <strong>Budget Reference</strong>, <strong>Grant ID</strong>, <strong>State</strong>, <strong>District</strong>, <strong>Block</strong>, <strong>Financial Year</strong> and <strong>Month</strong> - each can take several values. Choosing a partner narrows the other lists to that partner.</li>
+		)}<strong>Partner</strong>, <strong>Budget Reference</strong>, <strong>Grant ID</strong>, <strong>State</strong>, <strong>District</strong>, <strong>Block</strong>, <strong>Financial Year</strong> and <strong>Month</strong> - each can take several values. Choosing a partner narrows the Budget Reference and Grant ID lists to that partner, and clears any budget reference, grant ID, state, district or block you had already picked.</li>
         <li>${icon(
 			"calendar"
-		)}<strong>Start Date</strong> and <strong>End Date</strong> limit the period. With a period set, budgets with nothing in it are left out.</li>
+		)}<strong>Start Date</strong> and <strong>End Date</strong> limit the period. With a period (or a Financial Year or Month) chosen, budgets with no budget, disbursement or utilisation in it are left out.</li>
         <li>${icon(
 			"refresh-cw"
-		)}The report updates by itself a moment after each change. <strong>Clear all</strong> removes every filter; <strong>Refresh</strong> reloads.</li>
+		)}The report updates by itself a moment after each change. <strong>Clear all</strong> removes every filter and goes back to <strong>Partner Wise</strong>; <strong>Refresh</strong> reloads.</li>
       </ul>
 
       <h3>Reading the columns</h3>
@@ -661,12 +708,12 @@ export const GUIDE_SECTIONS = [
 		)}<strong>Approved Budget</strong>, <strong>Utilisation</strong> and <strong>Disbursed Amount</strong>.</li>
         <li>${icon(
 			"landmark"
-		)}<strong>Unutilized Disbursement</strong> (disbursed minus utilised), <strong>Reported Bank Balance</strong>, and the difference between the two.</li>
+		)}<strong>Unutilized Disbursement</strong> (disbursed minus utilised), <strong>Unutilized Disb. - Bank Balance</strong> (the difference) and <strong>Reported Bank Balance</strong>.</li>
         <li>${icon(
 			"percent"
 		)}<strong>Budget vs Utilized %</strong> and <strong>Disbursed vs Utilized %</strong>.</li>
       </ul>
-      <p>Turn on <strong>Show full numbers</strong> for exact amounts instead of ₹ Cr / ₹ L.</p>
+      <p>Turn on <strong>Show full numbers</strong> for exact amounts instead of ₹ Cr / ₹ L. On a phone, the filters sit behind a <strong>Filters</strong> button (with how many are on), and each row is a card with <strong>More details</strong>.</p>
 
       <h3>Exporting</h3>
       <p>Click <strong>Export</strong> to download the report, with your current grouping and filters, as an Excel file.</p>
@@ -684,7 +731,7 @@ export const GUIDE_SECTIONS = [
       <p>This page builds an Excel file for a new budget with the partner details filled in and every expense line already listed, so you only add the amounts. You then upload it with <em>Data Import</em>.</p>
 
       <h3>Step 1 - Enter the budget details</h3>
-      <p>Fill in <strong>Budget Reference Name</strong>, <strong>Partner Name</strong>, <strong>State</strong>, <strong>No. of Crèches</strong>, <strong>Financial Year</strong>, <strong>Date of Approval</strong>, <strong>Start Date</strong> and <strong>End Date</strong>. The <strong>Partner &amp; Budget Details</strong> card repeats what you entered, and <strong>Budget Items Lines</strong> previews every expense line the file will contain.</p>
+      <p>Fill in <strong>Budget Reference Name</strong>, <strong>Partner Name</strong> (the <strong>Grant ID</strong> field next to it cannot be typed in), <strong>State</strong>, <strong>No. of Crèches</strong>, <strong>Financial Year</strong>, <strong>Date of Approval</strong>, <strong>Start Date</strong> and <strong>End Date</strong>. The <strong>Partner &amp; Budget Details</strong> card repeats what you entered, and <strong>Budget Items Lines</strong> previews every expense line the file will contain.</p>
 
       <h3>Step 2 - Generate and check</h3>
       <ul>
@@ -697,10 +744,10 @@ export const GUIDE_SECTIONS = [
       </ul>
 
       <h3>Step 3 - Fill in the file</h3>
-      <p>The file has one sheet, <strong>Creche Budget</strong>, with one row per expense line. Enter <strong>Year 1</strong>, <strong>Year 2</strong> and <strong>Year 3</strong> for each line. <strong>Total Amount</strong> (green) and <strong>Total budget</strong> (yellow) are formulas that add up by themselves. Don't rename columns, and leave the hidden columns alone - they link each row to the right partner and expense line.</p>
+      <p>The file has one sheet, <strong>Creche Budget</strong>, with one row per expense line. Enter <strong>Year 1</strong>, <strong>Year 2</strong> and <strong>Year 3</strong> for each line (they start at 0). <strong>Total Amount</strong> (green) and <strong>Total budget</strong> (yellow) are formulas that add up by themselves. Don't rename columns, and leave the hidden columns (Partner ID, Type of expenses ID, Notes) alone - they link each row to the right partner and expense line.</p>
 
       <h3>Step 4 - Upload it</h3>
-      <p>Go to <em>Data Import</em>, choose <strong>Creche Budget</strong> and <strong>Insert New Records</strong>, and attach the file.</p>
+      <p>Go to <em>Data Import</em> (<strong>Tools › Upload the Utilization</strong>), choose <strong>Creche Budget</strong> and <strong>Insert New Records</strong>, and attach the file.</p>
     `,
 	},
 	{
@@ -723,15 +770,16 @@ export const GUIDE_SECTIONS = [
 			"calendar"
 		)}Check <strong>Financial Year</strong> and <strong>Month</strong> - they start at the current month; change them to the month you are reporting.</li>
       </ul>
+      <p>The <strong>Partner &amp; Utilisation Details</strong> card repeats what you chose, and <strong>Utilisation Items Lines</strong> previews every expense line the file will contain.</p>
 
       <h3>Step 2 - Generate and check</h3>
       <p>Click <strong>Generate Import Template</strong>, check the values in <strong>Check Basic Details</strong>, tick the declaration and click <strong>Confirm &amp; Download</strong>.</p>
 
       <h3>Step 3 - Fill in the file</h3>
-      <p>On the <strong>Creche Utilisation</strong> sheet, enter the <strong>Total Amount</strong> spent on each line (lines with no spending can stay 0). <strong>Total Utilisation</strong> adds up by itself. Fill in <strong>Bank + Cash Balance as at end of month reported</strong> and <strong>Interest from Bank</strong>. Leave the hidden columns and column names as they are.</p>
+      <p>On the <strong>Creche Utilisation</strong> sheet, enter the <strong>Total Amount</strong> spent on each line (lines with no spending can stay 0). <strong>Total Utilisation</strong> adds up by itself. Fill in <strong>No of running creches</strong>, <strong>Bank + Cash Balance as at end of month reported</strong> and <strong>Interest from Bank</strong>; <strong>Notes</strong> is optional. Leave the hidden columns and the column names as they are.</p>
 
       <h3>Step 4 - Upload it</h3>
-      <p>Go to <em>Data Import</em>, choose <strong>Creche utilisation</strong> and <strong>Insert New Records</strong>, and attach the file.</p>
+      <p>Go to <em>Data Import</em> (<strong>Tools › Upload the Utilization</strong>), choose <strong>Creche utilisation</strong> and <strong>Insert New Records</strong>, and attach the file.</p>
     `,
 	},
 	{
@@ -754,23 +802,25 @@ export const GUIDE_SECTIONS = [
         <li>${icon(
 			"git-branch"
 		)}<strong>Import type</strong> - <strong>Insert New Records</strong> adds the rows in your file; <strong>Update Existing Records</strong> changes the records whose ID matches a row.</li>
-        <li>${icon("arrow-right")}Click <strong>Continue</strong>.</li>
+        <li>${icon(
+			"arrow-right"
+		)}Click <strong>Continue</strong> (<strong>Save changes</strong> when you reopen an import).</li>
       </ul>
 
       <h3>Step 2 - Get a template and attach your file</h3>
       <p>If you made your file on an Import Template page, just attach it. Otherwise choose the template's <strong>Columns</strong> (Mandatory fields or All fields), <strong>Contents</strong> (Blank template or Existing records, useful for updates) and <strong>Format</strong> (Excel or CSV), and click <strong>Download template</strong>. Then attach your file (.xlsx, .xls or .csv).</p>
 
       <h3>Step 3 - Preview</h3>
-      <p>The app reads the file and shows its rows, with each column marked with the field it will fill (or <strong>Not imported</strong>). Problems are listed as <strong>Row N: ...</strong> or <strong>Column X: ...</strong>. Fix them in your file and attach it again, or click <strong>Reload</strong>. When it says <strong>No issues found</strong>, you are ready.</p>
+      <p>The app reads the file and shows its rows, with each column marked with the field it will fill (or <strong>Not imported</strong>). Problems are listed under <strong>N issues to review</strong>, as <strong>Row N: ...</strong> or <strong>Column X: ...</strong>. Fix them in your file and attach it again, or click <strong>Reload</strong>. When it says <strong>No issues found</strong>, you are ready.</p>
 
       <h3>Step 4 - Import</h3>
       <ul>
         <li>${icon(
 			"play"
-		)}Click <strong>Start import</strong>. Progress shows rows processed, succeeded and failed; <strong>Stop import</strong> halts it.</li>
+		)}Click <strong>Start import</strong> at the top right of the page. It appears once a file is attached and works once the preview has loaded without errors. Progress shows rows processed, succeeded and failed; <strong>Stop import</strong> (in the same place) halts it, and afterwards the button reads <strong>Re-run import</strong>.</li>
         <li>${icon(
 			"list"
-		)}The <strong>Result</strong> log lists every row with its status, the record it created and any message. Filter it by <strong>Failed</strong> to see what went wrong.</li>
+		)}The <strong>Result</strong> log lists every row with its status, the record it created and any message. Switch between <strong>All</strong>, <strong>Failed</strong> and <strong>Success</strong>; Failed shows what went wrong.</li>
         <li>${icon(
 			"download"
 		)}If some rows failed, <strong>Export rows with errors</strong> gives you a file of just those rows to fix and import again.</li>
@@ -784,7 +834,7 @@ export const GUIDE_SECTIONS = [
 		icon: "life-buoy",
 		summary: "Raise or check a support ticket, and see your notifications.",
 		html: `
-      <p>Clicking <strong>Help Desk</strong> at the top of the sidebar (or under <strong>Support</strong> in the phone menu) takes you straight to the Foundation's centralized Helpdesk portal in a new browser tab - it's not a page inside this app. The Helpdesk is for anything that can't be resolved at the user-admin level: whenever a technical or project-related issue needs escalation, this is where it goes. You're already mapped to your relevant project(s) on the portal, so you should be able to log in and see them right away.</p>
+      <p>Clicking <strong>Help Desk</strong> at the top of the sidebar (shown when your organisation has a Help Desk set up) (or under <strong>Support</strong> in the phone menu) takes you straight to the Foundation's centralized Helpdesk portal in a new browser tab - it's not a page inside this app. The Helpdesk is for anything that can't be resolved at the user-admin level: whenever a technical or project-related issue needs escalation, this is where it goes. You're already mapped to your relevant project(s) on the portal, so you should be able to log in and see them right away.</p>
 
       <h3>Logging in</h3>
       <ul>
@@ -873,10 +923,10 @@ export const GUIDE_SECTIONS = [
       <p>Questions about access or the setup itself also go to <strong>tech4socialsector@azimpremjifoundation.org</strong>.</p>
 
       <h3>Notifications</h3>
-      <p><strong>Notifications</strong>, just below Help Desk, lists messages sent to you by the app, such as alerts about records you are involved with. It opens in the Desk view; use your browser's back button to return.</p>
+      <p><strong>Notifications</strong>, just below User Guide, lists messages sent to you by the app, such as alerts about records you are involved with. It opens in the Desk view; use your browser's back button to return.</p>
 
       <h3>This guide</h3>
-      <p>You can come back to this guide at any time from <strong>User Guide</strong> under Support in the sidebar or the phone menu, or by searching for it.</p>
+      <p>You can come back to this guide at any time from <strong>User Guide</strong> at the top of the sidebar (under <strong>Support</strong> in the phone menu), or by searching for it.</p>
     `,
 	},
 ];
