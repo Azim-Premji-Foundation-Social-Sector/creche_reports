@@ -89,7 +89,7 @@
 				</div>
 				<div class="flex items-center gap-3 sm:[grid-column:span_2/-1] sm:justify-end">
 					<Button
-						v-if="!data || data.budgets?.length"
+						v-if="!data || data.budgets?.length || anyChosen"
 						icon-left="lucide-x"
 						:disabled="!data || !anyChosen"
 						@click="clearAll"
@@ -524,7 +524,7 @@ watch(
 	},
 	{ immediate: true }
 );
-function go(mutate, { replace = false } = {}) {
+function go(mutate, { replace = false, dropDates = false } = {}) {
 	const next = Object.fromEntries(LEVELS.map((k) => [k, new Set(sel[k])]));
 	mutate(next);
 	// Applied at once too: the URL updates asynchronously, and a second quick
@@ -532,6 +532,10 @@ function go(mutate, { replace = false } = {}) {
 	for (const k of LEVELS) if (!sameSet(sel[k], next[k])) sel[k] = next[k];
 	const query = queryWithSel(next, route.query);
 	delete query.by; // the old level list's ?by= (removed - user's request)
+	if (dropDates) {
+		delete query.from;
+		delete query.to;
+	}
 	return replace ? router.replace({ query }) : router.push({ query });
 }
 // While a card's dropdown is open each tick replaces the URL; closing it
@@ -567,9 +571,11 @@ function onPanel(k, open) {
 		router.replace({ query: start }).then(() => router.push({ query: now }));
 }
 
-const anyChosen = computed(() => LEVELS.some((k) => sel[k].size));
+// The dates are filters too (user's request): Clear puts Start back to "All"
+// and End back to its default.
+const anyChosen = computed(() => !!(qFrom.value || qTo.value) || LEVELS.some((k) => sel[k].size));
 function clearAll() {
-	go((n) => LEVELS.forEach((k) => (n[k] = new Set())));
+	go((n) => LEVELS.forEach((k) => (n[k] = new Set())), { dropDates: true });
 }
 
 // Search pick: filter by that one value. If the other filters leave nothing
