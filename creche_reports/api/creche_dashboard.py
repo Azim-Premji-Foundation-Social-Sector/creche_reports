@@ -7973,7 +7973,7 @@ def _apply_budget_permission_scope(filters: dict) -> dict:
 
 
 @frappe.whitelist()
-def get_partner_options(txt=""):
+def get_partner_options(txt: str = ""):
 	permitted = _get_user_permitted_partners()
 	filters = {}
 	if permitted is not None:
@@ -8007,7 +8007,7 @@ def get_user_permission_scope():
 
 
 @frappe.whitelist()
-def get_partner_budget_summary(filters=None):
+def get_partner_budget_summary(filters: str | dict | None = None):
 	if isinstance(filters, str):
 		filters = json.loads(filters)
 	filters = filters or {}
@@ -8269,7 +8269,9 @@ def get_partner_budget_summary(filters=None):
 		for i, n in enumerate(budget_ids):
 			util_params[f"bid{i}"] = n
 
-		util_rows = frappe.db.sql(
+		# The f-string only inserts placeholder lists / clauses built above (%(bidN)s,
+		# %(ufyN)s ...); every value is passed as a query parameter.
+		util_rows = frappe.db.sql(  # nosemgrep
 			f"""SELECT cu.budget_reference_id, SUM(ui.total_amount) AS total_util
                 FROM `tabCreche utilisation` cu
                 INNER JOIN `tabUtilisation Items` ui ON ui.parent = cu.name AND ui.parenttype = 'Creche utilisation'
@@ -8281,7 +8283,9 @@ def get_partner_budget_summary(filters=None):
 		for r in util_rows:
 			utilisation_map[r.budget_reference_id] = flt(r.total_util)
 
-		interest_rows = frappe.db.sql(
+		# The f-string only inserts placeholder lists / clauses built above (%(bidN)s,
+		# %(ufyN)s ...); every value is passed as a query parameter.
+		interest_rows = frappe.db.sql(  # nosemgrep
 			f"""SELECT budget_reference_id, SUM(interest_from_bank) AS total_interest
                 FROM `tabCreche utilisation`
                 WHERE budget_reference_id IN ({bid_ph}) {util_extra.replace("cu.", "")}
@@ -8299,7 +8303,9 @@ def get_partner_budget_summary(filters=None):
 		bank_balance_map = {}
 		month_no = {m: k for k, m in enumerate(_calendar.month_name) if m}
 		best = {}
-		for r in frappe.db.sql(
+		# The f-string only inserts placeholder lists / clauses built above (%(bidN)s,
+		# %(ufyN)s ...); every value is passed as a query parameter.
+		for r in frappe.db.sql(  # nosemgrep
 			f"""SELECT budget_reference_id, financial_year, month, balance_amount, creation
                 FROM `tabCreche utilisation`
                 WHERE budget_reference_id IN ({bid_ph})
@@ -8325,7 +8331,8 @@ def get_partner_budget_summary(filters=None):
 	if budget_ids:
 		try:
 			rc_ph = ", ".join(["%s"] * len(budget_ids))
-			rc_rows = frappe.db.sql(
+			# Only the %s placeholder list is inserted; the ids are parameters.
+			rc_rows = frappe.db.sql(  # nosemgrep
 				f"""
                 SELECT cu.budget_reference_id, COALESCE(cu.no_of_running_creches, 0) AS rc
                 FROM `tabCreche utilisation` cu
@@ -8503,7 +8510,12 @@ def get_partner_budget_summary(filters=None):
 
 @frappe.whitelist()
 def get_disbursement_panel_data(
-	budget_ids=None, partner_ids=None, start_date=None, end_date=None, financial_year=None, month=None
+	budget_ids: str | list | None = None,
+	partner_ids: str | list | None = None,
+	start_date: str | None = None,
+	end_date: str | None = None,
+	financial_year: str | list | None = None,
+	month: str | list | None = None,
 ):
 	def _to_list(v):
 		if not v:
@@ -8736,7 +8748,13 @@ def _filter_budget_months(
 
 
 @frappe.whitelist()
-def get_budget_line_items(budget_id: str, start_date=None, end_date=None, financial_year=None, month=None):
+def get_budget_line_items(
+	budget_id: str,
+	start_date: str | None = None,
+	end_date: str | None = None,
+	financial_year: str | list | None = None,
+	month: str | list | None = None,
+):
 	# ── Month-wise redesign ──
 	# Budget Items only ever store annual buckets (year_1/year_2/year_3),
 	# not real month-level figures, so each year's amount is spread evenly
@@ -8824,7 +8842,11 @@ def get_budget_line_items(budget_id: str, start_date=None, end_date=None, financ
 
 @frappe.whitelist()
 def get_utilisation_line_items(
-	budget_id: str, start_date=None, end_date=None, financial_year=None, month=None
+	budget_id: str,
+	start_date: str | None = None,
+	end_date: str | None = None,
+	financial_year: str | list | None = None,
+	month: str | list | None = None,
 ):
 	# ── Month-wise redesign ──
 	# Unlike Budget Items, real submitted utilisation IS recorded per
@@ -9041,7 +9063,8 @@ def _get_running_creches_count(permitted_partners=None):
 			params_partner = list(permitted_partners)
 
 		# Get the latest modified record per budget, then sum the field
-		rows = frappe.db.sql(
+		# (only the %s placeholder list is inserted; the ids are parameters).
+		rows = frappe.db.sql(  # nosemgrep
 			f"""
             SELECT cu.no_of_running_creches
             FROM `tabCreche utilisation` cu
@@ -9073,7 +9096,12 @@ def _add_month(d):
 
 
 @frappe.whitelist()
-def get_pending_utilisation_summary(cutoff_date=None, target_fy=None, target_month=None, filters=None):
+def get_pending_utilisation_summary(
+	cutoff_date: str | None = None,
+	target_fy: str | None = None,
+	target_month: str | None = None,
+	filters: str | dict | None = None,
+):
 	if isinstance(filters, str):
 		filters = json.loads(filters) if filters else {}
 	filters = filters or {}
@@ -9324,7 +9352,7 @@ def get_pending_utilisation_summary(cutoff_date=None, target_fy=None, target_mon
 
 
 @frappe.whitelist()
-def send_pending_utilisation_reminder(partner_id, to, subject, body):
+def send_pending_utilisation_reminder(partner_id: str, to: str, subject: str, body: str):
 	# ── On-demand reminder email ──
 	# The Pending Utilisation modal's "Send Email" button opens a popup with
 	# the draft pre-filled (partner name, pending months) but editable, then
@@ -9360,7 +9388,12 @@ def send_pending_utilisation_reminder(partner_id, to, subject, body):
 
 
 @frappe.whitelist()
-def export_table(title="Report", columns=None, rows=None, format="xlsx"):
+def export_table(
+	title: str = "Report",
+	columns: str | list | None = None,
+	rows: str | list | None = None,
+	format: str = "xlsx",
+):
 	if isinstance(columns, str):
 		columns = json.loads(columns)
 	if isinstance(rows, str):
@@ -9380,7 +9413,10 @@ def export_table(title="Report", columns=None, rows=None, format="xlsx"):
 
 @frappe.whitelist()
 def export_pending_utilisation_grid(
-	title="Pending Utilization Submission", columns=None, grid=None, merges=None
+	title: str = "Pending Utilization Submission",
+	columns: str | list | None = None,
+	grid: str | list | None = None,
+	merges: str | list | None = None,
 ):
 	# ── Rowspan-preserving export ──
 	# Unlike export_table (flat columns+rows), this mirrors the on-screen

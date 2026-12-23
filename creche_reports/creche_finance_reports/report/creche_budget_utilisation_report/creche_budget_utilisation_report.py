@@ -3271,7 +3271,7 @@ def get_data(filters):
 
 
 @frappe.whitelist()
-def download_excel(filters=None):
+def download_excel(filters: str | dict | None = None):
 	import io
 	import json
 	from datetime import date as _date_cls
