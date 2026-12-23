@@ -8292,31 +8292,33 @@ def get_partner_budget_summary(filters=None):
 		for r in interest_rows:
 			interest_map[r.budget_reference_id] = flt(r.total_interest)
 
-		# Bank balance: from the MOST RECENTLY MODIFIED utilisation record per budget
-		# (within the active filter period if one is set; otherwise globally latest)
-		try:
-			bank_balance_map = {}
-			bb_rows = frappe.db.sql(
-				f"""
-                SELECT cu.budget_reference_id, cu.balance_amount
-                FROM `tabCreche utilisation` cu
-                INNER JOIN (
-                    SELECT budget_reference_id, MAX(modified) AS max_m
-                    FROM `tabCreche utilisation`
-                    WHERE budget_reference_id IN ({bid_ph})
-                    {util_extra.replace("cu.", "") if util_extra else ""}
-                    GROUP BY budget_reference_id
-                ) latest ON cu.budget_reference_id = latest.budget_reference_id
-                         AND cu.modified = latest.max_m
-                """,
-				util_params,
-				as_dict=True,
-			)
-			for r in bb_rows:
-				bank_balance_map[r.budget_reference_id] = flt(r.balance_amount)
-		except Exception as e:
-			frappe.log_error(str(e), "bank_balance_map_error")
-			bank_balance_map = {}
+		# Bank balance: the balance on each budget's LATEST REPORT MONTH in the
+		# period (the newest-created report if a month has two), the same rule
+		# as Home. It used to take the most recently *modified* report, so
+		# editing an old month's report made its stale balance the "latest".
+		bank_balance_map = {}
+		month_no = {m: k for k, m in enumerate(_calendar.month_name) if m}
+		best = {}
+		for r in frappe.db.sql(
+			f"""SELECT budget_reference_id, financial_year, month, balance_amount, creation
+                FROM `tabCreche utilisation`
+                WHERE budget_reference_id IN ({bid_ph})
+                {util_extra.replace("cu.", "") if util_extra else ""}""",
+			util_params,
+			as_dict=True,
+		):
+			try:
+				fy_year = int(str(r.financial_year).split("-")[0])
+			except ValueError:
+				continue
+			mn = month_no.get(r.month)
+			if not mn:
+				continue
+			key = (fy_year if mn >= 4 else fy_year + 1, mn, r.creation)
+			if r.budget_reference_id not in best or key > best[r.budget_reference_id][0]:
+				best[r.budget_reference_id] = (key, flt(r.balance_amount))
+		for bid_, (_k, bal) in best.items():
+			bank_balance_map[bid_] = bal
 
 	# ── Running creches per budget (from latest modified utilization) ──────
 	running_creches_map = {}
