@@ -398,6 +398,37 @@ def ensure_default_sidebar_items():
 		doc.insert(ignore_permissions=True)
 
 
+def ensure_app_shortcuts():
+	"""after_migrate: the two Desk ways into the Vue app - the /desk home icon
+	and a Help menu item. Both had only ever been set up by hand on one site,
+	so a deployed site had neither."""
+	label, route = "Creche Finance MIS", "/creche-reports"
+
+	if not frappe.db.exists("Desktop Icon", {"app": "creche_reports", "icon_type": "App"}):
+		values = {"icon_type": "App", "link_type": "External", "link": route, "app": "creche_reports"}
+		# The icon is named after its label, so one of another type (e.g. made
+		# from the Desk workspace) is turned into the app icon.
+		if frappe.db.exists("Desktop Icon", label):
+			frappe.db.set_value("Desktop Icon", label, values)
+		else:
+			frappe.get_doc(
+				{
+					"doctype": "Desktop Icon",
+					"label": label,
+					"logo_url": "/assets/creche_reports/images/creche_reports_logo.svg",
+					**values,
+				}
+			).insert(ignore_permissions=True)
+		frappe.cache.delete_key("desktop_icons")
+		frappe.cache.delete_key("bootinfo")
+
+	action = f"window.location.href = '{route}'"
+	navbar = frappe.get_single("Navbar Settings")
+	if not any(i.action == action for i in [*navbar.help_dropdown, *navbar.settings_dropdown]):
+		navbar.append("help_dropdown", {"item_label": label, "item_type": "Action", "action": action})
+		navbar.save(ignore_permissions=True)
+
+
 def hide_other_desktop_icons():
 	"""after_migrate: the /desk home screen should show only this app's own
 	icon (which opens the Vue app). Every other Desktop Icon - Framework and
