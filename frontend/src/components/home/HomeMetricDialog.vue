@@ -1,8 +1,10 @@
 <template>
 	<!-- One figure-strip tile opened up: how the current selection's Total budget / Approved /
-	Disbursed / Utilised / Yet to disburse / Expected bank / Reported bank is
+	Disbursed / Utilised / Yet to disburse / Expected bank / Reported bank / Bank
+	balance gap is
 	made up, broken down by a facet you choose, and (for disbursed, utilised
-	and reported bank) the entries behind it, each linking to its document. -->
+	and reported bank / gap) the entries behind it, each linking to its document.
+	"Partners with 85%+ disbursement utilised" lists the partners that qualify, by partner or budget. -->
 	<Dialog v-model="open" :options="{ size: '5xl' }">
 		<template #body>
 			<div v-if="spec" class="flex max-h-[85vh] flex-col">
@@ -25,8 +27,16 @@
 					<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
 						<span
 							class="type-metric"
-							:class="spec.value(sum) < 0 ? '!text-ink-red-4' : ''"
-							>{{ spec.value(sum) == null ? "—" : money(spec.value(sum)) }}</span
+							:class="
+								(spec.tone || ((v) => v < 0))(spec.value(sum))
+									? '!text-ink-red-4'
+									: ''
+							"
+							>{{
+								spec.value(sum) == null
+									? "—"
+									: (spec.fmt || money)(spec.value(sum))
+							}}</span
 						>
 						<span class="text-base text-ink-gray-6">{{ spec.formula(sum) }}</span>
 					</div>
@@ -121,7 +131,7 @@
 												<div
 													class="h-1.5 rounded-full"
 													:class="
-														spec.value(r) < 0
+														rowVal(r) < 0
 															? 'bg-red-400'
 															: 'bg-blue-400'
 													"
@@ -140,7 +150,7 @@
 										:colspan="cols.length + 2"
 										class="px-3 py-6 text-center text-ink-gray-5"
 									>
-										Nothing recorded for this selection.
+										{{ spec.empty || "Nothing recorded for this selection." }}
 									</td>
 								</tr>
 							</tbody>
@@ -153,9 +163,9 @@
 										v-for="c in cols"
 										:key="c.label"
 										class="whitespace-nowrap px-3 py-2.5 text-right tabular-nums"
-										:class="cellClass(c, sum)"
+										:class="cellClass(c, footSum)"
 									>
-										{{ c.show(sum) }}
+										{{ c.show(footSum) }}
 									</td>
 									<td />
 								</tr>
@@ -271,6 +281,8 @@ import {
 	groupRows,
 	inPeriod,
 	money,
+	P85,
+	partnerFlows,
 	monthLabel,
 	rangeLabel,
 	pctLabel,
@@ -282,7 +294,7 @@ import { routeSlugForDoctype } from "@/data/doctypeRoutes";
 
 const props = defineProps({
 	modelValue: { type: Boolean, default: false },
-	metric: { type: String, default: "" }, // tb | ap | di | ut | yet | exp | bank
+	metric: { type: String, default: "" }, // tb | ap | di | ut | yet | exp | bank | gap | p85
 	records: { type: Array, required: true }, // the page's filtered records
 	ctx: { type: Object, required: true }, // { data, period, today }
 	partnerView: { type: Boolean, default: false },
@@ -405,7 +417,61 @@ const SPECS = computed(() => ({
 		noHead: true,
 		noMonth: true,
 	},
+	// Expected − reported, per budget's latest report (user's request: its own tile).
+	gap: {
+		label: "Bank balance gap",
+		value: (s) => s.bankGap,
+		tone: (v) => v != null && Math.abs(v) >= 1,
+		formula: (s) =>
+			s.bank == null
+				? "No utilisation report in this period"
+				: `Expected ${money(s.expectedBank)} − reported ${money(s.bank)}${
+						Math.abs(s.bankGap) < 1
+							? " · matches"
+							: s.bankGap > 0
+							? " · less in the bank than expected"
+							: " · more in the bank than expected"
+				  }`,
+		cols: [
+			col("Expected bank", (r) => r.expectedBank, { neg: true }),
+			col("Reported bank", (r) => r.bank),
+			signedGapCol("Gap", (r) => r.bankGap),
+		],
+		noHead: true,
+		noMonth: true,
+		keepZero: true,
+	},
+	// The old dashboard's "Partners with 85%+ Disbursement Utilization": partners
+	// whose utilised is at least 85% of what was disbursed to them in the dates.
+	p85: {
+		label: "Partners with 85%+ disbursement utilisation",
+		value: (s) => s.partners85,
+		rowValue: (r) => r.ut,
+		fmt: (v) => String(v),
+		tone: () => false,
+		formula: (s) =>
+			`${pctLabel(s.partners85, s.partnersDisbursed)} of ${s.partnersDisbursed} partner${
+				s.partnersDisbursed === 1 ? "" : "s"
+			} with disbursements · utilised ÷ ${disbLower.value} ≥ 85%`,
+		cols: [
+			col(disbWord.value, (r) => r.di),
+			col("Utilised", (r) => r.ut),
+			pctCol(`Utilised of ${disbLower.value}`, (r) => [r.ut, r.di], { over: true }),
+		],
+		only: ["partner", "budget", "state"],
+		empty: "No partner has utilised 85% of what was disbursed in this selection.",
+	},
 }));
+
+function signedGapCol(label, get) {
+	const has = (r) => get(r) != null && Math.abs(get(r)) >= 1;
+	return {
+		label,
+		get: (r) => (has(r) ? get(r) : null),
+		show: (r) => (has(r) ? `${get(r) > 0 ? "+" : "−"}${money(Math.abs(get(r)))}` : "—"),
+		tone: (r) => (has(r) ? "text-ink-red-4" : ""),
+	};
+}
 
 function col(label, get, { head, neg } = {}) {
 	return {
@@ -430,6 +496,20 @@ function pctCol(label, get, { head, over } = {}) {
 }
 
 const spec = computed(() => SPECS.value[props.metric] || null);
+const rowVal = (r) => (spec.value?.rowValue || spec.value?.value)?.(r);
+
+// 85%+: only the qualifying partners' records feed the breakdown and its total.
+const qualified = computed(() => {
+	const ok = new Set();
+	for (const [p, f] of partnerFlows(props.records))
+		if (f.di > 0 && f.ut / f.di >= P85) ok.add(p);
+	return ok;
+});
+const baseRecords = computed(() =>
+	props.metric === "p85"
+		? props.records.filter((r) => qualified.value.has(r.partner))
+		: props.records
+);
 
 // The selection's figures, the same way the page sums its strip.
 const sum = computed(() =>
@@ -439,11 +519,17 @@ const sum = computed(() =>
 	})
 );
 
+// The Total row: the selection, or (85%+) only the qualifying partners.
+const footSum = computed(() =>
+	props.metric === "p85" ? summarise(baseRecords.value, props.ctx) : sum.value
+);
+
 // Facets worth breaking down by: those that split the selection into more
 // than one value (budget always, so a single budget still shows a row).
 const options = computed(() => {
 	const s = spec.value;
 	if (!s) return [];
+	if (s.only) return s.only;
 	return ["budget", "partner", "state", "district", "block", "month", "head"].filter((k) => {
 		if (k === "head" && s.noHead) return false;
 		if (k === "month" && s.noMonth) return false;
@@ -454,7 +540,7 @@ const options = computed(() => {
 		return vals.size > 1;
 	});
 });
-const by = ref("budget");
+const by = ref(options.value[0] || "budget");
 watch(
 	[() => props.metric, options],
 	() => {
@@ -484,10 +570,15 @@ function cellClass(c, r) {
 
 const rows = computed(() => {
 	if (!spec.value || !by.value) return [];
-	const v = spec.value.value;
-	return groupRows(props.records, by.value, props.ctx)
+	const v = rowVal;
+	return groupRows(baseRecords.value, by.value, props.ctx)
 		.filter(
-			(r) => v(r) != null && (v(r) !== 0 || props.metric === "di" || props.metric === "yet")
+			(r) =>
+				v(r) != null &&
+				(v(r) !== 0 ||
+					spec.value.keepZero ||
+					props.metric === "di" ||
+					props.metric === "yet")
 		)
 		.sort((a, b) =>
 			by.value === "month" ? a.v - b.v : Math.abs(v(b) ?? 0) - Math.abs(v(a) ?? 0)
@@ -503,7 +594,7 @@ const rowSort = useTableSort(
 				? r.v
 				: String(r.label ?? "")
 			: k === "share"
-			? Math.abs(spec.value.value(r) ?? 0)
+			? Math.abs(rowVal(r) ?? 0)
 			: cols.value[k]?.get?.(r),
 	{
 		initial: () => (by.value === "month" ? { key: "name", dir: "desc" } : null),
@@ -513,12 +604,10 @@ const rowSort = useTableSort(
 watch([() => props.metric, by, () => props.modelValue], () => rowSort.reset());
 const shown = ref(25);
 const shownRows = computed(() => rowSort.sorted.value.slice(0, shown.value));
-const shareBase = computed(() =>
-	rows.value.reduce((n, r) => n + Math.abs(spec.value.value(r) ?? 0), 0)
-);
+const shareBase = computed(() => rows.value.reduce((n, r) => n + Math.abs(rowVal(r) ?? 0), 0));
 function shareOf(r) {
 	const base = shareBase.value;
-	return base ? Math.round((Math.abs(spec.value.value(r) ?? 0) / base) * 100) : 0;
+	return base ? Math.round((Math.abs(rowVal(r) ?? 0) / base) * 100) : 0;
 }
 
 const periodLabel = computed(() => {
@@ -615,7 +704,7 @@ const entries = computed(() => {
 			empty: "No active budgets in this selection.",
 		};
 	}
-	if (m === "bank") {
+	if (m === "bank" || m === "gap") {
 		// Each budget's latest report in the period vs what its own flows predict.
 		const latest = new Map();
 		for (const [b, mm, balance, , name] of data.reports || []) {
@@ -632,7 +721,8 @@ const entries = computed(() => {
 					budgetCell(a.b).localeCompare(budgetCell(b.b))
 			)
 			.map(({ b, rep, expected }) => {
-				const gap = rep ? rep.balance - expected : null;
+				// Reported bank shows reported − expected; the gap tile expected − reported.
+				const gap = rep ? (rep.balance - expected) * (m === "gap" ? -1 : 1) : null;
 				const hasGap = gap != null && Math.abs(gap) >= 1;
 				return {
 					key: String(b),

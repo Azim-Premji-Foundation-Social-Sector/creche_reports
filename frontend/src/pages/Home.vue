@@ -226,7 +226,7 @@
 					<section class="space-y-2">
 						<h2 class="type-section-title">Financial overview</h2>
 						<HomeFigures
-							:tiles="tiles"
+							:tiles="stripTiles"
 							:clickable="METRICS"
 							@open="(k) => ((metric = k), (metricOpen = true))"
 						/>
@@ -261,48 +261,79 @@
 						scrolls inside it (user's request). -->
 						<div class="min-w-0 lg:relative">
 							<div class="flex min-w-0 flex-col gap-4 lg:absolute lg:inset-0">
-								<!-- Pending utilisation: one card, its four figures spread across
-							the full width. Counted by get_pending_utilisation_summary under
-							the same filters; a click opens the Desk Creche Dashboard's
-							partner-wise drill-down (PendingUtilisationModal). Partners
-							have their own late-report banner instead. -->
-								<button
-									v-if="!data.is_partner"
-									type="button"
-									class="group rounded-lg border border-outline-gray-2 bg-surface-white px-4 py-3 text-left outline-none transition-colors hover:bg-surface-gray-1 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-400 disabled:cursor-default"
-									:disabled="!pending.data"
-									title="See who has reports pending"
-									@click="pendingOpen = true"
+								<!-- ONE card split into cells like the Financial overview strip
+							(user's request), in the user's order: Bank balance gap | Partners
+							with 85%+ disbursement utilisation | Pending Utilization Submission.
+							Pending follows the Desk Creche Dashboard's card (user's request):
+							the number of partners with a submission pending, "partners -
+							through <month>" under it, counted by
+							get_pending_utilisation_summary under the same filters; a click
+							opens its partner-wise drill-down (PendingUtilisationModal).
+							Partners have their own late-report banner instead, so they only
+							get the gap. Three EQUAL columns from sm (user's request); in the
+							narrow lg column the long title / desc wrap instead. Stacked on
+							phones. -->
+								<div
+									class="grid gap-px overflow-hidden rounded-lg border border-outline-gray-2 bg-gray-200 dark:bg-gray-800"
+									:class="
+										data.is_partner
+											? 'grid-cols-1'
+											: 'grid-cols-1 sm:grid-cols-3'
+									"
 								>
-									<div class="flex items-center gap-1">
-										<span class="type-card-title !text-ink-gray-5"
-											>Pending utilisation</span
-										>
-										<span
-											class="lucide-chevron-right ml-auto size-4 shrink-0 text-ink-gray-4 transition-colors group-hover:text-ink-gray-7"
-											aria-hidden="true"
-										/>
-									</div>
-									<dl
-										class="mt-2 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4"
+									<component
+										:is="cellOpens(t) ? 'button' : 'div'"
+										v-for="t in cellTiles"
+										:key="t.key"
+										:type="cellOpens(t) ? 'button' : undefined"
+										class="group flex min-w-0 flex-col gap-1 bg-surface-white px-4 py-3 text-left"
+										:class="[
+											cellOpens(t)
+												? 'cursor-pointer outline-none hover:bg-surface-gray-1 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-400'
+												: '',
+										]"
+										:title="t.hint"
+										@click="openCell(t)"
 									>
-										<div
-											v-for="f in pendingFigures"
-											:key="f.label"
-											class="flex min-w-0 flex-col-reverse sm:border-l sm:border-outline-gray-1 sm:pl-4 sm:first:border-l-0 sm:first:pl-0"
-										>
-											<dt class="truncate text-sm text-ink-gray-6">
-												{{ f.label }}
-											</dt>
-											<dd
-												class="type-metric truncate tabular-nums"
-												:class="f.tone"
+										<div class="flex items-start gap-1">
+											<span
+												class="type-card-title !text-ink-gray-5"
+												:class="t.wrap ? 'line-clamp-3' : 'truncate'"
+												:title="t.label"
+												>{{ t.label }}</span
 											>
-												{{ f.value }}
-											</dd>
+											<span
+												v-if="cellOpens(t)"
+												class="lucide-chevron-right ml-auto size-4 shrink-0 text-ink-gray-4 transition-colors group-hover:text-ink-gray-7"
+												aria-hidden="true"
+											/>
 										</div>
-									</dl>
-								</button>
+										<div class="flex items-baseline gap-1.5 whitespace-nowrap">
+											<span
+												class="type-metric"
+												:class="t.tone === 'red' ? '!text-ink-red-4' : ''"
+												>{{ t.value }}</span
+											>
+											<span
+												v-if="t.pct"
+												class="text-base font-semibold"
+												:class="
+													t.pctTone === 'green'
+														? 'text-ink-green-3'
+														: 'text-ink-gray-5'
+												"
+												>{{ t.pct }}</span
+											>
+										</div>
+										<div
+											v-if="t.desc"
+											class="line-clamp-2 text-sm text-ink-gray-6"
+											:title="t.desc"
+										>
+											{{ t.desc }}
+										</div>
+									</component>
+								</div>
 								<section class="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
 									<div class="flex min-h-7 flex-wrap items-center gap-3">
 										<h2 class="type-section-title">
@@ -637,7 +668,17 @@ const counts = computed(() =>
 
 const sum = computed(() => summarise(filtered.value, ctx.value));
 
-const tiles = computed(() => figureTiles(sum.value, money, { partner: data.value?.is_partner }));
+const tiles = computed(() =>
+	figureTiles(sum.value, money, { partner: data.value?.is_partner, more: true })
+);
+// Bank balance gap and Partners with 85%+ disbursement utilised sit beside Pending utilisation, not in the strip.
+const SIDE = ["gap", "p85"];
+const stripTiles = computed(() => tiles.value.filter((t) => !SIDE.includes(t.key)));
+const sideTiles = computed(() =>
+	tiles.value
+		.filter((t) => SIDE.includes(t.key))
+		.map((t) => ({ ...t, hint: `See what makes up ${t.label.toLowerCase()}` }))
+);
 
 // --- map ------------------------------------------------------------------
 const shade = ref("ap");
@@ -691,7 +732,7 @@ function openRecord(k, r) {
 
 // --- figure drill-down ----------------------------------------------------
 // Clicking a figure tile opens what makes it up for the current selection.
-const METRICS = ["tb", "ap", "di", "ut", "yet", "exp", "bank"];
+const METRICS = ["tb", "ap", "di", "ut", "yet", "exp", "bank", "gap", "p85"];
 // --- operational overview popup -------------------------------------------
 const overviewStat = ref("");
 const overviewOpen = ref(false);
@@ -797,33 +838,47 @@ watch(
 	(v) => v && pending.reload(),
 	{ immediate: true }
 );
-const pendingFigures = computed(() => {
+// The Desk Creche Dashboard's "Pending Utilization Submission" card: how many
+// partners have a submission pending, through the month before End.
+const pendingTile = computed(() => {
 	const list = pending.data?.partners;
 	const cutoff = pending.data?.cutoff;
-	const through = cutoff
-		? new Date(cutoff).toLocaleDateString("en-IN", { month: "short", year: "numeric" })
-		: "—";
 	if (!list)
-		return ["Partners", "Reports not filed", "Most overdue", "Checked through"].map(
-			(label) => ({ label, value: "…" })
-		);
-	const months = list.reduce((n, p) => n + (p.missing_count || 0), 0);
-	const late = list.reduce((n, p) => Math.max(n, p.max_days_overdue || 0), 0);
-	return [
-		{ label: list.length === 1 ? "Partner" : "Partners", value: String(list.length) },
-		{
-			label: months === 1 ? "Report not filed" : "Reports not filed",
-			value: String(months),
-			tone: months ? "!text-ink-amber-3" : "",
-		},
-		{
-			label: "Most overdue",
-			value: late ? `${late} days` : "—",
-			tone: late > 60 ? "!text-ink-red-4" : "",
-		},
-		{ label: "Checked through", value: through },
-	];
+		return {
+			key: "pending",
+			label: "Pending Utilization Submission",
+			wrap: true,
+			value: "…",
+			desc: "Loading",
+		};
+	const n = list.length;
+	const through = cutoff
+		? new Date(cutoff).toLocaleDateString("en-IN", { month: "long", year: "numeric" })
+		: "";
+	return {
+		key: "pending",
+		label: "Pending Utilization Submission",
+		wrap: true,
+		value: String(n),
+		tone: n ? "red" : "",
+		desc: `partner${n === 1 ? "" : "s"}${through ? ` — through ${through}` : ""}`,
+		hint: "See who has reports pending",
+	};
 });
+// In the user's order: Bank balance gap, 85%+, Pending Utilization Submission.
+const cellTiles = computed(() => [
+	...sideTiles.value,
+	...(data.value?.is_partner ? [] : [pendingTile.value]),
+]);
+const cellOpens = (t) => t.value !== "—" && t.value !== "…";
+function openCell(t) {
+	if (!cellOpens(t)) return;
+	if (t.key === "pending") pendingOpen.value = true;
+	else {
+		metric.value = t.key;
+		metricOpen.value = true;
+	}
+}
 
 // --- partner banner -------------------------------------------------------
 const ownBudgets = computed(() => new Set((data.value?.budgets || []).map((_, i) => i)));
