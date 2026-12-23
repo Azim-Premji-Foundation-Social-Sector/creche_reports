@@ -17,14 +17,6 @@
 			<div
 				class="home-bar flex flex-col gap-3 sm:sticky sm:-top-4 sm:z-20 sm:-mx-6 sm:px-6 sm:py-2 sm:grid sm:grid-cols-[repeat(auto-fill,minmax(168px,1fr))] sm:gap-2 lg:grid-cols-5 xl:grid-cols-6"
 			>
-				<!-- Budget MIS's search: find a partner, budget, grant, place or
-				status and filter by it. Full width on a phone, first cell above. -->
-				<HomeSearch v-if="data?.budgets?.length" :index="searchIdx" @pick="pickSearch" />
-				<div
-					v-else-if="!data && !home.error"
-					class="h-9 animate-pulse rounded bg-surface-gray-2 motion-reduce:animate-none sm:h-7"
-					aria-hidden="true"
-				/>
 				<div class="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 sm:contents">
 					<DatePicker
 						v-for="f in DATE_FIELDS"
@@ -399,12 +391,11 @@
 <script setup>
 import { computed, defineAsyncComponent, onBeforeUnmount, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { Button, ErrorMessage, DatePicker, Switch, TabButtons, toast, useCall } from "frappe-ui";
+import { Button, ErrorMessage, DatePicker, Switch, TabButtons, useCall } from "frappe-ui";
 import AppLayout from "@/layouts/AppLayout.vue";
 import Skeleton from "@/components/Skeleton.vue";
 import HomeFacetCard from "@/components/home/HomeFacetCard.vue";
 import HomeOverview from "@/components/home/HomeOverview.vue";
-import HomeSearch from "@/components/home/HomeSearch.vue";
 // The four popups are only needed once a tile/row/state is clicked, so
 // they (with the line-items tree, district maps glue, etc.) load on first
 // open instead of with the page.
@@ -441,7 +432,6 @@ import {
 	nextDue,
 	queryWithSel,
 	sameSet,
-	searchIndex,
 	selFromQuery,
 	rangeLabel,
 	stateDetails,
@@ -586,19 +576,6 @@ function clearAll() {
 	go((n) => LEVELS.forEach((k) => (n[k] = new Set())), { dropDates: true });
 }
 
-// Search pick: filter by that one value. If the other filters leave nothing
-// with it, they are dropped and a toast says so (Budget MIS).
-function pickSearch({ k, v }) {
-	go((n) => {
-		n[k] = new Set([v]);
-		if (inRange.value.some((r) => matches(r, n))) return;
-		const had = LEVELS.some((x) => x !== k && n[x].size);
-		LEVELS.forEach((x) => x !== k && (n[x] = new Set()));
-		if (had)
-			toast.info(`Showing ${v}. The other filters didn't include it, so they were cleared.`);
-	});
-}
-
 // --- records --------------------------------------------------------------
 const records = computed(() => buildRecords(data.value));
 const today = computed(() => data.value?.today || "");
@@ -613,7 +590,6 @@ const filtered = computed(() => inRange.value.filter((r) => matches(r, sel)));
 
 // Each card lists every value in the dates, with the approved amount it has
 // under every OTHER card's filter; empty ones are greyed (Budget MIS).
-const searchIdx = computed(() => searchIndex(inRange.value));
 function optionsFor(k) {
 	const opts = facetChoices(inRange.value, sel, k);
 	// Budget status lists every choice of the field, with 0 for unused ones.

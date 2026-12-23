@@ -345,36 +345,6 @@ export function facetChoices(all, sel, k) {
 	}));
 }
 
-// What the page search suggests: every value of these facets in the records,
-// best (starts-with) matches first, five per facet.
-export const SEARCH_KEYS = ["partner", "budget", "grant", "state", "district", "block", "status"];
-export function searchIndex(recs) {
-	const sets = Object.fromEntries(SEARCH_KEYS.map((k) => [k, new Set()]));
-	for (const r of recs)
-		for (const k of SEARCH_KEYS) {
-			const v = facetValue(r, k);
-			if (v !== "" && v != null) sets[k].add(v);
-		}
-	return SEARCH_KEYS.map((k) => [k, [...sets[k]]]);
-}
-export function searchHits(index, term, perFacet = 5) {
-	const t = term.trim().toLowerCase();
-	if (t.length < 2) return [];
-	const out = [];
-	for (const [k, vals] of index) {
-		const hits = vals
-			.filter((v) => String(v).toLowerCase().includes(t))
-			.sort(
-				(a, b) =>
-					String(b).toLowerCase().startsWith(t) -
-						String(a).toLowerCase().startsWith(t) || String(a).localeCompare(String(b))
-			)
-			.slice(0, perFacet);
-		for (const v of hits) out.push({ k, v, i: out.length });
-	}
-	return out;
-}
-
 // Filters live in the URL (Budget MIS): ?f_partner=A&f_partner=B&from=...&to=...
 // so a filtered view can be shared, survives a reload, and Back undoes a change.
 const asList = (v) => (v == null ? [] : Array.isArray(v) ? v : [v]).filter((x) => x !== "");

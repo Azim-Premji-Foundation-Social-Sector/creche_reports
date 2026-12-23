@@ -339,9 +339,6 @@ export const GUIDE_SECTIONS = [
       <p>The row of boxes at the top sets what the whole page counts.</p>
       <ul>
         <li>${icon(
-			"search"
-		)}<strong>Search</strong> (the first box) - type two letters of a partner, budget, grant ID, state, district, block or status and pick a match to filter the page by it. Arrow keys and Enter work too. If your other filters leave nothing with that match, they are cleared and a message says so.</li>
-        <li>${icon(
 			"calendar"
 		)}<strong>Start</strong> and <strong>End</strong> - the period. With Start blank (it shows <strong>All</strong>) the page starts at the first month of the earliest budget; End defaults to the end of this month.</li>
         <li>${icon(
