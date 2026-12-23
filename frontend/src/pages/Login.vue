@@ -457,7 +457,7 @@ onMounted(async () => {
 		ssoProviders.value = await fetchV2(
 			"creche_reports.api.common.get_social_login_providers",
 			{
-				redirect_to: "/creche-reports/dashboard",
+				redirect_to: "/creche-reports/home",
 			}
 		);
 	} catch (e) {

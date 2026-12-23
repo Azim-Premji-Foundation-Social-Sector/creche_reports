@@ -13,16 +13,16 @@ const routes = [
 	},
 	{
 		path: "/",
-		redirect: "/dashboard",
+		redirect: "/home",
 	},
-	// Dashboard is the only landing page now - an old bookmark/link to the
-	// former standalone Home page still resolves instead of 404ing.
-	{
-		path: "/home",
-		redirect: "/dashboard",
-	},
+	// The Dashboard's URL is /home (user's request); old /dashboard links and
+	// bookmarks still resolve, keeping their filters.
 	{
 		path: "/dashboard",
+		redirect: (to) => ({ path: "/home", query: to.query, hash: to.hash }),
+	},
+	{
+		path: "/home",
 		name: "Dashboard",
 		// The Explore-style Home (modelled on Budget MIS's Home page).
 		component: () => import("@/pages/Home.vue"),
@@ -102,7 +102,7 @@ const routes = [
 	// Dashboard, same as the post-login landing page.
 	{
 		path: "/:pathMatch(.*)*",
-		redirect: "/dashboard",
+		redirect: "/home",
 	},
 ];
 

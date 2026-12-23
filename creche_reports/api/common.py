@@ -33,7 +33,7 @@ def get_social_login_providers(redirect_to: str | None = None):
 	in, same reasoning as get_app_branding above."""
 	from frappe.utils.oauth import get_oauth2_authorize_url, get_oauth_keys
 
-	redirect_to = redirect_to or "/creche-reports/dashboard"
+	redirect_to = redirect_to or "/creche-reports/home"
 	providers = frappe.get_all(
 		"Social Login Key",
 		filters={"enable_social_login": 1},
