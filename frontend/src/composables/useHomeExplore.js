@@ -154,6 +154,16 @@ export function summarise(recs, ctx) {
 			else late += 1;
 		}
 	}
+	// Partners whose utilisation is 85%+ of what was disbursed to them (the old
+	// dashboard's "Partners with 85%+ Disbursement Utilization" card).
+	const byPartner = partnerFlows(recs);
+	let partnersDisbursed = 0;
+	let partners85 = 0;
+	for (const f of byPartner.values())
+		if (f.di > 0) {
+			partnersDisbursed += 1;
+			if (f.ut / f.di >= P85) partners85 += 1;
+		}
 	let bank = null;
 	if (latest.size) {
 		bank = 0;
@@ -166,6 +176,10 @@ export function summarise(recs, ctx) {
 		expectedBank: di - ut,
 		bank,
 		gap: bank == null ? null : bank - (di - ut),
+		// Expected − reported (the "Bank balance gap" tile): + = less in the bank than expected.
+		bankGap: bank == null ? null : di - ut - bank,
+		partners85,
+		partnersDisbursed,
 		creches: sumCreches(ctx.data, budgets),
 		budgets: budgets.size,
 		...activeBudgetTotal(ctx.data, budgets, ctx.statuses),
@@ -173,6 +187,19 @@ export function summarise(recs, ctx) {
 		reportsExpected: expectedDue,
 		late,
 	};
+}
+
+export const P85 = 0.85;
+// Disbursed and utilised per partner: Map(partner -> { di, ut }).
+export function partnerFlows(recs) {
+	const out = new Map();
+	for (const r of recs) {
+		if (!out.has(r.partner)) out.set(r.partner, { di: 0, ut: 0 });
+		const f = out.get(r.partner);
+		f.di += r.di;
+		f.ut += r.ut;
+	}
+	return out;
 }
 
 // The full sanctioned amount (not prorated to the dates) of these budgets - the
@@ -382,7 +409,7 @@ export function sameSet(a, b) {
 
 // The figure-strip tiles for a summary. `words` swaps "Disbursed" for
 // "Received" on a partner's own view. `fmt` formats an amount.
-export function figureTiles(s, fmt, { partner = false, headFiltered = false } = {}) {
+export function figureTiles(s, fmt, { partner = false, headFiltered = false, more = false } = {}) {
 	const disb = partner ? "Received" : "Disbursed";
 	const utOverDi = s.di ? s.ut / s.di : 0;
 	const tiles = [];
@@ -463,6 +490,35 @@ export function figureTiles(s, fmt, { partner = false, headFiltered = false } = 
 						: "Matches expected",
 			}
 		);
+		// Home's own strip only (user's request): the bank gap on its own tile and the
+		// 85%+ partners count (not for a partner, who is only ever one).
+		if (more) {
+			const g = s.bankGap;
+			tiles.push({
+				key: "gap",
+				label: "Bank balance gap",
+				value: g == null ? "—" : fmt(g),
+				tone: g != null && Math.abs(g) >= 1 ? "red" : "",
+				desc:
+					g == null
+						? "No report in this period"
+						: Math.abs(g) < 1
+						? "Matches expected"
+						: g > 0
+						? "Bank below expected"
+						: "Bank above expected",
+			});
+			if (!partner)
+				tiles.push({
+					key: "p85",
+					// The user's wording in full: the title takes two lines (`wrap`) in
+					// place of a description, so the cell stays a tile's height.
+					label: "Partners with 85%+ disbursement utilisation",
+					wrap: true,
+					// Just the count, like the Desk Creche Dashboard's card (user's request).
+					value: String(s.partners85 || 0),
+				});
+		}
 	}
 	// No "Reports" tile (removed at the user's request, 2026-12-22).
 	return tiles;
