@@ -142,7 +142,7 @@ export function summarise(recs, ctx) {
 		([b, m]) => budgets.has(b) && inPeriod(m, ctx.period) && (!months || months.has(m))
 	);
 	const due = ctx.data?.due || [];
-	// Only months whose due date (the 5th of the next month) has passed count
+	// Only months whose due date (Settings' due day of the next month) has passed count
 	// towards "reports in / expected" and "late".
 	let late = 0;
 	let expectedDue = 0;

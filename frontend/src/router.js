@@ -87,7 +87,8 @@ const routes = [
 	{
 		path: "/:doctypeRoute/new",
 		name: "DoctypeNew",
-		component: () => import("@/pages/DoctypeForm.vue"),
+		// DoctypeForm, or a doctype's own new-record page (reminder rules).
+		component: () => import("@/pages/DoctypeFormSwitch.vue"),
 		meta: { remountOnParamChange: true },
 		props: (route) => ({ doctype: route.meta.resolvedDoctype, isNew: true }),
 	},

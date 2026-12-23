@@ -14,6 +14,10 @@ import DoctypeList from "@/pages/DoctypeList.vue";
 
 const CUSTOM_LIST_PAGES = {
 	User: defineAsyncComponent(() => import("@/pages/UsersDirectory.vue")),
+	// A single: its "list" route is the Reminders page (rules, schedule, log).
+	"Creche Reminder Settings": defineAsyncComponent(() =>
+		import("@/pages/UtilisationReminders.vue")
+	),
 };
 
 const props = defineProps({ doctype: { type: String, required: true } });

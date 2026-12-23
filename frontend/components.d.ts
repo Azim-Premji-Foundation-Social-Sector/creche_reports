@@ -45,6 +45,7 @@ declare module 'vue' {
     PendingUtilisationModal: typeof import('./src/components/dashboard/PendingUtilisationModal.vue')['default']
     ProfileMenu: typeof import('./src/components/ProfileMenu.vue')['default']
     ProgrammeFlow: typeof import('./src/components/login/ProgrammeFlow.vue')['default']
+    ReminderTimeline: typeof import('./src/components/reminders/ReminderTimeline.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
     SelectionBar: typeof import('./src/components/SelectionBar.vue')['default']

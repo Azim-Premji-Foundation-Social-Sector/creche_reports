@@ -183,7 +183,8 @@
 						{{ formatDate(ownNext.due) }}.
 					</span>
 					<span class="text-ink-gray-6"
-						>Reports are due on the 5th of the next month.</span
+						>Reports are due on the {{ ordinal(data.due_day || 5) }} of the next
+						month.</span
 					>
 					<Button
 						v-if="newUtilisationPath"
@@ -481,6 +482,7 @@ import {
 } from "@/composables/useHomeExplore";
 import { formatDate, showFullNumbers } from "@/composables/useDashboardFormat";
 import { routeSlugForDoctype } from "@/data/doctypeRoutes";
+import { ordinal } from "@/data/reminders";
 
 const router = useRouter();
 const route = useRoute();
