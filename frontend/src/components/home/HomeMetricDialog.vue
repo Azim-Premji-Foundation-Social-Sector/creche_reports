@@ -301,12 +301,12 @@ const disbLower = computed(() => disbWord.value.toLowerCase());
 
 // What each figure is, how it is worked out, and which columns explain it.
 const SPECS = computed(() => ({
-	// The full budget of the active (not Closed) budgets, whatever the dates.
+	// The full budget of the budgets (active ones unless statuses are chosen), whatever the dates.
 	tb: {
 		label: "Total budget",
 		value: (s) => s.totalBudget,
 		formula: (s) =>
-			`${s.activeBudgets} active budget${
+			`${s.activeBudgets} ${s.totalWord ?? "active "}budget${
 				s.activeBudgets === 1 ? "" : "s"
 			} · their full budget, not limited to the dates`,
 		cols: [

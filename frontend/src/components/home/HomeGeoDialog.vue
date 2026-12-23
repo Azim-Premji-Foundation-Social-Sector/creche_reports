@@ -148,7 +148,31 @@ const level = computed(() => {
 	return last ? NEXT[last.k] : props.start;
 });
 const recs = computed(() => props.records.filter((r) => path.value.every((p) => r[p.k] === p.v)));
-const rows = computed(() => sortRows(groupRows(recs.value, level.value, props.ctx), "largest"));
+// A district or block name can repeat under another state / district. Unless
+// the path already fixes the parent, group within each parent so two areas
+// with the same name stay two rows (as the Operational overview counts them),
+// and carry the parent so a drill or "Filter dashboard" keeps it.
+const PARENTS = { district: ["state"], block: ["state", "district"] };
+const rows = computed(() => {
+	const k = level.value;
+	const parents = (PARENTS[k] || []).filter((p) => !path.value.some((x) => x.k === p));
+	if (!parents.length) return sortRows(groupRows(recs.value, k, props.ctx), "largest");
+	const groups = new Map();
+	for (const r of recs.value) {
+		const id = parents.map((p) => r[p]).join("|");
+		if (!groups.has(id)) groups.set(id, []);
+		groups.get(id).push(r);
+	}
+	const out = [];
+	for (const [id, rs] of groups)
+		for (const row of groupRows(rs, k, props.ctx))
+			out.push({
+				...row,
+				key: `${id}|${row.v}`,
+				parentPath: parents.map((p) => ({ k: p, v: rs[0][p] })),
+			});
+	return sortRows(out, "largest");
+});
 const sum = computed(() => summarise(recs.value, props.ctx));
 const total = computed(() => ({ ...sum.value, cum: sum.value.ut }));
 const tiles = computed(() => figureTiles(sum.value, money, { partner: props.partnerView }));
@@ -158,7 +182,7 @@ const scope = computed(() => (path.value.length ? "" : "Click one to go deeper")
 
 function drill(r) {
 	if (!NEXT[level.value]) return;
-	path.value = [...path.value, { k: level.value, v: r.v }];
+	path.value = [...path.value, ...(r.parentPath || []), { k: level.value, v: r.v }];
 }
 function pickArea(name) {
 	const { unit } = view.value;

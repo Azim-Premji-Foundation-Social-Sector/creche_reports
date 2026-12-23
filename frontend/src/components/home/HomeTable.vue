@@ -6,9 +6,9 @@
 	the headline with its share and a bar, the other figures in a two-column
 	grid - and the Total closes the list as a grey summary card. -->
 	<!-- `list` (beside the map in HomeGeoDialog, where the table would be
-	squeezed - user asked for a list, not cards): from `sm` each row is its name
-	with the figures on the line under it, aligned to one header, so nothing
-	scrolls sideways. -->
+	squeezed - user asked for a list, not cards, then for MINIMAL details): from
+	`sm` one row per value - name (+ late count) over its sub line, then only
+	Approved, Disbursed and Utilised, each with its % under it. -->
 	<!-- Cards have no header row to click, so they get a "Sort by" field and
 	a direction toggle instead (same sort state as the table's headers). -->
 	<div v-if="rows.length > 1" class="mb-2 flex items-center gap-2 sm:hidden">
@@ -39,7 +39,7 @@
 	<ul class="space-y-2 sm:hidden">
 		<li
 			v-for="r in [...shownRows, ...(total ? [{ ...total, isTotal: true }] : [])]"
-			:key="r.isTotal ? '__total' : String(r.v)"
+			:key="r.isTotal ? '__total' : r.key ?? String(r.v)"
 		>
 			<component
 				:is="clickable && !r.isTotal ? 'button' : 'div'"
@@ -135,13 +135,14 @@
 
 	<div v-if="list" class="rounded-lg border border-outline-gray-2 max-sm:hidden">
 		<table class="w-full table-fixed text-base">
+			<colgroup>
+				<col />
+				<col v-for="c in listCols" :key="c.key" class="w-[7.5rem]" />
+				<col v-if="clickable" class="w-8" />
+			</colgroup>
 			<thead class="bg-surface-gray-1">
 				<tr>
-					<th
-						:colspan="listCols.length"
-						class="type-label px-3 pt-2 text-left"
-						:aria-sort="ariaSort(NAME)"
-					>
+					<th class="type-label px-3 py-2 text-left" :aria-sort="ariaSort(NAME)">
 						<SortHeader
 							:label="FACETS[level].label"
 							:sort-key="NAME"
@@ -149,81 +150,105 @@
 							@sort="toggle(NAME)"
 						/>
 					</th>
-				</tr>
-				<tr>
 					<th
 						v-for="c in listCols"
 						:key="c.key"
-						class="type-label px-3 py-1.5 text-left align-bottom"
-						:aria-sort="ariaSort(c.key)"
+						class="type-label px-3 py-2 text-right"
+						:aria-sort="ariaSort(c.sortKey)"
 					>
 						<SortHeader
 							:label="c.label"
-							:sort-key="c.key"
+							:sort-key="c.sortKey"
 							:sort="sort"
-							@sort="toggle(c.key)"
+							align="right"
+							@sort="toggle(c.sortKey)"
 						/>
 					</th>
+					<th v-if="clickable" />
 				</tr>
 			</thead>
-			<tbody
-				v-for="r in [...shownRows, ...(total ? [{ ...total, isTotal: true }] : [])]"
-				:key="r.isTotal ? '__total' : String(r.v)"
-				class="border-t border-outline-gray-2 outline-none"
-				:class="
-					r.isTotal
-						? 'bg-surface-gray-1 font-medium'
-						: clickable
-						? 'cursor-pointer hover:bg-surface-gray-1 focus-visible:bg-surface-gray-2'
-						: ''
-				"
-				:tabindex="clickable && !r.isTotal ? 0 : undefined"
-				@click="clickable && !r.isTotal && $emit('open', r)"
-				@keydown.enter="clickable && !r.isTotal && $emit('open', r)"
-			>
-				<tr>
-					<td :colspan="listCols.length" class="px-3 pt-2.5">
-						<div class="flex items-center gap-2">
+			<tbody>
+				<tr
+					v-for="r in shownRows"
+					:key="r.key ?? String(r.v)"
+					class="border-t border-outline-gray-1 outline-none"
+					:class="
+						clickable
+							? 'cursor-pointer hover:bg-surface-gray-1 focus-visible:bg-surface-gray-2'
+							: ''
+					"
+					:tabindex="clickable ? 0 : undefined"
+					@click="clickable && $emit('open', r)"
+					@keydown.enter="clickable && $emit('open', r)"
+				>
+					<td class="px-3 py-2">
+						<div class="flex min-w-0 items-center gap-2">
 							<span
 								class="truncate font-medium text-ink-gray-9"
 								:title="String(r.label)"
-								>{{ r.isTotal ? "Total" : r.label }}</span
+								>{{ r.label }}</span
 							>
 							<span
-								v-if="r.sub && !r.isTotal"
-								class="min-w-0 truncate text-sm text-ink-gray-5"
-								>{{ r.sub }}</span
+								v-if="r.late"
+								class="shrink-0 text-sm text-ink-amber-3"
+								:title="`${r.late} utilisation reports late`"
+								>{{ r.late }} late</span
 							>
-							<span v-if="reportsCol" class="ml-auto shrink-0">
-								<CellValue :col="reportsCol" :row="r" :max="0" />
-							</span>
-							<span
-								v-if="clickable && !r.isTotal"
-								class="lucide-chevron-right size-4 shrink-0 text-ink-gray-4"
-								:class="reportsCol ? '' : 'ml-auto'"
-								aria-hidden="true"
-							/>
+						</div>
+						<div
+							v-if="r.sub"
+							class="mt-0.5 truncate text-sm text-ink-gray-5"
+							:title="r.sub"
+						>
+							{{ r.sub }}
 						</div>
 					</td>
-				</tr>
-				<tr class="align-top tabular-nums text-ink-gray-7">
-					<td v-for="c in listCols" :key="c.key" class="px-3 pb-2.5 pt-1">
-						<CellValue :col="c" :row="r" :max="0" total />
-						<div
-							v-if="c.key === 'bank' && r.gap != null && Math.abs(r.gap) >= 1"
-							class="text-sm text-ink-red-4"
-						>
-							{{ r.gap > 0 ? "+" : "−" }}{{ money(Math.abs(r.gap)) }} gap
-						</div>
+					<td
+						v-for="c in listCols"
+						:key="c.key"
+						class="px-3 py-2 text-right tabular-nums text-ink-gray-8"
+					>
+						<ListFigure :col="c" :row="r" />
+					</td>
+					<td v-if="clickable" class="pr-3 text-right text-ink-gray-4">
+						<LucideIcon name="chevron-right" class="inline h-4 w-4" />
 					</td>
 				</tr>
 			</tbody>
+			<tfoot v-if="total">
+				<tr
+					class="border-t border-outline-gray-2 bg-surface-gray-1 font-medium text-ink-gray-9"
+				>
+					<td class="px-3 py-2">
+						Total
+						<span v-if="total.late" class="ml-2 text-sm font-normal text-ink-amber-3"
+							>{{ total.late }} late</span
+						>
+					</td>
+					<td
+						v-for="c in listCols"
+						:key="c.key"
+						class="px-3 py-2 text-right tabular-nums"
+					>
+						<ListFigure :col="c" :row="total" />
+					</td>
+					<td v-if="clickable" />
+				</tr>
+			</tfoot>
 		</table>
 	</div>
 
-	<div v-else class="overflow-x-auto rounded-lg border border-outline-gray-2 max-sm:hidden">
+	<div
+		v-else
+		class="rounded-lg border border-outline-gray-2 max-sm:hidden"
+		:class="
+			fill
+				? 'max-h-[36rem] overflow-auto lg:max-h-none lg:min-h-0 lg:flex-1'
+				: 'overflow-x-auto'
+		"
+	>
 		<table class="w-full min-w-[720px] text-base" :class="equal ? 'table-fixed' : ''">
-			<thead class="bg-surface-gray-1">
+			<thead class="bg-surface-gray-1" :class="fill ? 'sticky top-0 z-[2]' : ''">
 				<tr>
 					<th
 						:class="['type-label px-3 py-2 text-left', STICKY, 'bg-surface-gray-1']"
@@ -256,8 +281,8 @@
 			</thead>
 			<tbody>
 				<tr
-					v-for="r in shownRows"
-					:key="String(r.v)"
+					v-for="r in tableRows"
+					:key="r.key ?? String(r.v)"
 					class="group border-t border-outline-gray-1"
 					:class="clickable ? 'cursor-pointer hover:bg-surface-gray-1' : ''"
 					@click="clickable && $emit('open', r)"
@@ -289,7 +314,12 @@
 					</td>
 				</tr>
 			</tbody>
-			<tfoot v-if="total">
+			<tfoot
+				v-if="total"
+				:class="
+					fill ? 'sticky bottom-0 z-[2] shadow-[0_-1px_0_var(--outline-gray-2)]' : ''
+				"
+			>
 				<tr
 					class="border-t border-outline-gray-2 bg-surface-gray-1 font-medium text-ink-gray-9"
 				>
@@ -306,7 +336,13 @@
 			</tfoot>
 		</table>
 	</div>
-	<Button v-if="rows.length > shown" class="mt-2" variant="ghost" @click="shown = Infinity">
+	<Button
+		v-if="rows.length > shown"
+		class="mt-2"
+		:class="fill && !list ? 'sm:hidden' : ''"
+		variant="ghost"
+		@click="shown = Infinity"
+	>
 		Show all {{ rows.length }}
 	</Button>
 </template>
@@ -332,6 +368,9 @@ const props = defineProps({
 	list: { type: Boolean, default: false },
 	// Every column the same width (table-fixed; the chevron column keeps w-8).
 	equal: { type: Boolean, default: false },
+	// Fills a flex column of fixed height (beside Home's map from lg): the
+	// wide table scrolls inside itself, header and total pinned, every row shown.
+	fill: { type: Boolean, default: false },
 	// Starting order, { key, dir } (key "name" = the first column, else a
 	// column key). Default: months newest first (the End date's month on
 	// top - user's request), anything else in the order it was given.
@@ -435,6 +474,7 @@ const sortField = computed({
 
 const shown = ref(25);
 const shownRows = computed(() => sorted.value.slice(0, shown.value));
+const tableRows = computed(() => (props.fill ? sorted.value : shownRows.value));
 
 // Phone cards: utilised is the headline, measured against what it is
 // judged by (disbursed, or approved for an expense head); reports sit in the
@@ -452,13 +492,50 @@ const hero = computed(() => {
 const reportsCol = computed(() => cols.value.find((c) => c.key === "reports") || null);
 // The bank gap rides on the reported balance, a month's running total and
 // a row's share of spend on its headline, so the grid stays in full pairs.
-// The list's figure columns: reports sit on the name line, the gap under
-// the reported bank.
-const listCols = computed(() =>
-	cols.value
-		.filter((c) => !["reports", "gap"].includes(c.key))
-		.map((c) => (c.key === "utDi" || c.key === "utAp" ? { ...c, label: "Utilised %" } : c))
-);
+// The list (beside the map) is kept minimal - user's request: approved,
+// disbursed and utilised, each with its % under it; the bank figures are in
+// the dialog's tiles and in the row's own popup.
+const listCols = computed(() => {
+	const has = (k) => cols.value.some((c) => c.key === k);
+	const di = props.partner ? "Received" : "Disbursed";
+	return [
+		{ key: "ap", sortKey: "ap", label: "Approved" },
+		...(has("diPct") || has("di")
+			? [{ key: "di", sortKey: has("diPct") ? "diPct" : "di", label: di }]
+			: []),
+		{ key: "ut", sortKey: "ut", label: "Utilised" },
+	];
+});
+// Amount, and under it its share: disbursed of approved, utilised of
+// disbursed (of approved for an expense head).
+const ListFigure = defineComponent({
+	props: { col: Object, row: Object },
+	setup(p) {
+		return () => {
+			const r = p.row;
+			if (p.col.key === "ap") return h("div", money(r.ap));
+			const [part, whole] =
+				p.col.key === "di" ? [r.di, r.ap] : [r.ut, props.level === "head" ? r.ap : r.di];
+			const v = whole ? (part / whole) * 100 : 0;
+			const tone =
+				p.col.key === "ut" && v > 100
+					? "text-ink-red-4"
+					: p.col.key === "ut" && v >= 85
+					? "text-ink-green-3"
+					: "text-ink-gray-5";
+			return [
+				h("div", part ? money(part) : h("span", { class: "text-ink-gray-4" }, "—")),
+				part || whole
+					? h(
+							"div",
+							{ class: ["mt-0.5 text-sm font-normal", tone] },
+							pctLabel(part, whole)
+					  )
+					: null,
+			];
+		};
+	},
+});
 const hasCum = computed(() => cols.value.some((c) => c.key === "cum"));
 const cardCols = computed(() =>
 	cols.value.filter(

@@ -214,9 +214,13 @@ def get_home_data(start_date: str | None = None, end_date: str | None = None) ->
 		as_dict=True,
 	)
 	with_items = set()
+	# Full budget per budget = sum of its line items (as the Desk dashboard
+	# does), not the stored total_budget field, which can be stale.
+	item_total: dict[str, float] = {}
 	for it in items:
 		b = budgets[index[it.parent]]
 		with_items.add(it.parent)
+		item_total[it.parent] = item_total.get(it.parent, 0.0) + flt(it.y1) + flt(it.y2) + flt(it.y3)
 		for m, seg in enumerate(segments):
 			amount = _prorata_by_budget_year(it.y1, it.y2, it.y3, b.start_date, b.end_date, [seg])["total"]
 			if amount:
@@ -315,7 +319,7 @@ def get_home_data(start_date: str | None = None, end_date: str | None = None) ->
 			"fy": b.financial_year or "",
 			"start": str(b.start_date or ""),
 			"end": str(b.end_date or ""),
-			"total": flt(b.total_budget),
+			"total": round(item_total.get(b.name, flt(b.total_budget)), 2),
 		}
 		for b in budgets
 	]

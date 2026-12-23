@@ -168,25 +168,30 @@ export function summarise(recs, ctx) {
 		gap: bank == null ? null : bank - (di - ut),
 		creches: sumCreches(ctx.data, budgets),
 		budgets: budgets.size,
-		...activeBudgetTotal(ctx.data, budgets),
+		...activeBudgetTotal(ctx.data, budgets, ctx.statuses),
 		reportsIn,
 		reportsExpected: expectedDue,
 		late,
 	};
 }
 
-// The full sanctioned amount (not prorated to the dates) of the active (not
-// Closed) budgets among these - the "Total budget" tile.
-function activeBudgetTotal(data, budgets) {
+// The full sanctioned amount (not prorated to the dates) of these budgets - the
+// "Total budget" tile. With no Budget status chosen it is the active (not
+// Closed) ones; once statuses are chosen it follows that choice, so picking
+// Closed adds the closed budgets (it ignored the filter before).
+function activeBudgetTotal(data, budgets, statuses) {
+	const chosen = statuses?.size ? statuses : null;
 	let total = 0;
 	let n = 0;
 	for (const b of budgets) {
 		const bud = data?.budgets?.[b];
-		if (!bud || bud.status === "Closed") continue;
+		if (!bud) continue;
+		const status = bud.status || "No status";
+		if (chosen ? !chosen.has(status) : status === "Closed") continue;
 		total += bud.total || 0;
 		n += 1;
 	}
-	return { totalBudget: total, activeBudgets: n };
+	return { totalBudget: total, activeBudgets: n, totalWord: chosen ? "" : "active " };
 }
 
 function sumCreches(data, budgets) {
@@ -401,7 +406,9 @@ export function figureTiles(s, fmt, { partner = false, headFiltered = false } = 
 			key: "tb",
 			label: "Total budget",
 			value: fmt(s.totalBudget || 0),
-			desc: `${s.activeBudgets || 0} active budget${s.activeBudgets === 1 ? "" : "s"}`,
+			desc: `${s.activeBudgets || 0} ${s.totalWord ?? "active "}budget${
+				s.activeBudgets === 1 ? "" : "s"
+			}`,
 		});
 	tiles.push(
 		{
