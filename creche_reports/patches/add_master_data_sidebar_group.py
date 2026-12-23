@@ -23,7 +23,7 @@ ITEMS = [
 	("Budget & Expense Items", "Budget and Expense items list", "list"),
 	("Caregiver Batches", "Caregivers Batch", "users-round"),
 	("Import Template Settings", "Import Template settings", "file-cog"),
-	("Reminder Settings", "Creche Reminder Settings", "bell"),
+	("Utilisation Reminders", "Creche Reminder Settings", "bell"),
 	("Keyboard Shortcuts", "Keyboard Shortcut", "keyboard"),
 	("Sidebar Items", "Creche Sidebar Item", "panel-left"),
 ]

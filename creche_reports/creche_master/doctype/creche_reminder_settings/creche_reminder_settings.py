@@ -5,20 +5,12 @@ from frappe.model.document import Document
 
 
 class CrecheReminderSettings(Document):
-	# begin: auto-generated types
-	# This code is auto-generated. Do not modify anything in this block.
+	def validate(self):
+		from creche_reports.creche_master.doctype.creche_reminder_rule.creche_reminder_rule import (
+			_split_emails,
+		)
+		from creche_reports.utils.report_due import clamp_due_day
 
-	from typing import TYPE_CHECKING
-
-	if TYPE_CHECKING:
-		from frappe.types import DF
-
-		days_before_month_end: DF.Int
-		enable_month_end_reminder: DF.Check
-		last_run_on: DF.Datetime | None
-		last_run_summary: DF.SmallText | None
-		reminder_email_message: DF.TextEditor | None
-		reminder_email_subject: DF.Data | None
-	# end: auto-generated types
-
-	pass
+		self.report_due_day = clamp_due_day(self.report_due_day)
+		self.send_hour = min(max(self.send_hour or 0, 0), 23)
+		self.default_cc = ", ".join(_split_emails(self.default_cc))

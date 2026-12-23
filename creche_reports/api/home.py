@@ -30,6 +30,7 @@ from frappe.utils import flt, getdate, nowdate
 
 from creche_reports.api import permissions as perm
 from creche_reports.api.creche_dashboard import _prorata_by_budget_year
+from creche_reports.utils.report_due import get_report_due_day
 
 FY_MONTHS = [
 	"April",
@@ -45,7 +46,6 @@ FY_MONTHS = [
 	"February",
 	"March",
 ]
-REPORT_DUE_DAY = 5
 NO_HEAD = "Unclassified"
 
 
@@ -111,7 +111,9 @@ def _range(start_date, end_date) -> tuple[date, date]:
 
 def _months_in(start: date, end: date) -> list[dict]:
 	"""Calendar months touching [start, end], each clipped to the range, with
-	the financial year / FY month name a utilisation report files it under."""
+	the financial year / FY month name a utilisation report files it under,
+	and the date that report is due (Creche Reminder Settings > Report Due On)."""
+	due_day = get_report_due_day()
 	out = []
 	y, m = start.year, start.month
 	while date(y, m, 1) <= end:
@@ -127,7 +129,7 @@ def _months_in(start: date, end: date) -> list[dict]:
 				"end": str(min(last, end)),
 				"fy": _current_fy(first),
 				"fy_month": FY_MONTHS[(m - 4) % 12],
-				"due": str(date(nxt.year, nxt.month, REPORT_DUE_DAY)),
+				"due": str(date(nxt.year, nxt.month, due_day)),
 			}
 		)
 		y, m = (y + 1, 1) if m == 12 else (y, m + 1)
@@ -146,7 +148,7 @@ def get_home_data(start_date: str | None = None, end_date: str | None = None) ->
 		"end_date": str(end),
 		"months": months,
 		"today": str(today),
-		"due_day": REPORT_DUE_DAY,
+		"due_day": get_report_due_day(),
 		"is_partner": "Creche Partner" in roles and not perm.is_unrestricted_user(),
 		"budgets": [],
 		"rows": [],

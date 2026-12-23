@@ -15,10 +15,9 @@ doc_events = {
 	# }
 }
 scheduler_events = {
-	"daily": [
-		"creche_reports.api.scheduler.send_utilisation_reminders",
-		"creche_reports.api.scheduler.send_month_end_utilisation_reminders",
-	]
+	# Pending-utilisation reminder rules (api/reminders.py): the first run
+	# after Creche Reminder Settings' send hour does the day's batch.
+	"hourly": ["creche_reports.api.reminders.run_scheduled_reminders"],
 }
 
 # Global Search: rebuilds Global Search Settings' allow-list from every
