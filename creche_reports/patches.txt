@@ -10,3 +10,5 @@ creche_reports.patches.add_admin_sidebar_group
 creche_reports.patches.add_master_data_sidebar_group
 creche_reports.patches.rename_data_import_group_to_tools
 creche_reports.patches.recalculate_budget_totals
+creche_reports.patches.seed_reminder_rules
+creche_reports.patches.set_reminder_setting_defaults

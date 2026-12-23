@@ -359,8 +359,9 @@ const breadcrumbItems = computed(() => {
 		trail.push({ label: listLabel, route: { name: "DoctypeList", params: { doctypeRoute } } });
 		if (route.name !== "DoctypeList") {
 			const isNewRecord = route.name === "DoctypeNew" || route.name === "DataImportNew";
+			// A page may name its new record itself ("New reminder").
 			const recordLabel = isNewRecord
-				? `New ${listLabel}`
+				? pageTitle.value || `New ${listLabel}`
 				: pageTitle.value || route.params.name;
 			// The edit form of a record with its own page: ... / record / Edit
 			if (route.name === "DoctypeEdit") {

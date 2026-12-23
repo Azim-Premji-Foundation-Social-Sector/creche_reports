@@ -7924,6 +7924,7 @@ def _build_filter_segments(filters):
 # ══════════════════════════════════════════════════════════════════════════
 
 from creche_reports.api import permissions as _perm
+from creche_reports.utils.report_due import get_report_due_day
 
 
 def _get_user_permitted_partners():
@@ -9107,6 +9108,9 @@ def get_pending_utilisation_summary(
 	filters = filters or {}
 
 	today = getdate(frappe.utils.nowdate())
+	# A month's report is due on this day of the next month (Creche Reminder
+	# Settings > Report Due On, default 5).
+	due_day = get_report_due_day()
 	if cutoff_date:
 		cutoff = getdate(cutoff_date)
 	else:
@@ -9127,7 +9131,7 @@ def get_pending_utilisation_summary(
 		if m < 1:
 			y -= 1
 			m = 12
-		cutoff = _date(y, m, 5)
+		cutoff = _date(y, m, due_day)
 
 	boundary_month_start = cutoff.replace(day=1)
 
@@ -9270,7 +9274,7 @@ def get_pending_utilisation_summary(
 			if (b["name"], target_fy, target_month) in existing:
 				continue
 
-			deadline = _add_month(month_start).replace(day=5)
+			deadline = _add_month(month_start).replace(day=due_day)
 			days_overdue = (cutoff - deadline).days
 			missing_for_budget.append(
 				{
@@ -9296,7 +9300,7 @@ def get_pending_utilisation_summary(
 					else f"{cursor.year - 1}-{str(cursor.year)[2:]}"
 				)
 				if (b["name"], fy_label, month_name) not in existing:
-					deadline = _add_month(cursor).replace(day=5)
+					deadline = _add_month(cursor).replace(day=due_day)
 					days_overdue = (cutoff - deadline).days
 					missing_for_budget.append(
 						{
@@ -9357,7 +9361,7 @@ def send_pending_utilisation_reminder(partner_id: str, to: str, subject: str, bo
 	# The Pending Utilisation modal's "Send Email" button opens a popup with
 	# the draft pre-filled (partner name, pending months) but editable, then
 	# sends it from here via frappe.sendmail (same mechanism the scheduled
-	# reminder in api/scheduler.py already uses, just triggered now instead
+	# reminder rules in api/reminders.py use, just triggered now instead
 	# of waiting for the next scheduled run) - works the same for every user
 	# regardless of their own machine's mail setup, unlike a mailto: link.
 	if not to:

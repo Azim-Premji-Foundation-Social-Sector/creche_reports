@@ -1,0 +1,128 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-12-23 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "module": "Creche Master",
+ "name": "Creche Reminder Log",
+ "owner": "Administrator",
+ "modified": "2026-12-23 00:00:00.000000",
+ "modified_by": "Administrator",
+ "title_field": "subject",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "in_create": 1,
+ "states": [],
+ "links": [],
+ "permissions": [
+  {
+   "read": 1,
+   "delete": 1,
+   "role": "System Manager",
+   "export": 1,
+   "report": 1,
+   "print": 1
+  }
+ ],
+ "field_order": [
+  "rule",
+  "rule_name",
+  "status",
+  "is_test",
+  "column_break_a",
+  "partner_id",
+  "partner_name",
+  "sent_on",
+  "section_break_b",
+  "recipients",
+  "cc",
+  "subject",
+  "months",
+  "error"
+ ],
+ "fields": [
+  {
+   "fieldname": "rule",
+   "fieldtype": "Link",
+   "label": "Reminder",
+   "options": "Creche Reminder Rule",
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "rule_name",
+   "fieldtype": "Data",
+   "label": "Reminder Name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Sent\nFailed\nNo email",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "is_test",
+   "fieldtype": "Check",
+   "label": "Test Email"
+  },
+  {
+   "fieldname": "column_break_a",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "partner_id",
+   "fieldtype": "Link",
+   "label": "Partner",
+   "options": "Creche Partners",
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "partner_name",
+   "fieldtype": "Data",
+   "label": "Partner Name"
+  },
+  {
+   "fieldname": "sent_on",
+   "fieldtype": "Date",
+   "label": "Sent On",
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "section_break_b",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "recipients",
+   "fieldtype": "Small Text",
+   "label": "To"
+  },
+  {
+   "fieldname": "cc",
+   "fieldtype": "Small Text",
+   "label": "CC"
+  },
+  {
+   "fieldname": "subject",
+   "fieldtype": "Data",
+   "label": "Subject",
+   "length": 500
+  },
+  {
+   "fieldname": "months",
+   "fieldtype": "Small Text",
+   "label": "Months Reminded"
+  },
+  {
+   "fieldname": "error",
+   "fieldtype": "Small Text",
+   "label": "Error"
+  }
+ ]
+}

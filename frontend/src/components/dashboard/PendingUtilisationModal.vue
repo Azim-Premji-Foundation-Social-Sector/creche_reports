@@ -190,7 +190,7 @@
   a shared office desktop, or a server/VM accessed remotely) a mailto: link
   just opens a blank tab with nothing in it and no indication anything went
   wrong. This sends the email itself (same frappe.sendmail mechanism the
-  scheduled reminder in api/scheduler.py already uses), with the draft
+  scheduled reminder rules in api/reminders.py use), with the draft
   editable here first so the user can adjust the wording before it goes. -->
 	<Dialog v-model="draftOpen" :options="{ title: 'Reminder Email', size: 'lg' }">
 		<template #body-content>
@@ -305,16 +305,18 @@ const isOpen = computed({
 	set: (v) => emit("update:modelValue", v),
 });
 
-// Shown label only - the backend's own `cutoff` (the 5th of LAST month)
+// Shown label only - the backend's own `cutoff` (the due day of LAST month)
 // still drives every actual check below (which months count as missing,
 // days overdue, etc.) and is never changed. This just reframes what's
 // displayed as "the 5th of this month" (today's month) rather than the
 // month being checked, since that's the date partners actually see as
 // their current deadline, even though what's actually being verified is
 // still last month's submission.
+// The day comes from the backend's cutoff (Settings' "Report Due On").
 const displayCutoff = computed(() => {
 	const now = new Date();
-	return new Date(now.getFullYear(), now.getMonth(), 5);
+	const day = Number(String(props.cutoff).slice(8, 10)) || 5;
+	return new Date(now.getFullYear(), now.getMonth(), day);
 });
 
 // The backend sends full month names ("September") - kept as-is for the
