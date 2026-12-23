@@ -39,7 +39,7 @@
 	<ul class="space-y-2 sm:hidden">
 		<li
 			v-for="r in [...shownRows, ...(total ? [{ ...total, isTotal: true }] : [])]"
-			:key="r.isTotal ? '__total' : String(r.v)"
+			:key="r.isTotal ? '__total' : r.key ?? String(r.v)"
 		>
 			<component
 				:is="clickable && !r.isTotal ? 'button' : 'div'"
@@ -170,7 +170,7 @@
 			<tbody>
 				<tr
 					v-for="r in shownRows"
-					:key="String(r.v)"
+					:key="r.key ?? String(r.v)"
 					class="border-t border-outline-gray-1 outline-none"
 					:class="
 						clickable
@@ -282,7 +282,7 @@
 			<tbody>
 				<tr
 					v-for="r in tableRows"
-					:key="String(r.v)"
+					:key="r.key ?? String(r.v)"
 					class="group border-t border-outline-gray-1"
 					:class="clickable ? 'cursor-pointer hover:bg-surface-gray-1' : ''"
 					@click="clickable && $emit('open', r)"

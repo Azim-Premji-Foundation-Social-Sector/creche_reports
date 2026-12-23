@@ -629,12 +629,19 @@ function optionsFor(k) {
 	const rank = (v) => (order.includes(v) ? order.indexOf(v) : order.length);
 	return all.sort((a, b) => rank(a.v) - rank(b.v));
 }
+// A district/block name can repeat under another state/district, so count them
+// with their parents (as the Desk Creche Dashboard does) - by name alone two
+// different blocks called the same were counted once.
+const COUNT_KEY = {
+	district: (r) => (r.district ? `${r.state}|${r.district}` : ""),
+	block: (r) => (r.block ? `${r.state}|${r.district}|${r.block}` : ""),
+};
 const counts = computed(() =>
 	Object.fromEntries(
-		LEVELS.map((k) => [
-			k,
-			new Set(filtered.value.map((r) => r[k]).filter((v) => v !== "")).size,
-		])
+		LEVELS.map((k) => {
+			const key = COUNT_KEY[k] || ((r) => r[k]);
+			return [k, new Set(filtered.value.map(key).filter((v) => v !== "")).size];
+		})
 	)
 );
 
