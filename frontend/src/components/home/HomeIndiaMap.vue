@@ -5,7 +5,8 @@
 	and its amount; clicking a state with data emits `select`. The `selected`
 	state stays full colour while the rest fade. Built on the same vendored
 	SVG as the old dashboard's IndiaMap.vue. Pass `svg` (a state's district map
-	from assets/district-maps) to shade districts instead; names are matched
+	from assets/district-maps, or a district's block map from assets/block-maps)
+	to shade those instead; names are matched
 	ignoring case/punctuation, and areas with figures but no shape are listed
 	under the map. -->
 	<div class="flex h-full min-h-0 flex-col">
@@ -130,7 +131,10 @@
 							Reports {{ hd.reportsIn }}/{{ hd.reportsExpected }}
 						</span>
 					</div>
-					<p class="rounded-b-lg bg-surface-gray-1 px-3 py-1.5 text-xs text-ink-gray-5">
+					<p
+						v-if="childUnit"
+						class="rounded-b-lg bg-surface-gray-1 px-3 py-1.5 text-xs text-ink-gray-5"
+					>
 						{{
 							hovered === selected
 								? `Showing this ${unit}`
@@ -167,7 +171,7 @@ const props = defineProps({
 	svg: { type: String, default: "" }, // another map's markup; default India
 	place: { type: String, default: "India" }, // what the map shows, for aria
 	unit: { type: String, default: "state" }, // what one shape is
-	childUnit: { type: String, default: "districts" }, // what a click opens
+	childUnit: { type: String, default: "districts" }, // what a click opens; "" = nothing
 });
 const emit = defineEmits(["select"]);
 
@@ -286,7 +290,7 @@ function paint() {
 		path.style.stroke = SURFACE[mode.value];
 		path.style.strokeWidth = name === props.selected ? "1.5" : "0.5";
 		path.style.opacity = faded ? "0.35" : "1";
-		path.style.cursor = v ? "pointer" : "default";
+		path.style.cursor = v && props.childUnit ? "pointer" : "default";
 		path.style.transition = "opacity 0.15s";
 		if (!root) continue;
 		let b;

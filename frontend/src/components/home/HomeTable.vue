@@ -5,18 +5,13 @@
 	<!-- Phone: each row is a card - name and report status on top, utilised as
 	the headline with its share and a bar, the other figures in a two-column
 	grid - and the Total closes the list as a grey summary card. -->
-	<!-- `cards` keeps the card list at every width (used where the table would
-	be squeezed, e.g. beside the map in HomeGeoDialog), two to a row from sm. -->
-	<!-- In `cards` mode every card is the same size (auto-rows-fr + h-full) and
-	compact (user asked for smaller cards): phone-size text, tight padding,
-	as many ~13rem columns as fit. -->
+	<!-- `list` (beside the map in HomeGeoDialog, where the table would be
+	squeezed - user asked for a list, not cards): from `sm` each row is its name
+	with the figures on the line under it, aligned to one header, so nothing
+	scrolls sideways. -->
 	<!-- Cards have no header row to click, so they get a "Sort by" field and
 	a direction toggle instead (same sort state as the table's headers). -->
-	<div
-		v-if="rows.length > 1"
-		class="mb-2 flex items-center gap-2"
-		:class="cards ? '' : 'sm:hidden'"
-	>
+	<div v-if="rows.length > 1" class="mb-2 flex items-center gap-2 sm:hidden">
 		<span class="type-label shrink-0">Sort by</span>
 		<Select
 			v-model="sortField"
@@ -41,24 +36,16 @@
 			</template>
 		</Button>
 	</div>
-	<ul
-		:class="
-			cards
-				? 'grid auto-rows-fr gap-2 sm:grid-cols-[repeat(auto-fill,minmax(13rem,1fr))]'
-				: 'space-y-2 sm:hidden'
-		"
-	>
+	<ul class="space-y-2 sm:hidden">
 		<li
-			:class="cards ? 'h-full' : ''"
 			v-for="r in [...shownRows, ...(total ? [{ ...total, isTotal: true }] : [])]"
 			:key="r.isTotal ? '__total' : String(r.v)"
 		>
 			<component
 				:is="clickable && !r.isTotal ? 'button' : 'div'"
 				:type="clickable && !r.isTotal ? 'button' : undefined"
-				class="block w-full rounded-lg border text-left"
+				class="block w-full rounded-lg border p-3 text-left"
 				:class="[
-					cards ? 'h-full px-2 py-1.5' : 'p-3',
 					r.isTotal
 						? 'border-outline-gray-2 bg-surface-gray-1'
 						: clickable
@@ -69,47 +56,34 @@
 			>
 				<div class="flex items-start gap-2">
 					<div class="min-w-0 flex-1">
-						<div
-							class="truncate font-medium text-ink-gray-9"
-							:class="cards ? 'text-sm leading-tight' : ''"
-							:title="String(r.label)"
-						>
+						<div class="truncate font-medium text-ink-gray-9" :title="String(r.label)">
 							{{ r.isTotal ? "Total" : r.label }}
 						</div>
 						<div
 							v-if="r.sub && !r.isTotal"
-							class="truncate text-ink-gray-5"
-							:class="cards ? 'text-xs leading-tight' : 'mt-0.5 text-sm'"
+							class="truncate text-ink-gray-5 mt-0.5 text-sm"
 						>
 							{{ r.sub }}
 						</div>
 					</div>
 					<span
 						v-if="reportsCol"
-						class="shrink-0 tabular-nums text-ink-gray-7"
-						:class="cards ? 'text-xs' : 'text-base'"
+						class="shrink-0 tabular-nums text-ink-gray-7 text-base"
 					>
 						<CellValue :col="reportsCol" :row="r" :max="0" />
 					</span>
 					<span
 						v-if="clickable && !r.isTotal"
-						class="lucide-chevron-right shrink-0 text-ink-gray-4"
-						:class="cards ? 'size-3.5' : 'mt-0.5 size-4'"
+						class="lucide-chevron-right shrink-0 text-ink-gray-4 mt-0.5 size-4"
 						aria-hidden="true"
 					/>
 				</div>
 
-				<div class="flex items-end justify-between gap-3" :class="cards ? 'mt-1' : 'mt-3'">
-					<div class="min-w-0" :class="cards ? 'flex items-baseline gap-1.5' : ''">
+				<div class="flex items-end justify-between gap-3 mt-3">
+					<div class="min-w-0">
 						<div class="type-card-title !text-ink-gray-5">Utilised</div>
 						<div class="flex items-baseline gap-2">
-							<span
-								class="tabular-nums"
-								:class="
-									cards ? 'text-sm font-semibold text-ink-gray-9' : 'type-metric'
-								"
-								>{{ money(r.ut) }}</span
-							>
+							<span class="tabular-nums type-metric">{{ money(r.ut) }}</span>
 							<span
 								v-if="share && r.share != null"
 								class="text-sm tabular-nums text-ink-gray-5"
@@ -117,17 +91,11 @@
 							>
 						</div>
 					</div>
-					<div
-						v-if="hero"
-						class="text-right"
-						:class="cards ? 'text-xs' : 'pb-0.5 text-base'"
-					>
+					<div v-if="hero" class="text-right pb-0.5 text-base">
 						<span class="font-semibold tabular-nums" :class="heroTone(r)">{{
 							pctLabel(...hero.get(r))
 						}}</span>
-						<span class="ml-1 text-ink-gray-5" :class="cards ? '' : 'text-sm'">{{
-							hero.of
-						}}</span>
+						<span class="ml-1 text-ink-gray-5 text-sm">{{ hero.of }}</span>
 					</div>
 					<div v-else-if="hasCum" class="pb-0.5 text-right text-base">
 						<span class="font-semibold tabular-nums text-ink-gray-8">{{
@@ -136,11 +104,7 @@
 						<span class="ml-1 text-sm text-ink-gray-5">so far this year</span>
 					</div>
 				</div>
-				<div
-					v-if="hero"
-					class="rounded-full bg-surface-gray-2"
-					:class="cards ? 'mt-0.5 h-1' : 'mt-2 h-1.5'"
-				>
+				<div v-if="hero" class="rounded-full bg-surface-gray-2 mt-2 h-1.5">
 					<div
 						class="h-full rounded-full"
 						:class="heroOver(r) ? 'bg-red-400' : 'bg-blue-400'"
@@ -150,24 +114,16 @@
 
 				<dl
 					v-if="cardCols.length"
-					class="grid grid-cols-2 gap-x-4 border-t border-outline-gray-1"
-					:class="cards ? 'mt-1 gap-y-0.5 pt-1' : 'mt-3 gap-y-2.5 pt-3'"
+					class="grid grid-cols-2 gap-x-4 border-t border-outline-gray-1 mt-3 gap-y-2.5 pt-3"
 				>
 					<div v-for="c in cardCols" :key="c.key" class="min-w-0">
-						<dt
-							class="truncate text-ink-gray-5"
-							:class="cards ? 'text-2xs leading-tight' : 'text-sm'"
-						>
+						<dt class="truncate text-ink-gray-5 text-sm">
 							{{ c.label }}
 						</dt>
-						<dd
-							class="truncate tabular-nums text-ink-gray-8"
-							:class="cards ? 'text-xs leading-tight' : 'mt-0.5 text-base'"
-						>
+						<dd class="truncate tabular-nums text-ink-gray-8 mt-0.5 text-base">
 							<CellValue :col="c" :row="r" :max="0" total /><span
 								v-if="c.key === 'bank' && r.gap != null && Math.abs(r.gap) >= 1"
-								class="ml-1 text-ink-red-4"
-								:class="cards ? 'text-xs' : 'text-sm'"
+								class="ml-1 text-ink-red-4 text-sm"
 								>{{ r.gap > 0 ? "+" : "−" }}{{ money(Math.abs(r.gap)) }} gap</span
 							>
 						</dd>
@@ -177,10 +133,95 @@
 		</li>
 	</ul>
 
-	<div
-		v-if="!cards"
-		class="overflow-x-auto rounded-lg border border-outline-gray-2 max-sm:hidden"
-	>
+	<div v-if="list" class="rounded-lg border border-outline-gray-2 max-sm:hidden">
+		<table class="w-full table-fixed text-base">
+			<thead class="bg-surface-gray-1">
+				<tr>
+					<th
+						:colspan="listCols.length"
+						class="type-label px-3 pt-2 text-left"
+						:aria-sort="ariaSort(NAME)"
+					>
+						<SortHeader
+							:label="FACETS[level].label"
+							:sort-key="NAME"
+							:sort="sort"
+							@sort="toggle(NAME)"
+						/>
+					</th>
+				</tr>
+				<tr>
+					<th
+						v-for="c in listCols"
+						:key="c.key"
+						class="type-label px-3 py-1.5 text-left align-bottom"
+						:aria-sort="ariaSort(c.key)"
+					>
+						<SortHeader
+							:label="c.label"
+							:sort-key="c.key"
+							:sort="sort"
+							@sort="toggle(c.key)"
+						/>
+					</th>
+				</tr>
+			</thead>
+			<tbody
+				v-for="r in [...shownRows, ...(total ? [{ ...total, isTotal: true }] : [])]"
+				:key="r.isTotal ? '__total' : String(r.v)"
+				class="border-t border-outline-gray-2 outline-none"
+				:class="
+					r.isTotal
+						? 'bg-surface-gray-1 font-medium'
+						: clickable
+						? 'cursor-pointer hover:bg-surface-gray-1 focus-visible:bg-surface-gray-2'
+						: ''
+				"
+				:tabindex="clickable && !r.isTotal ? 0 : undefined"
+				@click="clickable && !r.isTotal && $emit('open', r)"
+				@keydown.enter="clickable && !r.isTotal && $emit('open', r)"
+			>
+				<tr>
+					<td :colspan="listCols.length" class="px-3 pt-2.5">
+						<div class="flex items-center gap-2">
+							<span
+								class="truncate font-medium text-ink-gray-9"
+								:title="String(r.label)"
+								>{{ r.isTotal ? "Total" : r.label }}</span
+							>
+							<span
+								v-if="r.sub && !r.isTotal"
+								class="min-w-0 truncate text-sm text-ink-gray-5"
+								>{{ r.sub }}</span
+							>
+							<span v-if="reportsCol" class="ml-auto shrink-0">
+								<CellValue :col="reportsCol" :row="r" :max="0" />
+							</span>
+							<span
+								v-if="clickable && !r.isTotal"
+								class="lucide-chevron-right size-4 shrink-0 text-ink-gray-4"
+								:class="reportsCol ? '' : 'ml-auto'"
+								aria-hidden="true"
+							/>
+						</div>
+					</td>
+				</tr>
+				<tr class="align-top tabular-nums text-ink-gray-7">
+					<td v-for="c in listCols" :key="c.key" class="px-3 pb-2.5 pt-1">
+						<CellValue :col="c" :row="r" :max="0" total />
+						<div
+							v-if="c.key === 'bank' && r.gap != null && Math.abs(r.gap) >= 1"
+							class="text-sm text-ink-red-4"
+						>
+							{{ r.gap > 0 ? "+" : "−" }}{{ money(Math.abs(r.gap)) }} gap
+						</div>
+					</td>
+				</tr>
+			</tbody>
+		</table>
+	</div>
+
+	<div v-else class="overflow-x-auto rounded-lg border border-outline-gray-2 max-sm:hidden">
 		<table class="w-full min-w-[720px] text-base" :class="equal ? 'table-fixed' : ''">
 			<thead class="bg-surface-gray-1">
 				<tr>
@@ -287,8 +328,8 @@ const props = defineProps({
 	share: { type: Boolean, default: false },
 	// A partner's own view says "Received" for what the finance team disbursed.
 	partner: { type: Boolean, default: false },
-	// Cards instead of the table at every width.
-	cards: { type: Boolean, default: false },
+	// A list instead of the wide table from `sm` (beside the state popup's map).
+	list: { type: Boolean, default: false },
 	// Every column the same width (table-fixed; the chevron column keeps w-8).
 	equal: { type: Boolean, default: false },
 	// Starting order, { key, dir } (key "name" = the first column, else a
@@ -411,6 +452,13 @@ const hero = computed(() => {
 const reportsCol = computed(() => cols.value.find((c) => c.key === "reports") || null);
 // The bank gap rides on the reported balance, a month's running total and
 // a row's share of spend on its headline, so the grid stays in full pairs.
+// The list's figure columns: reports sit on the name line, the gap under
+// the reported bank.
+const listCols = computed(() =>
+	cols.value
+		.filter((c) => !["reports", "gap"].includes(c.key))
+		.map((c) => (c.key === "utDi" || c.key === "utAp" ? { ...c, label: "Utilised %" } : c))
+);
 const hasCum = computed(() => cols.value.some((c) => c.key === "cum"));
 const cardCols = computed(() =>
 	cols.value.filter(
