@@ -602,7 +602,12 @@ function pickSearch({ k, v }) {
 // --- records --------------------------------------------------------------
 const records = computed(() => buildRecords(data.value));
 const today = computed(() => data.value?.today || "");
-const ctx = computed(() => ({ data: data.value, period: { ...period }, today: today.value }));
+const ctx = computed(() => ({
+	data: data.value,
+	period: { ...period },
+	today: today.value,
+	statuses: new Set(sel.status), // the Total budget tile follows the Budget status filter
+}));
 const inRange = computed(() => records.value.filter((r) => inPeriod(r.m, period)));
 const filtered = computed(() => inRange.value.filter((r) => matches(r, sel)));
 
