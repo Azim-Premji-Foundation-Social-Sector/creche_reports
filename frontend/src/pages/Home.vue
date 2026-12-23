@@ -199,8 +199,17 @@
 					v-if="!filtered.length"
 					class="rounded-lg border border-outline-gray-1 py-10 text-center text-base text-ink-gray-6"
 				>
-					Nothing has all of these.
-					<Button variant="ghost" @click="clearAll">Clear all filters</Button>
+					<template v-if="anyChosen">
+						Nothing has all of these.
+						<Button variant="ghost" @click="clearAll">Clear all filters</Button>
+					</template>
+					<!-- Only the default (Active) filter is on: offer the other statuses. -->
+					<template v-else>
+						No active budgets between these dates.
+						<Button variant="ghost" @click="go((n) => (n.status = new Set()))"
+							>Show every budget status</Button
+						>
+					</template>
 				</div>
 
 				<template v-else>
@@ -433,6 +442,8 @@ import {
 	queryWithSel,
 	sameSet,
 	selFromQuery,
+	DEFAULT_SEL,
+	isDefaultSel,
 	rangeLabel,
 	stateDetails,
 	summarise,
@@ -571,9 +582,12 @@ function onPanel(k, open) {
 
 // The dates are filters too (user's request): Clear puts Start back to "All"
 // and End back to its default.
-const anyChosen = computed(() => !!(qFrom.value || qTo.value) || LEVELS.some((k) => sel[k].size));
+// Clear goes back to the defaults (Budget status = Active), not to "nothing".
+const anyChosen = computed(
+	() => !!(qFrom.value || qTo.value) || LEVELS.some((k) => !isDefaultSel(sel, k))
+);
 function clearAll() {
-	go((n) => LEVELS.forEach((k) => (n[k] = new Set())), { dropDates: true });
+	go((n) => LEVELS.forEach((k) => (n[k] = new Set(DEFAULT_SEL[k] || []))), { dropDates: true });
 }
 
 // --- records --------------------------------------------------------------
