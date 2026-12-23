@@ -30,7 +30,6 @@ declare module 'vue' {
     HomeMonthChart: typeof import('./src/components/home/HomeMonthChart.vue')['default']
     HomeOverview: typeof import('./src/components/home/HomeOverview.vue')['default']
     HomeRecordDialog: typeof import('./src/components/home/HomeRecordDialog.vue')['default']
-    HomeSearch: typeof import('./src/components/home/HomeSearch.vue')['default']
     HomeTable: typeof import('./src/components/home/HomeTable.vue')['default']
     IndiaMap: typeof import('./src/components/dashboard/IndiaMap.vue')['default']
     LineItemsTable: typeof import('./src/components/dashboard/LineItemsTable.vue')['default']
