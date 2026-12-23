@@ -29,6 +29,7 @@ scheduler_events = {
 after_migrate = [
 	"creche_reports.api.sidebar.ensure_global_search_doctypes",
 	"creche_reports.api.sidebar.ensure_default_sidebar_items",
+	"creche_reports.api.sidebar.ensure_app_shortcuts",
 	"creche_reports.api.sidebar.sync_desktop_icon_logo",
 	"creche_reports.api.sidebar.hide_other_desktop_icons",
 	"creche_reports.api.keyboard_shortcuts.ensure_default_keyboard_shortcuts",

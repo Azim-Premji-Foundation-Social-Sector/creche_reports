@@ -98,13 +98,14 @@ export default defineConfig({
 				// out on purpose: ~1 MB that only the guide page needs.)
 				// Rarely-used chunks are fetched on demand instead of being
 				// downloaded up front on a first visit: the per-state district
-				// maps (one chunk per state, ~1 MB together) and the ~1 MB
+				// and block maps (one chunk per state) and the ~1 MB
 				// rich-text editor chunk (editor-*.js, only forms with a Text
 				// Editor field load it).
 				globIgnores: [
 					"**/assets/editor-*.js",
 					"**/assets/icon-nodes-*.js",
 					...STATE_CHUNKS.map((s) => `**/assets/${s}-*.js`),
+					"**/assets/blocks-*.js",
 				],
 			},
 			manifest: {
@@ -113,7 +114,7 @@ export default defineConfig({
 				description:
 					"Budgets, disbursement and utilisation reporting for Azim Premji Foundation creche partners.",
 				id: "/creche-reports/",
-				start_url: "/creche-reports/dashboard",
+				start_url: "/creche-reports/home",
 				scope: "/creche-reports/",
 				display: "standalone",
 				background_color: "#ffffff",

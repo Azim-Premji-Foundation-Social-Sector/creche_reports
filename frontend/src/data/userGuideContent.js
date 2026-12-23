@@ -349,7 +349,7 @@ export const GUIDE_SECTIONS = [
 		)}<strong>Budget status</strong>, <strong>Partners</strong>, <strong>Budget references</strong>, <strong>Grant IDs</strong>, <strong>States</strong>, <strong>Districts</strong>, <strong>Blocks</strong> - click one to pick values. Each value shows its approved budget under your other filters, the ones you picked come first and then the largest; values your other filters leave empty are hidden (greyed out while you search). The list has a search box, <strong>Select all</strong> and <strong>Clear</strong>, and <strong>Done</strong> closes it. The box then shows your choice (or how many you chose) with an <strong>x</strong> to remove it.</li>
         <li>${icon(
 			"eraser"
-		)}<strong>Clear filters</strong> removes every choice at once. If your filters leave nothing, the page says so and offers <strong>Clear all filters</strong>.</li>
+		)}<strong>Clear filters</strong> removes every choice at once, including the Start and End dates. If your filters leave nothing, the page says so and offers <strong>Clear all filters</strong>.</li>
         <li>${icon(
 			"link"
 		)}Your dates and filters are kept in the page address: reload or bookmark it, or send the link to a colleague, and the page opens the same way. Your browser's <strong>Back</strong> button undoes the last change (everything picked in one filter list counts as one change).</li>
