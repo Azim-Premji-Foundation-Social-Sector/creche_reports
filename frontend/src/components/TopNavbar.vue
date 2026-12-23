@@ -345,6 +345,7 @@ const breadcrumbItems = computed(() => {
 	if (
 		route.name === "DoctypeList" ||
 		route.name === "DoctypeForm" ||
+		route.name === "DoctypeEdit" ||
 		route.name === "DoctypeNew" ||
 		isDataImport
 	) {
@@ -358,9 +359,20 @@ const breadcrumbItems = computed(() => {
 		trail.push({ label: listLabel, route: { name: "DoctypeList", params: { doctypeRoute } } });
 		if (route.name !== "DoctypeList") {
 			const isNewRecord = route.name === "DoctypeNew" || route.name === "DataImportNew";
-			trail.push({
-				label: isNewRecord ? `New ${listLabel}` : pageTitle.value || route.params.name,
-			});
+			const recordLabel = isNewRecord
+				? `New ${listLabel}`
+				: pageTitle.value || route.params.name;
+			// The edit form of a record with its own page: ... / record / Edit
+			if (route.name === "DoctypeEdit") {
+				trail.push({
+					label: recordLabel,
+					route: {
+						name: "DoctypeForm",
+						params: { doctypeRoute, name: route.params.name },
+					},
+				});
+				trail.push({ label: "Edit" });
+			} else trail.push({ label: recordLabel });
 		}
 		return trail;
 	}

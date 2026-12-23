@@ -11,7 +11,7 @@
   districts / blocks). Search everything and the Name, Email and Role
   filters work on that list in the browser; the Filter popover filters User
   fields on the server. Users show as cards (photo or initials, name, email,
-  date added); a card opens a side panel with the details. Add user opens a
+  date added); a card opens the user's own page (pages/UserProfile.vue). Add user opens a
   quick form (components/users/NewUserDialog.vue).
 -->
 <template>
@@ -131,7 +131,7 @@
 				:key="u.name"
 				type="button"
 				class="ud-card"
-				:class="{ disabled: !u.enabled, current: selected?.name === u.name }"
+				:class="{ disabled: !u.enabled }"
 				@click="open(u)"
 			>
 				<span class="ud-photo">
@@ -154,180 +154,6 @@
 			</button>
 		</div>
 
-		<!-- Side panel -->
-		<Teleport to="body">
-			<Transition name="ud-fade">
-				<div v-if="selected" class="ud-backdrop" @click="close" />
-			</Transition>
-			<Transition name="ud-slide">
-				<aside
-					v-if="selected"
-					class="ud-panel"
-					role="dialog"
-					aria-modal="true"
-					:aria-label="selected.full_name"
-				>
-					<div class="flex items-start gap-3 border-b border-outline-gray-1 p-5">
-						<Avatar
-							:image="selected.user_image"
-							:label="selected.full_name"
-							size="2xl"
-						/>
-						<div class="min-w-0 flex-1">
-							<h2 class="type-section-title truncate">{{ selected.full_name }}</h2>
-							<p class="truncate text-base text-ink-gray-5">{{ selected.email }}</p>
-							<p class="mt-1.5 flex items-center gap-1.5 text-sm text-ink-gray-7">
-								<span
-									class="ud-dot"
-									:class="{ off: !selected.enabled }"
-									aria-hidden="true"
-								/>
-								{{ selected.enabled ? "Active" : "Disabled" }} ·
-								{{ selected.user_type }}
-							</p>
-						</div>
-						<Button variant="ghost" label="Close" @click="close">
-							<LucideIcon name="x" class="h-4 w-4" />
-						</Button>
-					</div>
-
-					<div class="flex-1 space-y-6 overflow-y-auto p-5">
-						<section>
-							<h3 class="ud-section">Roles</h3>
-							<div v-if="selected.roles.length" class="flex flex-wrap gap-1.5">
-								<span v-for="r in selected.roles" :key="r" class="ud-chip">{{
-									r
-								}}</span>
-							</div>
-							<p v-else class="text-base text-ink-gray-5">No roles assigned.</p>
-						</section>
-
-						<section>
-							<h3 class="ud-section">Data access</h3>
-							<p v-if="selected.access.all" class="text-base text-ink-gray-8">
-								All data. Their role sees every partner and budget.
-							</p>
-							<template v-else-if="selected.access.count">
-								<p class="mb-2 text-base text-ink-gray-8">
-									{{ accessText(selected) }}
-								</p>
-								<ul class="ud-units">
-									<template v-for="g in selected.access.groups" :key="g.doctype">
-										<li class="ud-units-head">
-											{{ GROUP_LABELS[g.doctype] }}
-										</li>
-										<li v-for="item in g.items" :key="item.name">
-											<span class="truncate">{{ item.label }}</span>
-											<span
-												v-if="item.label !== item.name"
-												class="shrink-0 text-ink-gray-5"
-												>{{ item.name }}</span
-											>
-										</li>
-									</template>
-								</ul>
-							</template>
-							<p v-else class="text-base text-ink-gray-8">
-								No data yet. Dashboards and reports will show nothing until access
-								is given.
-							</p>
-
-							<div v-if="!selected.access.all" class="mt-3 flex flex-wrap gap-2">
-								<Button v-if="selected.access.count" @click="openAccess(selected)">
-									<template #prefix>
-										<LucideIcon name="user-check" class="h-4 w-4" />
-									</template>
-									User Permissions
-								</Button>
-								<Button @click="newAccess(selected)">
-									<template #prefix>
-										<LucideIcon name="plus" class="h-4 w-4" />
-									</template>
-									Give access
-								</Button>
-							</div>
-						</section>
-
-						<section>
-							<h3 class="ud-section">Activity</h3>
-							<dl class="ud-facts">
-								<dt>Last login</dt>
-								<dd>{{ formatDate(selected.last_login) }}</dd>
-								<dt>Last active</dt>
-								<dd>{{ formatDate(selected.last_active) }}</dd>
-								<dt>Created</dt>
-								<dd>{{ formatDate(selected.created) }}</dd>
-							</dl>
-						</section>
-					</div>
-
-					<!-- Disable asks first, inside the panel (a frappe-ui Dialog has no
-					z-index and would open under it); Enable needs no confirmation. -->
-					<div
-						v-if="confirmingDisable"
-						class="space-y-3 border-t border-outline-gray-1 p-4"
-						role="alertdialog"
-						aria-labelledby="ud-disable-title"
-					>
-						<p id="ud-disable-title" class="text-base text-ink-gray-8">
-							Disable {{ selected.full_name }}? They will not be able to sign in.
-							Their roles and data access are kept, so you can enable them again.
-						</p>
-						<ErrorMessage v-if="toggleError" :message="toggleError" />
-						<div class="flex justify-end gap-2">
-							<Button @click="confirmingDisable = false">Cancel</Button>
-							<Button
-								variant="solid"
-								theme="red"
-								:loading="toggling"
-								@click="setEnabled(selected, false)"
-							>
-								<template #prefix
-									><LucideIcon name="user-x" class="h-4 w-4"
-								/></template>
-								Disable user
-							</Button>
-						</div>
-					</div>
-					<div v-else class="border-t border-outline-gray-1 p-4">
-						<ErrorMessage v-if="toggleError" :message="toggleError" class="mb-3" />
-						<div class="flex gap-2">
-							<Button variant="solid" class="flex-1" @click="editUser(selected)">
-								<template #prefix
-									><LucideIcon name="pencil" class="h-4 w-4"
-								/></template>
-								Edit user
-							</Button>
-							<Button
-								v-if="canToggle(selected)"
-								:theme="selected.enabled ? 'red' : 'gray'"
-								:loading="toggling"
-								@click="
-									selected.enabled
-										? (confirmingDisable = true)
-										: setEnabled(selected, true)
-								"
-							>
-								<template #prefix>
-									<LucideIcon
-										:name="selected.enabled ? 'user-x' : 'user-check'"
-										class="h-4 w-4"
-									/>
-								</template>
-								{{ selected.enabled ? "Disable" : "Enable" }}
-							</Button>
-							<Button @click="openInDesk(selected)">
-								<template #prefix>
-									<LucideIcon name="external-link" class="h-4 w-4" />
-								</template>
-								Desk
-							</Button>
-						</div>
-					</div>
-				</aside>
-			</Transition>
-		</Teleport>
-
 		<NewUserDialog
 			v-if="dialogMounted"
 			v-model="showNewUser"
@@ -338,19 +164,9 @@
 </template>
 
 <script setup>
-import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, shallowRef } from "vue";
+import { computed, defineAsyncComponent, onMounted, ref, shallowRef } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import {
-	Avatar,
-	Badge,
-	Button,
-	Combobox,
-	ErrorMessage,
-	FormControl,
-	Popover,
-	TextInput,
-	toast,
-} from "frappe-ui";
+import { Badge, Button, Combobox, ErrorMessage, FormControl, Popover, TextInput } from "frappe-ui";
 import AppLayout from "@/layouts/AppLayout.vue";
 import PageHeader from "@/components/PageHeader.vue";
 import FilterEditor from "@/components/FilterEditor.vue";
@@ -358,10 +174,7 @@ import LucideIcon from "@/components/LucideIcon.vue";
 import Skeleton from "@/components/Skeleton.vue";
 import { useFormFields, useMeta } from "@/data/useMeta";
 import { pageTitle } from "@/data/pageTitle";
-import { routeSlugForDoctype } from "@/data/doctypeRoutes";
-import { fetchV2, postV2 } from "@/composables/useApiV2";
-import { session } from "@/data/session";
-import { useBackButtonClose } from "@/composables/useBackButtonClose";
+import { fetchV2 } from "@/composables/useApiV2";
 
 const NewUserDialog = defineAsyncComponent(() => import("@/components/users/NewUserDialog.vue"));
 
@@ -408,9 +221,6 @@ async function load() {
 		});
 		if (seq !== loadSeq) return;
 		users.value = list || [];
-		if (selected.value) {
-			selected.value = users.value.find((u) => u.name === selected.value.name) || null;
-		}
 	} catch (e) {
 		if (seq !== loadSeq) return;
 		error.value = e?.message || "Could not load users.";
@@ -526,68 +336,14 @@ function initials(name) {
 		((parts[0]?.[0] || "") + (parts.length > 1 ? parts.at(-1)[0] : "")).toUpperCase() || "?"
 	);
 }
-function formatDate(s) {
-	if (!s) return "Never";
-	return parseDate(s).toLocaleString(undefined, {
-		day: "numeric",
-		month: "short",
-		year: "numeric",
-		hour: "numeric",
-		minute: "2-digit",
+
+// A card opens the user's own page (pages/UserProfile.vue, /user/<name>).
+function open(u) {
+	router.push({
+		name: "DoctypeForm",
+		params: { doctypeRoute: route.params.doctypeRoute, name: u.name },
 	});
 }
-
-// ── Side panel ──
-// The phone's system back closes it (useBackButtonClose), like the app's
-// other overlays.
-const selected = shallowRef(null);
-const panelOpen = computed({
-	get: () => !!selected.value,
-	set: (v) => {
-		if (!v) selected.value = null;
-	},
-});
-useBackButtonClose(panelOpen);
-function open(u) {
-	selected.value = u;
-	confirmingDisable.value = false;
-	toggleError.value = "";
-}
-function close() {
-	selected.value = null;
-}
-
-// ── Disable / Enable ──
-// Not offered for the built-in accounts or your own (the server refuses
-// them too: api/users_directory.set_user_enabled).
-const confirmingDisable = ref(false);
-const toggling = ref(false);
-const toggleError = ref("");
-function canToggle(u) {
-	return !["Administrator", "Guest"].includes(u.name) && u.name !== session.user;
-}
-async function setEnabled(u, enabled) {
-	toggling.value = true;
-	toggleError.value = "";
-	try {
-		await postV2("creche_reports.api.users_directory.set_user_enabled", {
-			user: u.name,
-			enabled: enabled ? 1 : 0,
-		});
-		confirmingDisable.value = false;
-		toast.success(`${u.full_name} ${enabled ? "enabled" : "disabled"}`);
-		await load();
-	} catch (e) {
-		toggleError.value = e?.message || "Could not update the user.";
-	} finally {
-		toggling.value = false;
-	}
-}
-function onKey(e) {
-	if (e.key === "Escape" && selected.value) close();
-}
-onMounted(() => window.addEventListener("keydown", onKey));
-onBeforeUnmount(() => window.removeEventListener("keydown", onKey));
 
 // ── Navigation ──
 // Add user: the quick form (loaded the first time it opens); "Edit full
@@ -598,49 +354,11 @@ function addUser() {
 	dialogMounted.value = true;
 	showNewUser.value = true;
 }
-async function onCreated(user) {
-	await load();
-	const created = users.value?.find((u) => u.name === user.name);
-	if (created) open(created);
+function onCreated(user) {
+	open(user);
 }
 function openFullForm() {
 	router.push({ name: "DoctypeNew", params: { doctypeRoute: route.params.doctypeRoute } });
-}
-function editUser(u) {
-	router.push({
-		name: "DoctypeForm",
-		params: { doctypeRoute: route.params.doctypeRoute, name: u.name },
-	});
-}
-function openInDesk(u) {
-	window.open(`/app/user/${encodeURIComponent(u.name)}`, "_blank", "noopener");
-}
-// The user's User Permission records: this app's list page when the sidebar
-// has one (filtered to the user), else Desk's.
-function openAccess(u) {
-	const slug = routeSlugForDoctype("User Permission");
-	if (slug)
-		router.push({
-			name: "DoctypeList",
-			params: { doctypeRoute: slug },
-			query: { filters: JSON.stringify({ user: u.name }) },
-		});
-	else
-		window.open(
-			`/app/user-permission?user=${encodeURIComponent(u.name)}`,
-			"_blank",
-			"noopener"
-		);
-}
-function newAccess(u) {
-	const slug = routeSlugForDoctype("User Permission");
-	if (slug)
-		router.push({
-			name: "DoctypeNew",
-			params: { doctypeRoute: slug },
-			query: { user: u.name },
-		});
-	else window.open("/app/user-permission/new", "_blank", "noopener");
 }
 </script>
 
@@ -698,8 +416,7 @@ display:block broke its flex row and lifted the chevron off-centre. */
 .ud-ctl-wide {
 	width: 16rem;
 }
-.ud-card:hover,
-.ud-card.current {
+.ud-card:hover {
 	border-color: var(--outline-gray-2, #e2e2e2);
 	background: var(--surface-gray-1, #f8f8f8);
 }
@@ -726,114 +443,6 @@ display:block broke its flex row and lifted the chevron off-centre. */
 	height: 100%;
 	object-fit: cover;
 }
-.ud-chip {
-	max-width: 100%;
-	overflow: hidden;
-	border-radius: 6px;
-	background: var(--surface-gray-2, #f3f3f3);
-	padding: 2px 8px;
-	font-size: 12px;
-	line-height: 18px;
-	white-space: nowrap;
-	text-overflow: ellipsis;
-	color: var(--ink-gray-8, #383838);
-}
-.ud-dot {
-	display: inline-block;
-	width: 7px;
-	height: 7px;
-	flex-shrink: 0;
-	border-radius: 999px;
-	background: var(--ink-gray-9, #171717);
-}
-.ud-dot.off {
-	background: transparent;
-	box-shadow: inset 0 0 0 1.5px var(--ink-gray-4, #a5a5a5);
-}
-
-/* Side panel */
-.ud-backdrop {
-	position: fixed;
-	inset: 0;
-	z-index: 40;
-	background: rgb(0 0 0 / 0.2);
-}
-.ud-panel {
-	position: fixed;
-	top: 0;
-	right: 0;
-	bottom: 0;
-	z-index: 41;
-	display: flex;
-	width: min(420px, 100vw);
-	flex-direction: column;
-	border-left: 1px solid var(--outline-gray-1, #ededed);
-	background: var(--surface-white, #fff);
-	box-shadow: -8px 0 24px rgb(0 0 0 / 0.08);
-	padding-bottom: env(safe-area-inset-bottom);
-}
-.ud-section {
-	margin-bottom: 8px;
-	font-size: 12px;
-	font-weight: 500;
-	color: var(--ink-gray-5, #7c7c7c);
-}
-.ud-units {
-	max-height: 260px;
-	overflow-y: auto;
-	border: 1px solid var(--outline-gray-1, #ededed);
-	border-radius: 8px;
-}
-.ud-units li {
-	display: flex;
-	justify-content: space-between;
-	gap: 12px;
-	border-bottom: 1px solid var(--outline-gray-1, #ededed);
-	padding: 7px 10px;
-	font-size: 13px;
-	color: var(--ink-gray-8, #383838);
-}
-.ud-units li.ud-units-head {
-	position: sticky;
-	top: 0;
-	background: var(--surface-gray-1, #f8f8f8);
-	padding-block: 4px;
-	font-size: 12px;
-	font-weight: 500;
-	color: var(--ink-gray-5, #7c7c7c);
-}
-.ud-units li:last-child {
-	border-bottom: 0;
-}
-.ud-facts {
-	display: grid;
-	grid-template-columns: 96px 1fr;
-	row-gap: 6px;
-	font-size: 13px;
-}
-.ud-facts dt {
-	color: var(--ink-gray-5, #7c7c7c);
-}
-.ud-facts dd {
-	color: var(--ink-gray-8, #383838);
-}
-
-.ud-fade-enter-active,
-.ud-fade-leave-active {
-	transition: opacity 180ms ease;
-}
-.ud-fade-enter-from,
-.ud-fade-leave-to {
-	opacity: 0;
-}
-.ud-slide-enter-active,
-.ud-slide-leave-active {
-	transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.ud-slide-enter-from,
-.ud-slide-leave-to {
-	transform: translateX(100%);
-}
 
 /* Phones: cards stack in one column, two filters to a row */
 @media (max-width: 639px) {
@@ -848,12 +457,6 @@ display:block broke its flex row and lifted the chevron off-centre. */
 	}
 }
 @media (prefers-reduced-motion: reduce) {
-	.ud-slide-enter-active,
-	.ud-slide-leave-active,
-	.ud-fade-enter-active,
-	.ud-fade-leave-active {
-		transition: none;
-	}
 	.ud-card:active {
 		transform: none;
 	}

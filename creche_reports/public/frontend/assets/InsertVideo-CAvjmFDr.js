@@ -1,1 +1,0 @@
-import{y as s,$ as t,a0 as a,a1 as d}from"./index-r7lp6ipe.js";const p=s({__name:"InsertVideo",props:{editor:{}},setup(e){const o=e;function n(){o.editor.chain().focus().selectAndUploadVideo().run()}return(r,i)=>t(r.$slots,"default",a(d({onClick:n})))}});export{p as default};

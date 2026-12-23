@@ -58,35 +58,40 @@ def get_users_directory(filters: str | dict | None = None):
 		conditions.append(["User", field, op, val])
 
 	# System Manager only (checked above), so reading every user is intended.
-	users = frappe.get_all(
-		"User",
-		filters=conditions,
-		fields=[
-			"name",
-			"full_name",
-			"email",
-			"user_image",
-			"enabled",
-			"user_type",
-			"last_login",
-			"last_active",
-			"creation",
-		],
-		order_by="creation desc",
-	)
+	users = frappe.get_all("User", filters=conditions, fields=USER_FIELDS, order_by="creation desc")
+	return _rows(users)
+
+
+USER_FIELDS = [
+	"name",
+	"full_name",
+	"email",
+	"user_image",
+	"enabled",
+	"user_type",
+	"last_login",
+	"last_active",
+	"creation",
+]
+
+
+def _rows(users, only=None):
+	"""The directory's row for each user: roles and creche data access added.
+	`only` limits the role/permission reads to one user (the profile page)."""
+	role_filters = {"parenttype": "User", "role": ["not in", AUTOMATIC_ROLES]}
+	grant_filters = {"allow": ["in", list(SCOPE_DOCTYPES)]}
+	if only:
+		role_filters["parent"] = only
+		grant_filters["user"] = only
 
 	roles_by_user = {}
-	for row in frappe.get_all(
-		"Has Role",
-		filters={"parenttype": "User", "role": ["not in", AUTOMATIC_ROLES]},
-		fields=["parent", "role"],
-	):
+	for row in frappe.get_all("Has Role", filters=role_filters, fields=["parent", "role"]):
 		roles_by_user.setdefault(row.parent, []).append(row.role)
 
 	grants_by_user = {}
 	for row in frappe.get_all(
 		"User Permission",
-		filters={"allow": ["in", list(SCOPE_DOCTYPES)]},
+		filters=grant_filters,
 		fields=["user", "allow", "for_value"],
 		order_by="allow asc, for_value asc",
 	):
@@ -112,6 +117,44 @@ def get_users_directory(filters: str | dict | None = None):
 				"access": _access_summary(u.name, roles, grants_by_user.get(u.name, []), labels),
 			}
 		)
+	return out
+
+
+@frappe.whitelist(methods=["GET"])
+def get_user_profile(user: str):
+	"""One user's page (frontend pages/UserProfile.vue): the directory row plus
+	the account details and recent sign-ins."""
+	_require_system_manager()
+	if user == "Guest" or not frappe.db.exists("User", user):
+		frappe.throw(_("User {0} not found").format(user), frappe.DoesNotExistError)
+
+	# System Manager only (checked above).
+	rows = frappe.get_all(
+		"User",
+		filters={"name": user},
+		fields=[*USER_FIELDS, "first_name", "last_name", "mobile_no", "last_ip", "time_zone", "language"],
+	)
+	out = _rows(rows, only=user)[0]
+	u = rows[0]
+	out.update(
+		{
+			"mobile_no": u.mobile_no,
+			"last_ip": u.last_ip,
+			"time_zone": u.time_zone,
+			"language": u.language,
+			"can_toggle": user not in PROTECTED_USERS and user != frappe.session.user,
+			"role_profiles": frappe.get_all(
+				"User Role Profile", filters={"parent": user, "parenttype": "User"}, pluck="role_profile"
+			),
+			"logins": frappe.get_all(
+				"Activity Log",
+				filters={"user": user, "operation": "Login"},
+				fields=["operation", "status", "ip_address", "creation"],
+				order_by="creation desc",
+				limit=8,
+			),
+		}
+	)
 	return out
 
 
@@ -252,3 +295,99 @@ def set_user_enabled(user: str, enabled: int | bool):
 		doc.enabled = enabled
 		doc.save()  # normal permission check: System Manager can edit users
 	return {"name": doc.name, "enabled": bool(doc.enabled)}
+
+
+# Fields the Edit user page (frontend pages/UserEdit.vue) may change. The email
+# is the user's ID and is not edited there.
+EDIT_FIELDS = (
+	"first_name",
+	"middle_name",
+	"last_name",
+	"username",
+	"mobile_no",
+	"language",
+	"time_zone",
+	"user_type",
+	"enabled",
+	"logout_all_sessions",
+)
+
+
+@frappe.whitelist(methods=["GET"])
+def get_user_edit(user: str):
+	"""The Edit user page: the editable values plus the choices for its
+	selects (roles, role profiles, languages, time zones)."""
+	_require_system_manager()
+	if user == "Guest" or not frappe.db.exists("User", user):
+		frappe.throw(_("User {0} not found").format(user), frappe.DoesNotExistError)
+	from frappe.utils.momentjs import get_all_timezones
+
+	doc = frappe.get_doc("User", user)
+	assignable = _assignable_roles()
+	return {
+		"name": doc.name,
+		"email": doc.email,
+		"full_name": doc.full_name or doc.name,
+		"user_image": doc.user_image,
+		"created": doc.creation,
+		"can_toggle": user not in PROTECTED_USERS and user != frappe.session.user,
+		"values": {
+			**{f: doc.get(f) for f in EDIT_FIELDS},
+			"enabled": bool(doc.enabled),
+			"logout_all_sessions": bool(doc.logout_all_sessions),
+			"roles": [r.role for r in doc.roles if r.role in assignable],
+			"role_profiles": [r.role_profile for r in doc.get("role_profiles") or []],
+		},
+		"options": {
+			"roles": sorted(assignable, key=_role_order),
+			"role_profiles": frappe.get_all("Role Profile", pluck="name", order_by="name asc"),
+			"languages": frappe.get_all(
+				"Language",
+				filters={"enabled": 1},
+				fields=["name", "language_name"],
+				order_by="language_name asc",
+			),
+			"time_zones": get_all_timezones(),
+		},
+	}
+
+
+@frappe.whitelist(methods=["POST"])
+def save_user(user: str, values: str | dict, new_password: str | None = None):
+	"""Save the Edit user page. Only EDIT_FIELDS, roles and role profiles are
+	written; roles this page does not offer (Administrator, disabled roles)
+	are kept as they are. A role profile replaces the roles on save
+	(User.populate_role_profile_roles), as in Desk."""
+	_require_system_manager()
+	values = frappe.parse_json(values) if isinstance(values, str) else values
+	if not isinstance(values, dict):
+		frappe.throw(_("Values must be an object"))
+
+	doc = frappe.get_doc("User", user)
+	for field in EDIT_FIELDS:
+		if field in values:
+			doc.set(field, values[field])
+	if "enabled" in values and not frappe.utils.cint(values["enabled"]):
+		if user in PROTECTED_USERS:
+			frappe.throw(_("{0} cannot be disabled").format(user))
+		if user == frappe.session.user:
+			frappe.throw(_("You cannot disable your own account"))
+
+	if "role_profiles" in values:
+		for rp in values["role_profiles"] or []:
+			if not frappe.db.exists("Role Profile", rp):
+				frappe.throw(_("Role Profile {0} not found").format(rp))
+		doc.set("role_profiles", [{"role_profile": rp} for rp in values["role_profiles"] or []])
+	if "roles" in values:
+		assignable = set(_assignable_roles())
+		wanted = values["roles"] or []
+		bad = [r for r in wanted if r not in assignable]
+		if bad:
+			frappe.throw(_("Unknown or protected roles: {0}").format(", ".join(bad)))
+		kept = [r.role for r in doc.roles if r.role not in assignable]
+		doc.set("roles", [{"role": r} for r in [*kept, *wanted]])
+	if new_password:
+		doc.new_password = new_password
+
+	doc.save()  # normal permission check and User validation (password strength, ...)
+	return {"name": doc.name, "full_name": doc.full_name}
