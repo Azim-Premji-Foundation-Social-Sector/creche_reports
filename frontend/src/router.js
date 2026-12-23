@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory, START_LOCATION } from "vue-router";
-import { session, initialUserCheck, userResource } from "@/data/session";
+import { session, initialUserCheck, userResource, afterLoginPath } from "@/data/session";
 import { doctypeForRouteSlug, initialRoutableDoctypesLoad } from "@/data/doctypeRoutes";
 import { pageTitle } from "@/data/pageTitle";
 import { showMobileMenu, showMobileProfile } from "@/data/mobileMenu";
@@ -196,7 +196,20 @@ router.beforeEach(async (to, from, next) => {
 		return;
 	}
 	if (to.name === "Login" && session.user) {
-		next({ name: "Dashboard" });
+		// Already signed in: go where the login was asked to return to (a desk
+		// page leaves the app, so a full load), else Home.
+		const target = afterLoginPath(to.query);
+		const home = router.resolve({ name: "Dashboard" }).href;
+		if (target !== home && !target.startsWith(router.options.history.base + "/")) {
+			window.location.replace(target);
+			next(false);
+			return;
+		}
+		next(
+			target === home
+				? { name: "Dashboard" }
+				: target.slice(router.options.history.base.length)
+		);
 		return;
 	}
 

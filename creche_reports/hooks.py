@@ -102,6 +102,23 @@ website_route_rules = [
 	{"from_route": "/creche-reports/<path:app_path>", "to_route": "creche-reports"},
 ]
 
+# The Vue app's login is THE login page (user's request): Frappe's /login -
+# also where desk sends a guest (`/login?redirect-to=/desk/...`), and where
+# its logout and session-expiry land - goes to /creche-reports/login, query
+# kept; the Vue login returns to a safe `redirect-to` after signing in.
+# The site root goes straight to the app's Home, so every user (Administrator
+# included, whatever their default workspace) lands there; a guest is sent on
+# to the login by the Vue router. 302, not 301: browsers cache a 301 forever.
+website_redirects = [
+	{
+		"source": "/login",
+		"target": "/creche-reports/login",
+		"forward_query_parameters": True,
+		"redirect_http_status": 302,
+	},
+	{"source": "/", "target": "/creche-reports/home", "redirect_http_status": 302},
+]
+
 # Adds csrf_token / site_name / socketio_port to the page's boot data (a page
 # module's own get_context cannot - Frappe overwrites context.boot after it).
 update_website_context = ["creche_reports.website_context.update_website_context"]

@@ -82,9 +82,21 @@ export const loginResource = createResource({
 	// boot (user, routable_doctypes). Same as logout, which reloads too.
 	onSuccess() {
 		loginResource.error = null;
-		window.location.replace(router.resolve({ name: "Dashboard" }).href);
+		window.location.replace(afterLoginPath());
 	},
 });
+
+// Where a sign-in lands: Frappe's `redirect-to` (desk sends a guest to
+// /login?redirect-to=/desk/..., which hooks.py redirects here, query kept)
+// when it is a path on this site, else the app's Home. Only a same-origin
+// path is followed - never `//host` or `https://...` (open redirect).
+export function afterLoginPath(query = null) {
+	const target = query
+		? [].concat(query["redirect-to"] ?? [])[0]
+		: new URLSearchParams(window.location.search).get("redirect-to");
+	if (target && /^\/(?![\/\\])/.test(target) && !/^\/login\b/.test(target)) return target;
+	return router.resolve({ name: "Dashboard" }).href;
+}
 
 export const logoutResource = createResource({
 	url: "logout",
