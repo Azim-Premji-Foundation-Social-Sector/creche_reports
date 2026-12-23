@@ -76,7 +76,9 @@ def district_svg(feats):
 
 def build(src):
 	states = defaultdict(lambda: defaultdict(list))
-	with open(src) as f:
+	# The path is the developer's own command-line argument to this offline
+	# build script (semgrep frappe-security-file-traversal).
+	with open(src) as f:  # nosemgrep
 		for line in f:
 			feat = json.loads(line)
 			p, geom = feat["properties"], feat.get("geometry")

@@ -10,7 +10,7 @@
 frappe.ui.form.on("Creche Budget", {
 	refresh: function (frm) {
 		if (!frm.is_new()) {
-			frm.add_custom_button("Export Excel", function () {
+			frm.add_custom_button(__("Export Excel"), function () {
 				export_creche_budget_excel([frm.doc.name]);
 			});
 		}
