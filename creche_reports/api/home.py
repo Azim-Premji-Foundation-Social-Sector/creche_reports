@@ -355,25 +355,29 @@ def get_line_items(
 	`type_of_expenses_id` (falling back to the line's name). The requested
 	budgets are narrowed by the same permission scope as get_home_data, so a
 	partner can never read another partner's lines by passing its name.
+
+	Each item also carries `ap`/`ut`: its approved/utilised per month, aligned
+	with the returned `months` labels (the requested months, in order).
 	"""
 	budgets = frappe.parse_json(budgets) if isinstance(budgets, str) else budgets
 	months = frappe.parse_json(months) if isinstance(months, str) else months
 	heads = frappe.parse_json(heads) if isinstance(heads, str) else heads
 	if not isinstance(budgets, list) or not budgets:
-		return {"items": []}
+		return {"items": [], "months": []}
 	in_range = _months_in(*_range(start_date, end_date))
 	months = sorted({int(m) for m in (months or range(len(in_range))) if 0 <= int(m) < len(in_range)})
 	chosen = [in_range[m] for m in months]
 	heads = set(heads or [])
 
 	filters = perm.apply_budget_id_scope({"name": ["in", [str(b) for b in budgets]]}, column="name")
+	labels = [x["label"] for x in chosen]
 	if filters.get("name") == ["in", ["__none__"]]:
-		return {"items": []}
+		return {"items": [], "months": labels}
 	rows = frappe.get_all(
 		"Creche Budget", filters=filters, fields=["name", "start_date", "end_date"], ignore_permissions=True
 	)
 	if not rows:
-		return {"items": []}
+		return {"items": [], "months": labels}
 	ids = [b.name for b in rows]
 	segments = [(getdate(x["start"]), getdate(x["end"])) for x in chosen]
 	lines: dict[str, dict] = {}
@@ -385,12 +389,21 @@ def get_line_items(
 				"main": main or NO_HEAD,
 				"sub": sub or NO_HEAD,
 				"item": item or "Unnamed line",
-				"approved": 0.0,
-				"utilised": 0.0,
+				"ap": [0.0] * len(chosen),
+				"ut": [0.0] * len(chosen),
 			},
 		)
 
-	bud = {b.name: b for b in rows}
+	# Per budget, the share of each budget year (Y1..Y3) falling in each chosen
+	# month - the same proration as the period total, one month at a time.
+	shares: dict[str, list[tuple[float, float, float]]] = {}
+	for b in rows:
+		out = []
+		for seg in segments:
+			# 12 a year gives whole month counts back (it rounds to 2 places).
+			p = _prorata_by_budget_year(12, 12, 12, b.start_date, b.end_date, [seg])
+			out.append((p["year_1"] / 12, p["year_2"] / 12, p["year_3"] / 12))
+		shares[b.name] = out
 	for it in frappe.db.sql(
 		"""SELECT parent, type_of_expenses_id AS id, type_of_expenses AS item,
 		          budget_main_head AS main, budget_sub_head AS sub,
@@ -402,11 +415,12 @@ def get_line_items(
 	):
 		if heads and (it.main or NO_HEAD) not in heads:
 			continue
-		b = bud[it.parent]
-		amount = _prorata_by_budget_year(it.y1, it.y2, it.y3, b.start_date, b.end_date, segments)["total"]
-		line(it.id or it.item or "", it.main, it.sub, it.item)["approved"] += flt(amount)
+		ap = line(it.id or it.item or "", it.main, it.sub, it.item)["ap"]
+		y1, y2, y3 = flt(it.y1), flt(it.y2), flt(it.y3)
+		for i, (f1, f2, f3) in enumerate(shares[it.parent]):
+			ap[i] += y1 * f1 + y2 * f2 + y3 * f3
 
-	keys = {(x["fy"], x["fy_month"]) for x in chosen}
+	keys = {(x["fy"], x["fy_month"]): i for i, x in enumerate(chosen)}
 	for u in frappe.db.sql(
 		"""SELECT cu.financial_year AS fy, cu.month, ui.type_of_expenses_id AS id,
 		          ui.type_of_expenses AS item, ui.budget_main_head AS main, ui.budget_sub_head AS sub,
@@ -424,12 +438,14 @@ def get_line_items(
 			continue
 		if heads and (u.main or NO_HEAD) not in heads:
 			continue
-		line(u.id or u.item or "", u.main, u.sub, u.item)["utilised"] += flt(u.amount)
+		line(u.id or u.item or "", u.main, u.sub, u.item)["ut"][keys[(u.fy, u.month)]] += flt(u.amount)
 
-	items = [
-		{**v, "approved": round(v["approved"], 2), "utilised": round(v["utilised"], 2)}
-		for v in lines.values()
-		if v["approved"] or v["utilised"]
-	]
+	items = []
+	for v in lines.values():
+		ap = [round(x, 2) for x in v["ap"]]
+		ut = [round(x, 2) for x in v["ut"]]
+		approved, utilised = round(sum(v["ap"]), 2), round(sum(v["ut"]), 2)
+		if approved or utilised:
+			items.append({**v, "ap": ap, "ut": ut, "approved": approved, "utilised": utilised})
 	items.sort(key=lambda x: (x["main"], x["sub"], x["item"]))
-	return {"items": items}
+	return {"items": items, "months": labels}
