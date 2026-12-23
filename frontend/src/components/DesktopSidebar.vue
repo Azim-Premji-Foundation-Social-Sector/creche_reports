@@ -125,22 +125,27 @@
 			</template>
 		</nav>
 
+		<!-- Footer: one quiet icon button at the end of the row (the label is its
+      tooltip), not a full-width text row - user's request to tidy it -->
 		<div class="sb-foot">
 			<button
 				type="button"
-				class="sb-row sb-collapse"
-				:class="{ 'justify-center': collapsed }"
-				:aria-label="sidebarCollapsed ? 'Pin sidebar open' : 'Collapse sidebar'"
-				:title="collapsed ? 'Expand sidebar' : undefined"
+				class="sb-collapse"
+				:class="{ pin: sidebarCollapsed && !collapsed }"
+				:aria-label="collapseLabel"
+				:title="collapseLabel"
 				@click="toggleCollapsed"
 			>
 				<LucideIcon
-					:name="sidebarCollapsed ? 'panel-left-open' : 'panel-left-close'"
+					:name="
+						collapsed
+							? 'panel-left-open'
+							: sidebarCollapsed
+							? 'pin'
+							: 'panel-left-close'
+					"
 					class="sb-icon"
 				/>
-				<span v-if="!collapsed" class="sb-text">{{
-					sidebarCollapsed ? "Pin open" : "Collapse"
-				}}</span>
 			</button>
 		</div>
 	</aside>
@@ -170,7 +175,7 @@ const { navEntries } = useNavEntries();
 // Hovering the icon rail (mouse only) expands it, pushing the page, after a
 // short delay so a pass of the pointer doesn't flash it; leaving folds it
 // back. `collapsed` is what is drawn; `sidebarCollapsed` (shared with
-// TopNavbar) is the pinned state - "Pin open" in the footer keeps it open.
+// TopNavbar) is the pinned state - the footer's pin button keeps it open.
 // Same as Budget MIS's DesktopSidebar (user's request).
 let hoverTimer = null;
 function onEnter(e) {
@@ -185,6 +190,13 @@ function onLeave() {
 onBeforeUnmount(() => clearTimeout(hoverTimer));
 const collapsed = computed(() => sidebarCollapsed.value && !sidebarHover.value);
 const toggleCollapsed = toggleSidebar;
+const collapseLabel = computed(() =>
+	collapsed.value
+		? "Expand sidebar"
+		: sidebarCollapsed.value
+		? "Keep sidebar open"
+		: "Collapse sidebar"
+);
 
 // ── Drag to resize (saved on release) ──
 const dragging = ref(false);
@@ -288,7 +300,7 @@ no divider); the current page is a soft gray-filled row. */
 	padding: 4px 10px 10px;
 }
 
-/* The one row style: pages, modules, sub-pages, Collapse */
+/* The one row style: pages, modules, sub-pages */
 .desk-sidebar .sb-row {
 	position: relative;
 	display: flex;
@@ -389,12 +401,36 @@ both themes), bold dark text and a dark icon - no solid block colour */
 	border-top: 1px solid var(--hairline);
 }
 .desk-sidebar .sb-foot {
+	display: flex;
 	flex-shrink: 0;
-	padding: 8px 10px;
-	border-top: 1px solid var(--hairline);
+	justify-content: flex-end;
+	padding: 6px 10px 10px;
 }
 .desk-sidebar .sb-collapse {
-	color: var(--ink-gray-5, #7c7c7c);
+	display: grid;
+	height: 1.75rem;
+	width: 1.75rem;
+	place-items: center;
+	border-radius: 6px;
+	transition: background-color 120ms var(--ease);
+}
+.desk-sidebar .sb-collapse:hover {
+	background: color-mix(in srgb, var(--ink-gray-9, #171717) 5%, transparent);
+}
+.desk-sidebar .sb-collapse:hover .sb-icon,
+.desk-sidebar .sb-collapse.pin .sb-icon {
+	color: var(--ink-gray-8, #262626);
+}
+.desk-sidebar .sb-collapse:focus-visible {
+	outline: 2px solid var(--outline-gray-3, #c7c7c7);
+	outline-offset: 1px;
+}
+.desk-sidebar.collapsed .sb-foot {
+	justify-content: center;
+}
+.desk-sidebar.collapsed .sb-collapse {
+	height: 2rem;
+	width: 2rem;
 }
 .desk-sidebar.collapsed .sb-list,
 .desk-sidebar.collapsed .sb-foot {
