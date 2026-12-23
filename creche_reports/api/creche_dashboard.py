@@ -7862,6 +7862,10 @@ def _compute_prorata_budget(budget_name, bud_start, bud_end, filter_segments):
 	return result["total"]
 
 
+# Lower bound used when only an End date is chosen: earlier than any budget.
+OPEN_START = _date(1900, 1, 1)
+
+
 def _build_filter_segments(filters):
 	raw_start = _to_date(filters.get("start_date"))
 	raw_end = _to_date(filters.get("end_date"))
@@ -7879,7 +7883,10 @@ def _build_filter_segments(filters):
 	if raw_start or raw_end:
 		from datetime import timedelta
 
-		seg_s = raw_start or (raw_end - timedelta(days=3 * 366))
+		# No start = from the beginning (like Home), not 3 years before End:
+		# that window dropped earlier disbursements and approved months while
+		# utilisation was still counted in full.
+		seg_s = raw_start or OPEN_START
 		seg_e = raw_end or (raw_start + timedelta(days=3 * 366))
 		return [(seg_s, seg_e)]
 
@@ -8233,6 +8240,30 @@ def get_partner_budget_summary(filters=None):
 					util_params[f"umn{i}"] = mn
 					clauses.append(f"(cu.financial_year = %(ufy{i})s AND cu.month = %(umn{i})s)")
 				util_extra = " AND (" + " OR ".join(clauses) + ")"
+		elif end_date:
+			# End only: every report month from the earliest budget start
+			# through End (reports filed for later months were counted before).
+			ed = _to_date(end_date)
+			sd = min((_to_date(b.start_date) for b in budgets if b.start_date), default=ed)
+			pairs = []
+			cur = _date(sd.year, sd.month, 1)
+			while cur <= _date(ed.year, ed.month, 1):
+				fy = (
+					f"{cur.year}-{str(cur.year + 1)[2:]}"
+					if cur.month >= 4
+					else f"{cur.year - 1}-{str(cur.year)[2:]}"
+				)
+				pairs.append((fy, _calendar.month_name[cur.month]))
+				cur = _date(cur.year + 1, 1, 1) if cur.month == 12 else _date(cur.year, cur.month + 1, 1)
+			if pairs:
+				clauses = []
+				for i, (fy, mn) in enumerate(pairs):
+					util_params[f"ufy{i}"] = fy
+					util_params[f"umn{i}"] = mn
+					clauses.append(f"(cu.financial_year = %(ufy{i})s AND cu.month = %(umn{i})s)")
+				util_extra = " AND (" + " OR ".join(clauses) + ")"
+			else:
+				util_extra = " AND 1=0"
 
 		bid_ph = ", ".join([f"%(bid{i})s" for i in range(len(budget_ids))])
 		for i, n in enumerate(budget_ids):

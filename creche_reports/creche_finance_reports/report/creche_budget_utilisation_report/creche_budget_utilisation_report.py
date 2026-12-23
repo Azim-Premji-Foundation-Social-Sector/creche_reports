@@ -2644,7 +2644,8 @@ def _budget_amounts_bulk(cb_names_start_dates, filters):
 	filter_segments = []
 
 	if raw_start or raw_end:
-		seg_start = raw_start or (raw_end - timedelta(days=3 * 366))
+		# No start = from the beginning, not 3 years before End.
+		seg_start = raw_start or date(1900, 1, 1)
 		seg_end = raw_end or (raw_start + timedelta(days=3 * 366))
 		filter_segments = [(seg_start, seg_end)]
 
